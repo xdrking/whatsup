@@ -389,7 +389,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 93 (tamam):** yönetim paneli 4. aşama: ekonomi grafikleri, uyarılar ve push, toplu işlem, fiyat ayarları, kayıt defterinde arama. Ayrıntı aşağıda.
 - **Faz 94 (tamam):** aynı mesajın ikinci kez işlenmesi engellendi (mesaj kimliği). `messages.upsert` bölümüne işlendi.
 - **Faz 95 (tamam):** sabit kalan ödüller kura bağlandı: çark, `.günlük`, `.görev`, kart setleri, sezon ve çete sezon ödülü. Ayrıntı aşağıda.
-- **Faz 96+:** yeni komutlar, her biri ayrı adım
+- **Faz 96 (tamam):** para sınırı 1 katrilyondan 1 kentilyona çıktı, yazılabilen tutar 100 kentilyon. Ayrıntı aşağıda.
+- **Faz 97+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -937,7 +938,7 @@ işler, tavan yoktur. XP bastığı için boşta en çok 7 günlük (168 saat) b
 yazılınca işlenir. 1 XP'yi bulmayan küsurat `faiz_artik`'te devreder, yoksa küçük bakiye her
 saat bakınca hiç faiz alamazdı. Faiz saat başlarında işler. O saat diliminde yatırılan para `bekleyen`'dedir, ilk saat başında faiz almaz: yoksa
 saat başına bir dakika kala yatıran tam saatin faizini alırdı. Her işlem önce faizi işlediği için `bekleyen` hep `faiz_saat` dilimine aittir. Çekimde önce o düşer.
-`BANKA_TAVANI` (1 katrilyon) kaldırılmaz: faiz bu oranda bakiyeyi günler içinde tam sayı sınırının üstüne çıkarır.
+`BANKA_TAVANI` (1 kentilyon, Faz 96'dan önce 1 katrilyon) kaldırılmaz: faiz bileşik olduğu için tavansız bakiye günler içinde Infinity'ye gider.
 Çekimdeki %5 ile vergi bot hesabına gider (Faz 32).
 
 Vergi artan oranlıdır (`servetVergisi`, dilimler `VERGI_DILIMLERI`, coin kuru cinsinden), cüzdan ve banka birlikte sayılır, önce cüzdandan alınır, bot muaftır.
@@ -1725,6 +1726,14 @@ Bot sahibinin isteği: sabit rakamlı ödüller enflasyonda değersizleşmişti 
 - Testlerin verdiği sahte çark ödülü (`{ xp: 10 }`) ölçeklenmez.
 - Mesaj XP'si (+1/+2) bilerek sabit kaldı: her mesaja kurla XP basmak enflasyonu besler. Key, vitrin, pet, sosyal XP ve haftanın gönderisi zaten kurla büyüyordu.
 
+### Faz 96 — Para sınırı
+
+Bot sahibinin isteği: banka tavanı 1 katrilyondu, enflasyonla doldu. `BANKA_TAVANI` artık 1 kentilyon (1e18), elle yazılabilen tutar `lib/sayi.js:AZAMI_TUTAR` (100 kentilyon, 1e20); `miktarlariCoz` `kentilyon` birimini tanır.
+
+- **Hassasiyet:** JS sayısı 9 katrilyonun (`MAX_SAFE_INTEGER`) üstündeki tam sayıları tam tutamaz, son haneler yuvarlanır (1 kentilyonda 128'in katları). Oyun parası için kabul edildi; BigInt'e geçmek bütün kodu değiştirirdi. Bu yüzden para tutarı denetimi `Number.isSafeInteger` ile değil `tutarGecerli()` ile yapılır (tam sayı ve `AZAMI_TUTAR` içinde). Coin, kasa ve Suly birimi gibi adetler `isSafeInteger`'da kalır.
+- **Neden 1e21'in altında:** JS 1e21 ve üstünü `String()`'de "1e+21" yazar; tutarı rakam olarak okuyan her yer (`/^\d+$/`, form değerleri, komut örnekleri) bozulurdu.
+- **SQLite:** `INTEGER` sütun 9,2 kentilyona kadar tam sayı tutar, üstünü kendiliğinden `REAL`'e çevirir, okuma ve toplama sürer. Banka tavanı bunun altında kalır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -1917,3 +1926,4 @@ Bot sahibinin isteği: sabit rakamlı ödüller enflasyonda değersizleşmişti 
 174. Kayıt defterinde "faiz" ara ya da işlem seç, tarih aralığı ver → yalnızca uyanlar
 175. Bot numarasından kendine `.ping` yaz → bir yanıt gelir; log'da sonradan "Aynı mesaj yeniden geldi, yok sayıldı" görülürse telefon mesajı yeniden göndermiştir ve komut ikinci kez çalışmamıştır. `.panel kayıt` ve `.devret` günler içinde kendiliğinden tekrar etmez
 176. `.çark durum` → dilimler bugünkü kurla XP yazar; panelde tekerlekte de kısa tutarlar (`+3 Mn`); `.günlük`, `.görev`, `.kart` ödülleri milyonlarca XP gösterir, `.kart tamamla` yazan tutarı verir
+177. `.devret @kişi 50 katrilyon` (cüzdanda varsa) → iki bakiye de değişir; `.banka yatır 2 katrilyon` → 1 katrilyonun üstünde bakiye görünür, saatler sonra faiz 1 kentilyonda durur

@@ -1,5 +1,5 @@
 import { ambargoMesaji } from '../lib/devlet.js'
-import { binlik } from '../lib/sayi.js'
+import { binlik, tutarGecerli } from '../lib/sayi.js'
 import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { botHesabiMi, getStats, xpDevret } from '../lib/stats.js'
 import { digitsOf, mentionOf, resolveTargets } from '../lib/target.js'
@@ -80,7 +80,7 @@ export default {
         : YARISI.has(miktarArg) ? Math.floor(cuzdan() / 2)
           : Number(miktarArg)
 
-      if (!Number.isSafeInteger(miktar) || miktar <= 0) {
+      if (!tutarGecerli(miktar) || miktar <= 0) {
         await yaz(/^\d+$/.test(miktarArg) ? KULLANIM : '❌ Devredecek XP yok.')
         return
       }

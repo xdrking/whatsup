@@ -7,7 +7,7 @@ import { ASGARI_FAIZ, AZAMI_FAIZ, faizOranCoz, oranYaz } from '../lib/banka.js'
 import { AYARLAR, ayarDeger, ayarListesi, ayarYaz } from '../lib/ayarlar.js'
 import logger from '../lib/logger.js'
 import { kasaBul } from '../lib/sandik.js'
-import { binlik, miktarlariCoz } from '../lib/sayi.js'
+import { binlik, miktarlariCoz, tutarGecerli } from '../lib/sayi.js'
 import { uyeler as grupUyeleri } from '../lib/sosyal.js'
 import {
   ambargoKaldir, coinAyarla, darbeBitir, ekonomiDurumu, faizDurumu, faizKarari, hapistenCikar, hapistekiler, kayyumAta,
@@ -91,7 +91,7 @@ function tutarCoz(metin) {
   const eksi = ham.startsWith('-')
   const [n] = miktarlariCoz(ham.replace(/^[-+]\s*/, '').split(/\s+/).filter(Boolean))
   const sayi = /^\d+$/.test(n ?? '') ? Number(n) : NaN
-  return Number.isSafeInteger(sayi) && sayi > 0 ? (eksi ? -sayi : sayi) : null
+  return tutarGecerli(sayi) && sayi > 0 ? (eksi ? -sayi : sayi) : null
 }
 
 /**

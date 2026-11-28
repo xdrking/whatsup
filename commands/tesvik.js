@@ -1,6 +1,6 @@
 import { TESVIK_AKTIF_GUN } from '../lib/banka.js'
 import { digerUyeler, requireGroupMetadata } from '../lib/group.js'
-import { binlik } from '../lib/sayi.js'
+import { binlik, tutarGecerli } from '../lib/sayi.js'
 import { tesvikDagit } from '../lib/stats.js'
 import logger from '../lib/logger.js'
 
@@ -23,7 +23,7 @@ export default {
       if (!metadata) return
 
       const miktar = Number(args[0])
-      if (!Number.isSafeInteger(miktar) || miktar < 1) return await yaz('Kullanım: `.teşvik <miktar>`')
+      if (!tutarGecerli(miktar) || miktar < 1) return await yaz('Kullanım: `.teşvik <miktar>`')
 
       const s = tesvikDagit({ chatJid: from, uyeler: digerUyeler(metadata, ''), miktar })
       if (!s || s.kapali) return await yaz(KAPALI)

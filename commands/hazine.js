@@ -1,6 +1,6 @@
 import { requireGroupMetadata, sahipUyeKimligi, uyeKimligiBul } from '../lib/group.js'
 import { HAZINE_KISI, HAZINE_YUZDESI } from '../lib/devlet.js'
-import { binlik } from '../lib/sayi.js'
+import { binlik, tutarGecerli } from '../lib/sayi.js'
 import { botHesabiMi, hazineAktar, hazineDurumu } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
@@ -46,7 +46,7 @@ export default {
 
       const [ham] = resolveTargets(parsed)
       const miktar = Number(args.at(-1))
-      if (!ham || !Number.isSafeInteger(miktar) || miktar < 1) return await yaz('Kullanım: `.hazine ver @kişi <miktar>`')
+      if (!ham || !tutarGecerli(miktar) || miktar < 1) return await yaz('Kullanım: `.hazine ver @kişi <miktar>`')
       const hedef = uyeKimligiBul(metadata, ham)
       if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
       if (botHesabiMi(hedef)) return await yaz('🤖 Hazine zaten botta.')

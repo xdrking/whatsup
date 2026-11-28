@@ -1,4 +1,4 @@
-import { binlik } from '../lib/sayi.js'
+import { binlik, tutarGecerli } from '../lib/sayi.js'
 import { groupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { xpAyarla } from '../lib/stats.js'
 import { lookupName } from '../lib/contacts.js'
@@ -51,7 +51,7 @@ export default {
       const numara = numaraCoz(numaraArg)
       const miktar = /^[+-]?\d+$/.test(miktarArg || '') ? Number(miktarArg) : NaN
 
-      if (!grup || !numara || !Number.isSafeInteger(miktar) || miktar === 0) {
+      if (!grup || !numara || !tutarGecerli(miktar) || miktar === 0) {
         await yaz('Kullanım: `.xpver <grup id> <numara ya da @lid id> <miktar>`\nÖrnek: `.xpver 120363012345678901@g.us 905551234567 100`')
         return
       }

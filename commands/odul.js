@@ -1,3 +1,4 @@
+import { tutarGecerli } from '../lib/sayi.js'
 import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { MIN_ODUL, ODUL_KESINTI_YUZDESI } from '../lib/soygun.js'
 import { odulKoy, odulListesi } from '../lib/stats.js'
@@ -38,7 +39,7 @@ export default {
       }
 
       const miktar = Number(args.find((a) => /^\d+$/.test(a)))
-      if (!Number.isSafeInteger(miktar) || miktar < MIN_ODUL) {
+      if (!tutarGecerli(miktar) || miktar < MIN_ODUL) {
         return await yaz(`Kullanım: \`.ödül @kişi <miktar>\` (en az ${MIN_ODUL} XP)`)
       }
 

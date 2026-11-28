@@ -1,3 +1,4 @@
+import { tutarGecerli } from '../lib/sayi.js'
 import { oranYaz } from '../lib/banka.js'
 import logger from '../lib/logger.js'
 import { requireGroup } from '../lib/group.js'
@@ -88,7 +89,7 @@ export default {
 
         const maks = ['max', 'maks', 'hepsi', 'limit'].includes(trLower(args[2]))
         const miktar = maks ? urun.limit : Number(args[2])
-        if (!Number.isSafeInteger(miktar) || miktar < MIN_KREDI) {
+        if (!tutarGecerli(miktar) || miktar < MIN_KREDI) {
           return await yaz(maks ? '💳 Hazinede bu ürün için kredi verecek kadar XP yok.' : `💳 En az ${MIN_KREDI} XP çekilir.`)
         }
         const vade = args[3] === undefined ? urun.vade[1] : Number(args[3])

@@ -4,7 +4,7 @@ import { sureYaz } from './cark.js'
 import { BASKIN_AZAMI_BOMBA, GANIMET_YUZDESI, KAYBEDEN_KAYIP_YUZDESI, urunKoduyla } from '../lib/sulymarket.js'
 import { botGonderisi } from '../lib/sosyal.js'
 import { AZAMI_UYE, CETE_SEZON_ODULU, ceteAdi, KASA_KESINTI_YUZDESI } from '../lib/cete.js'
-import { binlik } from '../lib/sayi.js'
+import { binlik, tutarGecerli } from '../lib/sayi.js'
 import { ceteAt, ceteAyril, ceteBaskin, ceteCek, ceteDurumu, ceteKatil, ceteKur, ceteYatir } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
@@ -186,7 +186,7 @@ export default {
       if (islem === 'at') return await at({ ...ortak, parsed, metadata })
 
       if (['yatır', 'yatir', 'çek', 'cek'].includes(islem)) {
-        if (!Number.isSafeInteger(miktar) || miktar < 1) return await yaz(`Kullanım: \`.çete ${islem} <miktar>\``)
+        if (!tutarGecerli(miktar) || miktar < 1) return await yaz(`Kullanım: \`.çete ${islem} <miktar>\``)
         return await (['yatır', 'yatir'].includes(islem) ? yatir : cek)({ ...ortak, miktar })
       }
 

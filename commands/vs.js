@@ -1,4 +1,4 @@
-import { binlik } from '../lib/sayi.js'
+import { binlik, tutarGecerli } from '../lib/sayi.js'
 import { jidNormalizedUser } from '@whiskeysockets/baileys'
 import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { kumarEngeli, MIN_BAHIS, MIN_KUMAR_BAKIYESI } from '../lib/kumar.js'
@@ -41,7 +41,7 @@ export default {
     const miktar = TUMU.has(miktarArg) ? xp : YARISI.has(miktarArg) ? Math.floor(xp / 2) : Number(miktarArg)
 
     let hata = null
-    if (!hedef || !Number.isSafeInteger(miktar)) hata = 'Kullanım: `.vs @kişi <miktar>`'
+    if (!hedef || !tutarGecerli(miktar)) hata = 'Kullanım: `.vs @kişi <miktar>`'
     else if (!rakip) hata = '❌ Bu kişi grupta bulunamadı.'
     else if (rakip === sender) hata = 'Kendinle bahse giremezsin 🙃'
     else if (rakip === jidNormalizedUser(sock.user?.id || '')) hata = 'Kasa bu masaya oturmaz 🤖'

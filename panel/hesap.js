@@ -1,3 +1,4 @@
+import { tutarGecerli } from '../lib/sayi.js'
 // Panelin hesap bölümü: WhatsApp'ta komutla yapılan para işleri (banka, kredi, coin, günlük,
 // çalış, kira) buradan da yapılır. Kurallar kopyalanmaz, komutların çağırdığı `lib/stats.js`
 // fonksiyonları çağrılır; iki taraf aynı veritabanına yazar.
@@ -38,7 +39,7 @@ const hata = (metin) => ({ hata: metin })
 /** "50 milyon", "50m" → tam sayı; okunamazsa 0. */
 function tamSayi(ham) {
   const n = Number(miktarMetni(ham))
-  return Number.isSafeInteger(n) && n > 0 ? n : 0
+  return tutarGecerli(n) && n > 0 ? n : 0
 }
 
 function kasaSatinAl({ chat, user }, { urun, miktar }, tur) {
