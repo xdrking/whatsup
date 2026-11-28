@@ -250,7 +250,7 @@ const ISLEMLER = {
     if (s.hakYok) return hata(`Ücretsiz hakkın bitti, ${dakika(s.yenilenme - simdi)} sonra yenilenir.${s.ekstraKalan > 0 ? ' Ekstra çevirme alabilirsin.' : ''}`)
     if (s.ekstraBitti) return hata(`Günde en çok ${EKSTRA_GUNLUK} ekstra çevirme alınır.`)
     if (s.yetersiz) return hata(`Ekstra çevirme ${sayi.format(s.ekstraFiyat)} XP, cüzdanın yetmiyor.`)
-    return { tamam: `${s.odul.etiket}${s.ucret ? ` · ücret ${sayi.format(s.ucret)} XP` : ''}`, cark: { dilim: CARK_ODULLERI.indexOf(s.odul) } }
+    return { tamam: `${s.etiket}${s.ucret ? ` · ücret ${sayi.format(s.ucret)} XP` : ''}`, cark: { dilim: CARK_ODULLERI.indexOf(s.odul) } }
   },
 
   'coinmarket-al': ({ chat, user }, { urun: no }) => {

@@ -18,6 +18,7 @@ const {
   addXp, bahisOyna, bankaBakiyesi, borsaAl, borsaDurumu, borsaSat, kartlariOku, kartVer, setTamamla, vitrinKalan, bankaCek, bankaDurumu, bankaYatir, carkDurumu, carkOyna, getStats, hapisDurumu, vergiKacirPlani, vergiSiralama, gorevTopla, kasaAc, marketAl, marketDurumu, odulKoy, odulListesi, recordMessage, sampiyonlukSayisi, sezonDurumu, soygunYap,
 } = await import('../lib/stats.js')
 const { istanbulDay } = await import('../lib/dataset.js')
+const { kurOlcegi, oyunOlcegi } = await import('../lib/coin.js')
 
 const T = new Date('2026-06-10T12:00:00+03:00').getTime()
 const GUN = 86_400_000
@@ -47,9 +48,12 @@ test('görev: ödül bir kez verilir, ertesi gün sıfırlanır', () => {
 
   recordMessage({ ...k, type: 'conversation', at: gun })
   const once = getStats(k.chatJid, k.userJid).xp
-  assert.equal(gorevTopla({ ...k, now: gun }).kazanilan, mesaj.odul)
+  // Test veritabanında kur tabandadır (1.000.000), ödül tabanın kur ölçeğidir.
+  const odul = oyunOlcegi(mesaj.odul, 1_000_000)
+  assert.ok(odul > mesaj.odul)
+  assert.equal(gorevTopla({ ...k, now: gun }).kazanilan, odul)
   assert.equal(gorevTopla({ ...k, now: gun }).kazanilan, 0)
-  assert.equal(getStats(k.chatJid, k.userJid).xp, once + mesaj.odul)
+  assert.equal(getStats(k.chatJid, k.userJid).xp, once + odul)
 
   recordMessage({ ...k, type: 'conversation', at: gun + GUN })
   const sonraki = gorevTopla({ ...k, now: gun + GUN }).gorevler.find((g) => g.anahtar === 'mesaj')
@@ -397,13 +401,14 @@ test('sezon: kumar sayılmaz, hafta kapanınca ödül bir kez dağıtılır', ()
   const sonra = T + 7 * GUN
   const kapanis = sezonDurumu({ chatJid: c, now: sonra })
   assert.deepEqual(kapanis.kapanan[0].kazananlar.map((x) => x.user_jid), ['a', 'b', 'c'])
-  assert.equal(getStats(c, 'a').xp, 30 + SEZON_ODULLERI[0])
-  assert.equal(getStats(c, 'c').xp, 10 + SEZON_ODULLERI[2])
+  const odul = (i) => oyunOlcegi(SEZON_ODULLERI[i], 1_000_000)
+  assert.equal(getStats(c, 'a').xp, 30 + odul(0))
+  assert.equal(getStats(c, 'c').xp, 10 + odul(2))
   assert.equal(sampiyonlukSayisi(c, 'a'), 1)
   assert.equal(kapanis.sonSampiyon.user_jid, 'a')
 
   assert.deepEqual(sezonDurumu({ chatJid: c, now: sonra }).kapanan, [])
-  assert.equal(getStats(c, 'a').xp, 30 + SEZON_ODULLERI[0])
+  assert.equal(getStats(c, 'a').xp, 30 + odul(0))
 })
 
 test('borsa adımı: beklenen fiyat değişmez, hisse adları çözülür', () => {
@@ -525,7 +530,9 @@ test('kart: key verir, takas edilir, set ödülü kartları harcar', () => {
 
   assert.deepEqual(setTamamla({ ...k, set: SETLER[1] }).eksik, SETLER[1].kartlar)
   const once = getStats(k.chatJid, k.userJid).xp
-  assert.equal(setTamamla({ ...k, set }).xp, once + set.odul)
+  const tamam = setTamamla({ ...k, set })
+  assert.equal(tamam.odul, kurOlcegi(set.odul, 1_000_000))
+  assert.equal(tamam.xp, once + tamam.odul)
   assert.deepEqual(kartlariOku(k.chatJid, k.userJid), [])
   assert.equal(setTamamla({ ...k, set }).eksik.length, set.kartlar.length)
 })

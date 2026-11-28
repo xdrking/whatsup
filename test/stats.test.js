@@ -9,6 +9,7 @@ const { lookupName, rememberName } = await import('../lib/contacts.js')
 const { getDb } = await import('../lib/db.js')
 const { seviye, gunlukOdul, claimDaily, getDailyStreak, addXp, getStats, recordMessage } =
   await import('../lib/stats.js')
+const { oyunOlcegi, REFERANS_KUR } = await import('../lib/coin.js')
 
 // Türkiye öğlen saati: gün sınırına yakın olmasın.
 const gun = (tarih) => new Date(`${tarih}T12:00:00+03:00`)
@@ -20,23 +21,28 @@ test('seviye eğrisi', () => {
   assert.equal(seviye(200), 3)
 })
 
-test('günlük ödül serisi 20 → 50 arasında', () => {
-  assert.equal(gunlukOdul(1), 20)
-  assert.equal(gunlukOdul(2), 25)
-  assert.equal(gunlukOdul(7), 50)
-  assert.equal(gunlukOdul(30), 50)
+test('günlük ödül tabanı seriyle 100 → 250, XP kurla büyür', () => {
+  assert.equal(gunlukOdul(1), 100)
+  assert.equal(gunlukOdul(2), 125)
+  assert.equal(gunlukOdul(7), 250)
+  assert.equal(gunlukOdul(30), 250)
+  assert.ok(oyunOlcegi(100, 4 * REFERANS_KUR) === 2 * oyunOlcegi(100, REFERANS_KUR))
 })
 
 test('günlük: aynı gün ikinci kez verilmez, seri artar ve bozulur', () => {
   const kim = { chatJid: 'g', userJid: 'u1' }
 
-  assert.deepEqual(claimDaily({ ...kim, now: gun('2026-01-01') }), { alindi: true, seri: 1, miktar: 20 })
-  assert.equal(claimDaily({ ...kim, now: gun('2026-01-01') }).alindi, false)
-  assert.deepEqual(claimDaily({ ...kim, now: gun('2026-01-02') }), { alindi: true, seri: 2, miktar: 25 })
+  // Test veritabanında kur tabandadır (1.000.000).
+  const xp = (seri) => oyunOlcegi(gunlukOdul(seri), 1_000_000)
+  assert.deepEqual(claimDaily({ ...kim, now: gun('2026-01-01') }), { alindi: true, seri: 1, miktar: xp(1), yarin: xp(2) })
+  const ikinci = claimDaily({ ...kim, now: gun('2026-01-01') })
+  assert.equal(ikinci.alindi, false)
+  assert.equal(ikinci.yarin, xp(2))
+  assert.equal(claimDaily({ ...kim, now: gun('2026-01-02') }).miktar, xp(2))
   // Bir gün atlandı: seri baştan.
-  assert.deepEqual(claimDaily({ ...kim, now: gun('2026-01-04') }), { alindi: true, seri: 1, miktar: 20 })
+  assert.equal(claimDaily({ ...kim, now: gun('2026-01-04') }).seri, 1)
 
-  assert.equal(getStats('g', 'u1').xp, 65)
+  assert.equal(getStats('g', 'u1').xp, 2 * xp(1) + xp(2))
 })
 
 test('getDailyStreak: dün alındıysa sürer, daha eskiyse 0', () => {

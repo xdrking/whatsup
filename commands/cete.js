@@ -1,3 +1,4 @@
+import { oyunOlcegi, REFERANS_KUR } from '../lib/coin.js'
 import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { sureYaz } from './cark.js'
 import { BASKIN_AZAMI_BOMBA, GANIMET_YUZDESI, KAYBEDEN_KAYIP_YUZDESI, urunKoduyla } from '../lib/sulymarket.js'
@@ -158,7 +159,7 @@ export default {
   details: [
     `Kurmak coin kurunun %1'idir, ödenen XP yanar. En çok ${AZAMI_UYE} üye, katılım serbesttir, lider istemediğini atar.`,
     `Kasaya yatırılan XP'den %${KASA_KESINTI_YUZDESI} kesilir. Kasadan yalnızca lider çeker, faiz işlemez.`,
-    `Sıralama üyelerin \`.sezon\` puanlarının toplamıdır. Haftanın birincisi kasaya ${binlik(CETE_SEZON_ODULU)} XP alır.`,
+    `Sıralama üyelerin \`.sezon\` puanlarının toplamıdır. Haftanın birincisi kasaya kurla büyüyen bir ödül alır (kur 2,3 milyonken ${binlik(oyunOlcegi(CETE_SEZON_ODULU, REFERANS_KUR))} XP).`,
     `Silah \`.sulymarket\`'ten alınır, çetede kalır. Güç = üye başı 5 + silahlar. Silahlı çetenin üyeleri soygunda daha şanslıdır.`,
     `\`.çete bas Kara Kediler 2\` (lider): 2 bombayla baskın. Kazanan rakip kasanın %${GANIMET_YUZDESI}'sini alır, kaybeden silahlarının yaklaşık %${KAYBEDEN_KAYIP_YUZDESI}'ini yitirir. 6 saatte bir, basılan çete 12 saat korunur.`,
     'Lider ayrılırsa en eski üye lider olur, son üye ayrılırsa kasa ona kalır.',

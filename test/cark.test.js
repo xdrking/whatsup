@@ -6,7 +6,7 @@ process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
 
 const {
-  ODULLER, EKSTRA_FIYATI, EKSTRA_GUNLUK, HAK_PENCERESI_MS, BONUS_SURESI_MS, bonusluXp, carkCevir,
+  ODULLER, EKSTRA_FIYATI, EKSTRA_GUNLUK, HAK_PENCERESI_MS, BONUS_SURESI_MS, bonusluXp, carkCevir, carkEtiketi, carkXp,
 } = await import('../lib/cark.js')
 const { addXp, carkDurumu, carkOyna, getStats } = await import('../lib/stats.js')
 const { sureYaz } = await import('../commands/cark.js')
@@ -22,10 +22,25 @@ const bos = () => BOS
 let sayac = 0
 const yeniKisi = () => ({ chatJid: 'c@g.us', userJid: `${++sayac}@lid` })
 
-test('ödül tablosu: toplam 100, beklenen XP ekstra ücretin altında', () => {
+test('ödül tablosu: toplam 100, her kurda beklenen XP ekstra ücretin altında', () => {
   assert.equal(ODULLER.reduce((t, o) => t + o.agirlik, 0), 100)
-  const ev = ODULLER.reduce((t, o) => t + (o.agirlik / 100) * (o.xp || 0), 0)
-  assert.ok(ev < EKSTRA_UCRET, `beklenen XP ${ev}`)
+  for (const kur of [1_000_000, 2_300_000, 50_000_000, 5_000_000_000]) {
+    const ev = ODULLER.reduce((t, o) => t + (o.agirlik / 100) * carkXp(o, kur), 0)
+    assert.ok(ev > 0 && ev < kurOlcegi(EKSTRA_FIYATI, kur), `kur ${kur}: beklenen XP ${ev}`)
+  }
+})
+
+test('XP dilimleri kurla büyür, yazı güncel tutarı gösterir', () => {
+  const dilim = ODULLER.find((o) => o.taban)
+  assert.equal(carkXp(dilim, 4 * 2_300_000), 2 * carkXp(dilim, 2_300_000))
+  assert.ok(carkEtiketi(dilim, 2_300_000).includes(carkXp(dilim, 2_300_000).toLocaleString('tr-TR')))
+
+  const k = yeniKisi()
+  const s = carkOyna({ ...k, cevir: () => dilim, now: T })
+  assert.equal(s.kazanc, carkXp(dilim, 1_000_000))
+  assert.equal(getStats(k.chatJid, k.userJid).xp, s.kazanc)
+  assert.equal(s.odul, dilim)
+  assert.equal(carkDurumu({ ...k, now: T }).dilimler.length, ODULLER.length)
 })
 
 test('ekstra ücreti kurla büyür, günde en çok 3 kez alınır', () => {

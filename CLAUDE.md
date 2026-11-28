@@ -388,7 +388,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 92 (tamam):** yönetim paneli 3. aşama: sosyal moderasyon, zamanlanmış duyuru, yedek ve reborn. Ayrıntı aşağıda.
 - **Faz 93 (tamam):** yönetim paneli 4. aşama: ekonomi grafikleri, uyarılar ve push, toplu işlem, fiyat ayarları, kayıt defterinde arama. Ayrıntı aşağıda.
 - **Faz 94 (tamam):** aynı mesajın ikinci kez işlenmesi engellendi (mesaj kimliği). `messages.upsert` bölümüne işlendi.
-- **Faz 95+:** yeni komutlar, her biri ayrı adım
+- **Faz 95 (tamam):** sabit kalan ödüller kura bağlandı: çark, `.günlük`, `.görev`, kart setleri, sezon ve çete sezon ödülü. Ayrıntı aşağıda.
+- **Faz 96+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -656,7 +657,7 @@ Oylar WhatsApp'ta kalır, bot oyları okumaz/saymaz.
 #### `.günlük`
 
 Günde bir kez XP. Gün sınırı `.gününsözü` ile aynıdır: `istanbulDay()`
-(Europe/Istanbul). Ödül `20 + 5 × (seri − 1)`, seri 7'de tavan (50 XP). Dün
+(Europe/Istanbul). Ödül tabanı `100 + 25 × (seri − 1)`, seri 7'de tavan (250); XP'ye `oyunOlcegi` çevirir (Faz 95). Dün
 alınmadıysa seri 1'e döner. Hesap tek yerde: `lib/stats.js:claimDaily()`.
 
 ```
@@ -1714,6 +1715,16 @@ Yeni sayfalar: Uyarılar, Grafikler, Toplu işlem; kayıt defterine süzgeç, Ek
 - **Fiyat ayarları** (`fiyat` grubu): kasa ve anahtar fiyatı tier başına (`kasaFiyati`, `anahtarFiyati`; satın alma, `.kasa`, `.coinmarket` ve panel bunları okur). Kasa fiyatı kasanın coin beklentisinin altına inemez (`en: ceil(coinBeklentisi)`), yoksa coinle kasa alıp açmak coin basardı. Market çarpanı (`marketFiyatKati`, %25-1000) yalnızca `.market` ürünlerine işler (`marketKatli`: `marketAl` ve `marketFiyati`), random key ve vitrine işlemez: key'in beklentisi fiyatının altında kalmalı. Kredi ek faizi (`krediFaizEk`, 0-20 puan) bütün ürünlere eklenir ve çekilirken `kredi.fark`'a yazılır: açık kredi eski farkla işler. Ayarlar Ekonomi (market, kredi) ve Kasalar (kasa, anahtar) sayfalarındadır.
 - **Kayıt defteri araması** (`kayitAra`): metin (kişi, işlem, ayrıntı; Türkçe küçük harf, son 2000 kayıtta JS'te), işlem adı ve İstanbul günü aralığı. En yeni 200 gösterilir.
 
+### Faz 95 — Ödüller kura bağlandı
+
+Bot sahibinin isteği: sabit rakamlı ödüller enflasyonda değersizleşmişti (25.000 XP'lik kart seti hiçbir şey etmiyordu). Kur, anlık kurdur (`anlikKur`).
+
+- **Kurun kareköküyle (`oyunOlcegi`, oyun ödülleri gibi):** çark XP dilimleri (`lib/cark.js:ODULLER[].taban`, yazı `carkEtiketi`, XP `carkXp`), `.günlük` (taban 100-250), `.görev` (`GOREVLER[].odul` taban), sezonun ilk üçü (`SEZON_ODULLERI`) ve haftanın çetesi (`CETE_SEZON_ODULU`). Sezon puanı tabanla yazılır, XP ile değil.
+- **Kurla doğrusal (`kurOlcegi`):** kart set ödülü (`lib/kart.js`, kur 2.300.000 iken geçerli XP; `setOdulu`). Kartın değeri key beklenti testine girdiği için key fiyatıyla aynı oranda büyümeli.
+- **Çark:** ücret doğrusal, ödül karekök büyüdüğü için beklenti her kurda ücretin altında kalır (`test/cark.test.js` birkaç kurda denetler). `carkOyna` asıl `odul` nesnesini döner (panel dilimi `indexOf` ile bulur), yazı `etiket`, XP `kazanc`'tadır. `.çark durum` ve paneldeki tekerlek bugünkü tutarları gösterir (`carkDurumu().dilimler`).
+- Testlerin verdiği sahte çark ödülü (`{ xp: 10 }`) ölçeklenmez.
+- Mesaj XP'si (+1/+2) bilerek sabit kaldı: her mesaja kurla XP basmak enflasyonu besler. Key, vitrin, pet, sosyal XP ve haftanın gönderisi zaten kurla büyüyordu.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -1905,3 +1916,4 @@ Yeni sayfalar: Uyarılar, Grafikler, Toplu işlem; kayıt defterine süzgeç, Ek
 173. Kasalar'da T1 fiyatı 30 → `.coinmarket` ve paneldeki Coin Market 30 yazar, alımda 30 coin düşer; beklentinin altı reddedilir. Ekonomi'de market %150 → `.market` ürünleri pahalı, key fiyatı aynı; kredi eki 3 → `.kredi` faizleri 3 puan yüksek, açık kredi değişmez
 174. Kayıt defterinde "faiz" ara ya da işlem seç, tarih aralığı ver → yalnızca uyanlar
 175. Bot numarasından kendine `.ping` yaz → bir yanıt gelir; log'da sonradan "Aynı mesaj yeniden geldi, yok sayıldı" görülürse telefon mesajı yeniden göndermiştir ve komut ikinci kez çalışmamıştır. `.panel kayıt` ve `.devret` günler içinde kendiliğinden tekrar etmez
+176. `.çark durum` → dilimler bugünkü kurla XP yazar; panelde tekerlekte de kısa tutarlar (`+3 Mn`); `.günlük`, `.görev`, `.kart` ödülleri milyonlarca XP gösterir, `.kart tamamla` yazan tutarı verir

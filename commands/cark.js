@@ -38,7 +38,7 @@ export default {
     `24 saatte ${UCRETSIZ_HAK} ücretsiz hakkın var; süre o turdaki ilk çevirmenle başlar.`,
     `Hakkın bitince \`.çark ekstra\` kurla artan bir ücretle bir kez daha çevirir, günde en çok ${EKSTRA_GUNLUK} kez.`,
     '`.çark durum` kalan hakkını ve aktif bonusunu gösterir.',
-    `Ödüller: ${ODULLER.map((o) => o.etiket).join(', ')}.`,
+    'Ödüller: XP (oyun ödülleri gibi kurla büyür, güncel tutarlar `.çark durum`\'da), 3/5/10 kat oyun bonusu ya da boş.',
     'Bonus yalnızca oyun XP\'sine işler (.kelime, .kimim, .quiz, .düello, .emoji, .adamasmaca).',
     'Bonus varken yenisi çıkarsa güçlü olan kalır, süre 1 saate döner. Hak ve bonus her grupta ayrıdır.',
   ],
@@ -62,6 +62,8 @@ export default {
 
         const lines = [hakSatiri(durum, now), ekstraSatiri(durum)]
         if (durum.bonus) lines.push(bonusSatiri(durum.bonus, now))
+        lines.push('', '🎯 Dilimler (bugünkü kurla):')
+        ODULLER.forEach((o, i) => lines.push(`• ${durum.dilimler[i].etiket}  %${o.agirlik}`))
         return await yaz(lines.join('\n'))
       }
 
@@ -84,7 +86,7 @@ export default {
       if (s.ekstraBitti) return await yaz(`🎡 Günde en çok ${EKSTRA_GUNLUK} ekstra çevirme alınır, yarın tekrar dene.`)
       if (s.yetersiz) return await yaz(`🎡 Ekstra çevirme ${binlik(s.ekstraFiyat)} XP. Senin XP'n: ${binlik(s.xp)}`)
 
-      const lines = ['🎡 Çark döndü…', `*${s.odul.etiket}*`, '']
+      const lines = ['🎡 Çark döndü…', `*${s.etiket}*`, '']
       if (s.ucret) lines.push(`💸 Ücret: ${binlik(s.ucret)} XP`)
       if (s.xp !== s.once) lines.push(`💰 XP: ${binlik(s.once)} → ${binlik(s.xp)}`)
       if (s.bonus) lines.push(bonusSatiri(s.bonus, now))

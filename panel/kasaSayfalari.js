@@ -120,22 +120,27 @@ ${sahip.length ? h`<section class="kart hesap-kart">
 const DILIM = 360 / CARK_ODULLERI.length
 const RENK = ['#7c3aed', '#1d4ed8', '#0f766e', '#b45309', '#be123c', '#4338ca', '#047857', '#a21caf', '#c2410c']
 
-function carkSvg(donus) {
+const KISA = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 })
+
+// Dilim yazısı dar: XP ödülü kısa sayıyla yazılır (`+1,2 Mn`), tutar kurla değiştiği için durumdan gelir.
+const dilimYazisi = (o, dilim) => (dilim?.xp ? `+${KISA.format(dilim.xp)}` : o.etiket.split(' ').slice(1).join(' ').replace(/1 saat oyunlardan /, '').slice(0, 12))
+
+function carkSvg(donus, dilimler) {
   const r = 140
   const nokta = (aci) => {
     const t = (aci * Math.PI) / 180
     return `${(150 + r * Math.sin(t)).toFixed(2)} ${(150 - r * Math.cos(t)).toFixed(2)}`
   }
-  const dilimler = CARK_ODULLERI.map((o, i) => {
+  const yollar = CARK_ODULLERI.map((o, i) => {
     const bas = i * DILIM
     const orta = bas + DILIM / 2
-    const [ikon, ...yazi] = o.etiket.split(' ')
+    const ikon = o.ikon ?? o.etiket.split(' ')[0]
     return h`<path d="M150 150 L${nokta(bas)} A${r} ${r} 0 0 1 ${nokta(bas + DILIM)} Z" fill="${RENK[i % RENK.length]}" stroke="#0d0d14" stroke-width="2"/>
     <g transform="rotate(${orta} 150 150)"><text x="150" y="44" font-size="22" text-anchor="middle">${ikon}</text>
-    <text x="150" y="66" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">${yazi.join(' ').replace(/1 saat oyunlardan /, '').slice(0, 12)}</text></g>`
+    <text x="150" y="66" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">${dilimYazisi(o, dilimler?.[i])}</text></g>`
   })
   return h`<svg class="cark-svg" viewBox="0 0 300 300" width="300" height="300" role="img" aria-label="Şans çarkı">
-  <g class="cark-teker" transform="rotate(${donus} 150 150)">${dilimler}<circle cx="150" cy="150" r="26" fill="#0d0d14" stroke="#f5c542" stroke-width="4"/></g>
+  <g class="cark-teker" transform="rotate(${donus} 150 150)">${yollar}<circle cx="150" cy="150" r="26" fill="#0d0d14" stroke="#f5c542" stroke-width="4"/></g>
   <circle cx="150" cy="150" r="144" fill="none" stroke="#f5c542" stroke-width="6"/>
 </svg>`
 }
@@ -148,7 +153,7 @@ export function carkSayfasi(veri) {
   const simdi = Date.now()
   return sayfa('Çark', '🎡 Şans çarkı', 'cark', sonuc ? bildirimsiz(veri) : veri, h`
 <section id="cark-kutu" class="kart cark-kart${sonuc ? ' sonuclu' : ''}"${sonuc ? h` data-donus="${donus.toFixed(2)}"` : ''} aria-live="polite">
-  <div class="cark-sahne"><span class="cark-ok" aria-hidden="true"></span><div class="cark-don">${carkSvg(donus)}</div></div>
+  <div class="cark-sahne"><span class="cark-ok" aria-hidden="true"></span><div class="cark-don">${carkSvg(donus, cark?.dilimler)}</div></div>
   ${sonuc ? h`<p class="cark-sonuc">🎉 ${durum.bildirim.tamam}</p>` : ''}
   <div class="isler">
     <form class="islem duz" method="post" action="/oyun/islem">${gizli(chat, 'cark', 'cark')}

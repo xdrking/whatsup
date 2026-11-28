@@ -1,5 +1,5 @@
 import { binlik } from '../lib/sayi.js'
-import { claimDaily, getStats, gunlukOdul, seviye } from '../lib/stats.js'
+import { claimDaily, getStats, seviye } from '../lib/stats.js'
 
 export default {
   name: 'günlük',
@@ -29,7 +29,7 @@ export default {
         {
           text: [
             '🎁 Bugünkü ödülünü zaten aldın.',
-            `🔥 Seri: ${sonuc.seri} gün  •  Yarın: +${gunlukOdul(sonuc.seri + 1)} XP`,
+            `🔥 Seri: ${sonuc.seri} gün  •  Yarın: +${binlik(sonuc.yarin)} XP`,
           ].join('\n'),
         },
         { quoted: msg },

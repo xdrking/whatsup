@@ -16,6 +16,8 @@ const {
   hapisDurumu, hapistekiler, iflasEt, kefaletOde, krediCek, kumarYasagi, meslekDurumu, meslekSec, oyVer, recordMessage, secimDurumu,
   sezonDurumu, soygunYap, sosyalDurum, xpAyarla,
 } = await import('../lib/stats.js')
+const { oyunOlcegi: oyunOlcegiK } = await import('../lib/coin.js')
+const { CETE_SEZON_ODULU } = await import('../lib/cete.js')
 
 const SAAT = 3_600_000
 const HAFTA = 7 * 24 * SAAT
@@ -310,8 +312,9 @@ test('çete: sıralama sezon puanından, birinci kasaya ödül alır', () => {
   assert.equal(ceteDurumu({ chatJid, userJid: 'l', now: T }).siralama[0].ad, 'Cok')
 
   const [kapanan] = sezonDurumu({ chatJid, now: T + HAFTA }).kapanan
-  assert.deepEqual(kapanan.cete, { ad: 'Cok', odul: 5000 })
-  assert.equal(ceteDurumu({ chatJid, userJid: 'm', now: T + HAFTA }).cete.kasa, 5000)
+  const odul = oyunOlcegiK(CETE_SEZON_ODULU, 1_000_000)
+  assert.deepEqual(kapanan.cete, { ad: 'Cok', odul })
+  assert.equal(ceteDurumu({ chatJid, userJid: 'm', now: T + HAFTA }).cete.kasa, odul)
 })
 
 test('çete kasası para arzına girer, kasası dolu lider iflas edemez', () => {
