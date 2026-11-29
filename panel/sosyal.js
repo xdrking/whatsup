@@ -10,9 +10,10 @@ import { kisiWrapped } from '../lib/wrapped.js'
 import { hamGovde, multipartCoz } from './multipart.js'
 import { endpointGecerli, panelAdresiKaydet, vapid } from './push.js'
 import * as P from './sosyalSayfalar.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const ARALIK_MS = 1500
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 const DUZ = { 'Content-Type': 'text/plain; charset=utf-8' }
 
 /** Gönderi XP'si: taban kurla ölçeklenir (`oyunTutari`), görev ve sezon puanı yazmaz. */
@@ -125,7 +126,7 @@ function geriAdres(req, yedek) {
 async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
   const { gonder, yonlendir } = ortak
   const form = await formOku(req, ortak.govdeOku)
-  if (!form) return gonder(res, 413, 'Dosya çok büyük ya da bozuk. En çok 12 MB.', DUZ)
+  if (!form) return gonder(res, 413, t('Dosya çok büyük ya da bozuk. En çok 12 MB.', 'The file is too large or corrupt. 12 MB at most.'), DUZ)
   const al = (ad) => form.alanlar.get(ad) ?? ''
   const chat = al('grup')
   const hesap = hesapBul(chat)
@@ -154,12 +155,12 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
     return gonder(res, 204, '')
   }
 
-  if (motor.hizli(kim)) return istemci ? gonder(res, 429, 'Biraz yavaş.', DUZ) : yonlendir(res, geriAdres(req, P.sLink(chat)))
+  if (motor.hizli(kim)) return istemci ? gonder(res, 429, t('Biraz yavaş.', 'Slow down a little.'), DUZ) : yonlendir(res, geriAdres(req, P.sLink(chat)))
 
   // Yönetimin yazma engeli (Faz 92): okumak ve tepki serbest, yazmak kapalı.
   const engel = S.engelBitisi(chat, ben, now)
   if (engel) {
-    const metin = `Yönetim seni ${new Date(engel).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} tarihine kadar yazmaktan engelledi.`
+    const metin = t(`Yönetim seni ${new Date(engel).toLocaleString(YEREL, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} tarihine kadar yazmaktan engelledi.`, `The admins have blocked you from posting until ${new Date(engel).toLocaleString(YEREL, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`)
     if (istemci) return gonder(res, 403, metin, DUZ)
     motor.bildir(kim, metin, true)
     return yonlendir(res, geriAdres(req, P.sLink(chat)))
@@ -168,7 +169,7 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
   if (yol === '/s/paylas') {
     const don = al('don')
     const medya = await motor.fotoKaydet(form.dosya)
-    if (medya === null) motor.bildir(kim, 'Bu dosya bir fotoğraf değil.', true)
+    if (medya === null) motor.bildir(kim, t('Bu dosya bir fotoğraf değil.', 'This file is not a photo.'), true)
     else {
       const alintiId = Number(al('alinti')) || 0
       const secenekler = [1, 2, 3, 4].map((i) => al(`secenek${i}`)).filter((x) => x.trim())
@@ -180,9 +181,9 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
       if (s.hata) {
         if (medya) S.medyaSil(medya)
         motor.bildir(kim, s.hata, true)
-      } else if (s.geriAlindi) motor.bildir(kim, 'Paylaşımı geri aldın.')
-      else if (s.xp) motor.bildir(kim, `Paylaşıldı. +${sayi.format(s.xp)} XP`)
-      else if (alintiId) motor.bildir(kim, 'Paylaşıldı.')
+      } else if (s.geriAlindi) motor.bildir(kim, t('Paylaşımı geri aldın.', 'You undid the share.'))
+      else if (s.xp) motor.bildir(kim, t(`Paylaşıldı. +${sayi.format(s.xp)} XP`, `Posted. +${sayi.format(s.xp)} XP`))
+      else if (alintiId) motor.bildir(kim, t('Paylaşıldı.', 'Posted.'))
       // Düz paylaşım kişiyi olduğu yerde bırakır, alıntı akışa döner.
       if (alintiId && !al('metin').trim() && !medya) return yonlendir(res, `${geriAdres(req, P.sLink(chat))}#g${alintiId}`)
     }
@@ -215,7 +216,7 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
   }
   if (yol === '/s/hikaye-yanit') {
     const s = S.hikayeYanit(chat, ben, id, { tepki: al('tepki'), metin: al('metin') }, now)
-    motor.bildir(kim, s.hata ?? (al('tepki') ? 'Tepkin gönderildi.' : 'Yanıtın mesaj olarak gitti.'), Boolean(s.hata))
+    motor.bildir(kim, s.hata ?? (al('tepki') ? t('Tepkin gönderildi.', 'Your reaction was sent.') : t('Yanıtın mesaj olarak gitti.', 'Your reply was sent as a message.')), Boolean(s.hata))
     const sonraki = Number(al('sonraki')) || 0
     return yonlendir(res, sonraki ? P.sLink(chat, '/hikaye', { id: sonraki }) : P.sLink(chat))
   }
@@ -239,7 +240,7 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
     return yonlendir(res, P.sLink(chat, '/sohbet', { id }))
   }
   if (yol === '/s/sohbet-cik') {
-    if (S.sohbetCik(chat, ben, id, now)) motor.bildir(kim, 'Sohbetten ayrıldın.')
+    if (S.sohbetCik(chat, ben, id, now)) motor.bildir(kim, t('Sohbetten ayrıldın.', 'You left the chat.'))
     return yonlendir(res, P.sLink(chat, '/mesaj'))
   }
   if (yol === '/s/yorum-tepki') {
@@ -249,13 +250,13 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
   }
   if (yol === '/s/kaydet') {
     const s = S.kaydetDegistir(chat, ben, id, now)
-    if (s) motor.bildir(kim, s.kaydedildi ? 'Kaydedildi. Kaydedilenler’de bulursun.' : 'Kayıt kaldırıldı.')
+    if (s) motor.bildir(kim, s.kaydedildi ? t('Kaydedildi. Kaydedilenler’de bulursun.', 'Saved. You will find it under Saved.') : t('Kayıt kaldırıldı.', 'Removed from saved.'))
     return yonlendir(res, `${geriAdres(req, P.sLink(chat))}#g${id}`)
   }
   if (yol === '/s/sabitle') {
     const s = S.sabitle(chat, ben, id)
     if (s?.hata) motor.bildir(kim, s.hata, true)
-    else if (s) motor.bildir(kim, s.sabit ? 'Gönderi profilinin başına sabitlendi.' : 'Sabitleme kaldırıldı.')
+    else if (s) motor.bildir(kim, s.sabit ? t('Gönderi profilinin başına sabitlendi.', 'Post pinned to the top of your profile.') : t('Sabitleme kaldırıldı.', 'Unpinned.'))
     return yonlendir(res, P.sLink(chat, '/profil', { id: ben }))
   }
   if (yol === '/s/duzenle') {
@@ -264,7 +265,7 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
       motor.bildir(kim, s.hata, true)
       return yonlendir(res, s.bitti ? P.sLink(chat, '/gonderi', { id }) : P.sLink(chat, '/duzenle', { id }))
     }
-    if (s.tamam) motor.bildir(kim, 'Gönderi düzenlendi.')
+    if (s.tamam) motor.bildir(kim, t('Gönderi düzenlendi.', 'Post edited.'))
     return yonlendir(res, P.sLink(chat, '/gonderi', { id }))
   }
   if (yol === '/s/bahsis') {
@@ -274,18 +275,18 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
     const miktar = Number(cozulen)
     const s = S.bahsisVer({ chatJid: chat, userJid: ben, id, miktar, devret: xpDevret, now })
     if (s.hata) motor.bildir(kim, s.hata, true)
-    else motor.bildir(kim, `☕ ${sayi.format(miktar)} XP bahşiş gönderdin. Cüzdanında ${sayi.format(s.kalan)} XP kaldı.`)
+    else motor.bildir(kim, t(`☕ ${sayi.format(miktar)} XP bahşiş gönderdin. Cüzdanında ${sayi.format(s.kalan)} XP kaldı.`, `☕ You tipped ${sayi.format(miktar)} XP. ${sayi.format(s.kalan)} XP left in your wallet.`))
     return yonlendir(res, `${geriAdres(req, P.sLink(chat))}#g${id}`)
   }
   if (yol === '/s/vurgun') {
     // Kazanç sunucunun kumar belleğinden alınır: sayfadan gelen rakama güvenilmez, bir kez paylaşılır.
     const v = ortak.vurgunAl?.(kim)
     if (!v) {
-      motor.bildir(kim, 'Paylaşılacak bir büyük kazanç yok ya da zaten paylaşıldı.', true)
+      motor.bildir(kim, t('Paylaşılacak bir büyük kazanç yok ya da zaten paylaşıldı.', 'There is no big win to share, or it was already shared.'), true)
       return yonlendir(res, P.sLink(chat))
     }
     const s = S.gonderiYaz({ chatJid: chat, userJid: ben, metin: al('metin'), vurgun: { oyun: v.oyun, bahis: v.bahis, kazanc: v.kazanc, carpan: v.carpan }, now })
-    motor.bildir(kim, s.hata ?? 'Kazancın akışta. 📣', Boolean(s.hata))
+    motor.bildir(kim, s.hata ?? t('Kazancın akışta. 📣', 'Your win is on the feed. 📣'), Boolean(s.hata))
     return yonlendir(res, s.id ? `${P.sLink(chat)}#g${s.id}` : P.sLink(chat))
   }
   if (yol === '/s/sil') {
@@ -299,8 +300,8 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
   if (yol === '/s/durt') {
     const hedef = al('id')
     const s = S.uyeBul(chat, hedef) ? S.durt(chat, ben, hedef, now) : null
-    if (s?.tamam) motor.bildir(kim, 'Dürttün.')
-    else if (s?.bekleMs) motor.bildir(kim, `Az önce dürttün. ${Math.ceil(s.bekleMs / 60_000)} dk sonra yine dürtebilirsin.`, true)
+    if (s?.tamam) motor.bildir(kim, t('Dürttün.', 'You poked them.'))
+    else if (s?.bekleMs) motor.bildir(kim, t(`Az önce dürttün. ${Math.ceil(s.bekleMs / 60_000)} dk sonra yine dürtebilirsin.`, `You just poked them. You can poke again in ${Math.ceil(s.bekleMs / 60_000)} min.`), true)
     return yonlendir(res, P.sLink(chat, '/profil', { id: hedef }))
   }
   if (yol === '/s/mesaj-yaz') {
@@ -314,20 +315,20 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
   }
   if (yol === '/s/hikaye-yaz') {
     const medya = await motor.fotoKaydet(form.dosya, { boyut: 1080 })
-    if (!medya) motor.bildir(kim, medya === null ? 'Bu dosya bir fotoğraf değil.' : 'Önce bir fotoğraf seç.', true)
+    if (!medya) motor.bildir(kim, medya === null ? t('Bu dosya bir fotoğraf değil.', 'This file is not a photo.') : t('Önce bir fotoğraf seç.', 'Pick a photo first.'), true)
     else {
       S.hikayeYaz({ chatJid: chat, userJid: ben, medya, metin: al('metin'), now })
-      motor.bildir(kim, 'Hikâyen paylaşıldı. Herkes bir kez görebilir.')
+      motor.bildir(kim, t('Hikâyen paylaşıldı. Herkes bir kez görebilir.', 'Your story is up. Everyone can see it once.'))
     }
     return yonlendir(res, P.sLink(chat))
   }
   if (yol === '/s/profil-yaz') {
     const tur = al('tur') === 'kapak' ? 'kapak' : 'avatar'
     const medya = await motor.fotoKaydet(form.dosya, tur === 'avatar' ? { boyut: 400, kare: true } : { boyut: 1500 })
-    if (medya === null) motor.bildir(kim, 'Bu dosya bir fotoğraf değil.', true)
+    if (medya === null) motor.bildir(kim, t('Bu dosya bir fotoğraf değil.', 'This file is not a photo.'), true)
     else {
       S.profilYaz(chat, ben, { bio: al('bio'), durum: al('durum'), now, ...(medya ? { [tur]: medya } : {}) })
-      motor.bildir(kim, 'Profil kaydedildi.')
+      motor.bildir(kim, t('Profil kaydedildi.', 'Profile saved.'))
     }
     return yonlendir(res, P.sLink(chat, '/ayar'))
   }
@@ -358,7 +359,7 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
   if (yontem === 'POST' && (url.pathname === '/s/push-kayit' || url.pathname === '/s/push-sil')) {
     const form = await ortak.govdeOku(req, 2048)
     const endpoint = form?.get('endpoint') ?? ''
-    if (!endpointGecerli(endpoint)) return gonder(res, 400, 'Geçersiz abonelik.', DUZ), true
+    if (!endpointGecerli(endpoint)) return gonder(res, 400, t('Geçersiz abonelik.', 'Invalid subscription.'), DUZ), true
     if (url.pathname === '/s/push-sil') S.pushSil(endpoint)
     else {
       S.pushKaydet({ endpoint, numara: hesaplar[0].numara, lid: hesaplar[0].lid, now })
@@ -433,7 +434,7 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
     const yaziyor = motor.kimYaziyor(chat, `d${kim.user}`, kim.user).includes(ile)
     gonder(res, 200, JSON.stringify({
       html: P.dmBalonlari(chat, yeni, ben).map((p) => p.metin).join(''),
-      yaziyor: yaziyor ? `${P.adi(uyeler.find((u) => u.jid === ile))} yazıyor…` : '',
+      yaziyor: yaziyor ? t(`${P.adi(uyeler.find((u) => u.jid === ile))} yazıyor…`, `${P.adi(uyeler.find((u) => u.jid === ile))} is typing…`) : '',
       goruldu: S.dmGoruldu(chat, kim.user, ile),
     }), JSON_TUR)
     return true
@@ -448,7 +449,7 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
     const yazanlar = motor.kimYaziyor(chat, `s${id}`, kim.user).map((j) => P.adi(uyeler.find((u) => u.jid === j)))
     gonder(res, 200, JSON.stringify({
       html: P.sohbetBalonlari(chat, yeni, ben, uyeler).map((p) => p.metin).join(''),
-      yaziyor: yazanlar.length ? `${yazanlar.join(', ')} yazıyor…` : '',
+      yaziyor: yazanlar.length ? t(`${yazanlar.join(', ')} yazıyor…`, `${yazanlar.join(', ')} ${yazanlar.length > 1 ? 'are' : 'is'} typing…`) : '',
       gorenler: P.gorenlerMetni(S.sohbetOku(chat, kim.user, id), ben, uyeler),
     }), JSON_TUR)
     return true
@@ -489,11 +490,11 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
       const gonderiler = S.akis(chat, kim.user, { once })
       // "Buraya kadar okudun" yalnızca ilk sayfadadır; görülen yer ilk sayfa açılınca ilerler.
       const okunan = once ? 0 : S.akisGorulen(chat, kim.user, gonderiler[0]?.id ?? 0)
-      return sayfa('Haber kaynağı', P.akisSayfasi({ chat, ben, gonderiler, uyeler, hikayeler: S.hikayeler(chat, kim.user, now), bildirim: bildirim(), okunan, now }), 'akis')
+      return sayfa(t('Haber kaynağı', 'News feed'), P.akisSayfasi({ chat, ben, gonderiler, uyeler, hikayeler: S.hikayeler(chat, kim.user, now), bildirim: bildirim(), okunan, now }), 'akis')
     }
     case '/s/gonderi': {
       const [g] = S.akis(chat, kim.user, { id: Number(url.searchParams.get('id')) || -1, adet: 1 })
-      return sayfa('Gönderi', P.tekGonderiSayfasi({ chat, ben, gonderi: g, uyeler, now }), 'akis')
+      return sayfa(t('Gönderi', 'Post'), P.tekGonderiSayfasi({ chat, ben, gonderi: g, uyeler, now }), 'akis')
     }
     case '/s/profil': {
       const kisi = uyeler.find((u) => u.jid === url.searchParams.get('id')) ?? ben
@@ -520,27 +521,27 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
       const [g] = S.akis(chat, kim.user, { id: Number(url.searchParams.get('id')) || -1, adet: 1 })
       // Düz paylaşım alıntılanırsa özgün gönderi alıntılanır.
       const hedef = g && g.alinti_id && !g.metin && !g.medya && g.alinti && !g.alinti.silindi ? g.alinti : g
-      return sayfa('Alıntıla', P.alintiSayfasi({ chat, ben, gonderi: hedef, uyeler, now }), '')
+      return sayfa(t('Alıntıla', 'Quote'), P.alintiSayfasi({ chat, ben, gonderi: hedef, uyeler, now }), '')
     }
     case '/s/ayar':
-      return sayfa('Profili düzenle', P.ayarSayfasi({ chat, profil: benimProfil, bildirim: bildirim(), tema, now }), 'ayar')
+      return sayfa(t('Profili düzenle', 'Edit profile'), P.ayarSayfasi({ chat, profil: benimProfil, bildirim: bildirim(), tema, now }), 'ayar')
     case '/s/kaydedilen':
-      return sayfa('Kaydedilenler', P.kaydedilenSayfasi({ chat, ben, gonderiler: S.kaydedilenler(chat, kim.user), uyeler, bildirim: bildirim(), now }), 'kaydedilen')
+      return sayfa(t('Kaydedilenler', 'Saved'), P.kaydedilenSayfasi({ chat, ben, gonderiler: S.kaydedilenler(chat, kim.user), uyeler, bildirim: bildirim(), now }), 'kaydedilen')
     case '/s/duzenle': {
       const [g] = S.akis(chat, kim.user, { id: Number(url.searchParams.get('id')) || -1, adet: 1 })
       if (!g || !S.duzenlenebilir(g, kim.user, now)) {
-        motor.bildir(kim, g ? 'Gönderi yalnızca ilk 10 dakikada düzenlenebilir.' : 'Bu gönderi silinmiş.', true)
+        motor.bildir(kim, g ? t('Gönderi yalnızca ilk 10 dakikada düzenlenebilir.', 'A post can only be edited in its first 10 minutes.') : t('Bu gönderi silinmiş.', 'This post was deleted.'), true)
         yonlendir(res, g ? P.sLink(chat, '/gonderi', { id: g.id }) : P.sLink(chat))
         return true
       }
-      return sayfa('Düzenle', P.duzenleSayfasi({ chat, gonderi: g, bildirim: bildirim(), now }), '')
+      return sayfa(t('Düzenle', 'Edit'), P.duzenleSayfasi({ chat, gonderi: g, bildirim: bildirim(), now }), '')
     }
     case '/s/arkadas':
-      return sayfa('Arkadaşlar', P.arkadasSayfasi({ chat, uyeler: uyeler.filter((u) => u.jid !== ben.jid), now }), 'arkadas')
+      return sayfa(t('Arkadaşlar', 'Friends'), P.arkadasSayfasi({ chat, uyeler: uyeler.filter((u) => u.jid !== ben.jid), now }), 'arkadas')
     case '/s/bildirim': {
       const liste = S.bildirimler(chat, kim.user)
       S.bildirimleriOku(chat, kim.user)
-      return sayfa('Bildirimler', P.bildirimSayfasi({ chat, liste, uyeler, now }), 'bildirim')
+      return sayfa(t('Bildirimler', 'Notifications'), P.bildirimSayfasi({ chat, liste, uyeler, now }), 'bildirim')
     }
     case '/s/ara': {
       const sorgu = (url.searchParams.get('q') ?? '').slice(0, 80)
@@ -548,12 +549,12 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
         yonlendir(res, P.sLink(chat, '/etiket', { ad: sorgu.trim().slice(1).toLocaleLowerCase('tr') }))
         return true
       }
-      return sayfa('Ara', P.araSayfasi({ chat, ben, sorgu, sonuc: S.ara(chat, kim.user, sorgu), uyeler, now }), 'ara')
+      return sayfa(t('Ara', 'Search'), P.araSayfasi({ chat, ben, sorgu, sonuc: S.ara(chat, kim.user, sorgu), uyeler, now }), 'ara')
     }
     case '/s/sohbet': {
       const sohbet = S.sohbetOku(chat, kim.user, Number(url.searchParams.get('id')) || 0)
       if (!sohbet) {
-        motor.bildir(kim, 'Bu sohbet yok ya da ondan ayrıldın.', true)
+        motor.bildir(kim, t('Bu sohbet yok ya da ondan ayrıldın.', "This chat doesn't exist or you left it."), true)
         yonlendir(res, P.sLink(chat, '/mesaj'))
         return true
       }
@@ -569,7 +570,7 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
         const mesajlar = S.dmAkis(chat, kim.user, karsi.jid)
         return sayfa(P.adi(karsi), P.sohbetSayfasi({ chat, ben, karsi, mesajlar, goruldu: S.dmGoruldu(chat, kim.user, karsi.jid) }), 'mesaj', '')
       }
-      return sayfa('Mesajlar', P.mesajListesi({
+      return sayfa(t('Mesajlar', 'Messages'), P.mesajListesi({
         chat, konusmalar: S.konusmalar(chat, kim.user), sohbetler: S.sohbetler(chat, kim.user), uyeler, ben, bildirim: bildirim(), now,
       }), 'mesaj')
     }
@@ -577,7 +578,7 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
       const id = Number(url.searchParams.get('id')) || 0
       const acilan = S.hikayeAc(chat, kim.user, id, now)
       if (!acilan?.hikaye) {
-        motor.bildir(kim, acilan?.goruldu ? 'Bu hikâyeyi zaten gördün.' : 'Bu hikâye artık yok.', true)
+        motor.bildir(kim, acilan?.goruldu ? t('Bu hikâyeyi zaten gördün.', 'You already saw this story.') : t('Bu hikâye artık yok.', 'This story is gone.'), true)
         yonlendir(res, P.sLink(chat))
         return true
       }
@@ -587,7 +588,7 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
       const benimKi = hk.benim.findIndex((x) => x.id === hikaye.id)
       const sonraki = kendim ? (hk.benim[benimKi + 1]?.id ?? 0) : (hk.kisiler.flatMap((k) => k.liste)[0]?.id ?? 0)
       const sahip = uyeler.find((u) => u.jid === hikaye.user_jid) ?? { jid: hikaye.user_jid, ad: '' }
-      return sayfa('Hikâye', P.hikayeSayfasi({
+      return sayfa(t('Hikâye', 'Story'), P.hikayeSayfasi({
         chat, hikaye, sahip, kendim, izleyenler: kendim ? hk.benim[benimKi]?.izleyenler ?? [] : [], uyeler, sonraki, bildirim: bildirim(), now,
       }), '', '')
     }
@@ -598,29 +599,29 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
 }
 
 const OZET_METNI = {
-  begeni: 'gönderine tepki verdi', yorum: 'gönderine yorum yaptı', etiket: 'seni etiketledi', duvar: 'duvarına yazdı',
-  durt: 'seni dürttü', paylasim: 'gönderini paylaştı', alinti: 'gönderini alıntıladı',
-  yanit: 'yorumuna yanıt verdi', yorum_tepki: 'yorumuna tepki verdi', anket_oy: 'anketine oy verdi',
-  etkinlik_katil: 'etkinliğine geliyor', bahsis: 'gönderine bahşiş bıraktı ☕',
+  begeni: t('gönderine tepki verdi', 'reacted to your post'), yorum: t('gönderine yorum yaptı', 'commented on your post'), etiket: t('seni etiketledi', 'tagged you'), duvar: t('duvarına yazdı', 'wrote on your wall'),
+  durt: t('seni dürttü', 'poked you'), paylasim: t('gönderini paylaştı', 'shared your post'), alinti: t('gönderini alıntıladı', 'quoted your post'),
+  yanit: t('yorumuna yanıt verdi', 'replied to your comment'), yorum_tepki: t('yorumuna tepki verdi', 'reacted to your comment'), anket_oy: t('anketine oy verdi', 'voted in your poll'),
+  etkinlik_katil: t('etkinliğine geliyor', 'is coming to your event'), bahsis: t('gönderine bahşiş bıraktı ☕', 'tipped your post ☕'),
 }
 
 function bahsisTutarlari(chat, now) {
-  return [...new Set(BAHSIS_TABANLARI.map((t) => oyunTutari(chat, t, now)))].filter((t) => t > 0)
+  return [...new Set(BAHSIS_TABANLARI.map((n) => oyunTutari(chat, n, now)))].filter((n) => n > 0)
 }
 
 /** Servis işçisinin gösterdiği bildirim; DM metni gösterilmez, kilit ekranında okunmasın. */
 function pushOzeti(hesaplar, grupAdlari) {
   const son = S.sonOkunmamis(hesaplar)
-  if (!son) return { baslik: 'Yeni bildirim', metin: 'Açıp bak.', adres: '/s' }
+  if (!son) return { baslik: t('Yeni bildirim', 'New notification'), metin: t('Açıp bak.', 'Open to see.'), adres: '/s' }
   const ad = (jid) => S.uyeBul(son.chat_jid, jid)?.ad || 'Biri'
-  const grup = grupAdlari.get(son.chat_jid) || 'Grup'
-  if (son.kaynak === 'dm') return { baslik: grup, metin: `${ad(son.gonderen)} sana mesaj gönderdi`, adres: P.sLink(son.chat_jid, '/mesaj', { ile: son.gonderen }), etiket: `dm-${son.gonderen}` }
-  if (son.kaynak === 'sohbet') return { baslik: grup, metin: `${ad(son.gonderen)}, ${son.ad} sohbetine yazdı`, adres: P.sLink(son.chat_jid, '/sohbet', { id: son.sohbet_id }), etiket: `sohbet-${son.sohbet_id}` }
-  if (son.tur === 'etkinlik_yakin') return { baslik: grup, metin: '📅 Katılacağın etkinlik 1 saat içinde başlıyor', adres: P.sLink(son.chat_jid, '/gonderi', { id: son.gonderi_id }), etiket: `b-${son.id}` }
-  if (son.tur === 'hafta') return { baslik: grup, metin: '🏆 Gönderin haftanın gönderisi seçildi', adres: P.sLink(son.chat_jid, '/gonderi', { id: son.gonderi_id }), etiket: `b-${son.id}` }
+  const grup = grupAdlari.get(son.chat_jid) || t('Grup', 'Group')
+  if (son.kaynak === 'dm') return { baslik: grup, metin: t(`${ad(son.gonderen)} sana mesaj gönderdi`, `${ad(son.gonderen)} sent you a message`), adres: P.sLink(son.chat_jid, '/mesaj', { ile: son.gonderen }), etiket: `dm-${son.gonderen}` }
+  if (son.kaynak === 'sohbet') return { baslik: grup, metin: t(`${ad(son.gonderen)}, ${son.ad} sohbetine yazdı`, `${ad(son.gonderen)} wrote in ${son.ad}`), adres: P.sLink(son.chat_jid, '/sohbet', { id: son.sohbet_id }), etiket: `sohbet-${son.sohbet_id}` }
+  if (son.tur === 'etkinlik_yakin') return { baslik: grup, metin: t('📅 Katılacağın etkinlik 1 saat içinde başlıyor', '📅 An event you are going to starts within an hour'), adres: P.sLink(son.chat_jid, '/gonderi', { id: son.gonderi_id }), etiket: `b-${son.id}` }
+  if (son.tur === 'hafta') return { baslik: grup, metin: t('🏆 Gönderin haftanın gönderisi seçildi', '🏆 Your post was picked as post of the week'), adres: P.sLink(son.chat_jid, '/gonderi', { id: son.gonderi_id }), etiket: `b-${son.id}` }
   return {
     baslik: grup,
-    metin: `${ad(son.kimden)} ${OZET_METNI[son.tur] ?? 'bir şey yaptı'}`,
+    metin: `${ad(son.kimden)} ${OZET_METNI[son.tur] ?? t('bir şey yaptı', 'did something')}`,
     adres: son.gonderi_id ? P.sLink(son.chat_jid, '/gonderi', { id: son.gonderi_id }) : P.sLink(son.chat_jid, '/bildirim'),
     etiket: `b-${son.id}`,
   }

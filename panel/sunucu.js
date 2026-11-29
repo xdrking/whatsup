@@ -24,21 +24,22 @@ import { ikonlar, MANIFEST } from './pwa.js'
 import { pushMotoru } from './push.js'
 import { bildirimKancasiKur } from '../lib/sosyal.js'
 import { yonetimIsle, yonetimMotoru } from './yonetim.js'
+import { betikDili, t } from '../lib/dil.js'
 
 const CEREZ = '__Host-panel'
 const AZAMI_GOVDE = 1024
 const KLASOR = path.dirname(fileURLToPath(import.meta.url))
 const STIL = readFileSync(path.join(KLASOR, 'stil.css'))
 const KUMARHANE_STIL = readFileSync(path.join(KLASOR, 'kumarhane.css'))
-const OYUN_BETIGI = readFileSync(path.join(KLASOR, 'oyun.js'))
-const SEKER_BETIGI = readFileSync(path.join(KLASOR, 'seker.js'))
-const ZINCIR_BETIGI = readFileSync(path.join(KLASOR, 'zincir.js'))
-const YILDIRIM_BETIGI = readFileSync(path.join(KLASOR, 'yildirim.js'))
-const EMLAK_BETIGI = readFileSync(path.join(KLASOR, 'emlak.js'))
-const KASA_BETIGI = readFileSync(path.join(KLASOR, 'kasa.js'))
+const OYUN_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'oyun.js')))
+const SEKER_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'seker.js')))
+const ZINCIR_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'zincir.js')))
+const YILDIRIM_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'yildirim.js')))
+const EMLAK_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'emlak.js')))
+const KASA_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'kasa.js')))
 const SOSYAL_STIL = readFileSync(path.join(KLASOR, 'sosyal.css'))
-const SOSYAL_BETIGI = readFileSync(path.join(KLASOR, 'sosyal-istemci.js'))
-const SERVIS_ISCISI = readFileSync(path.join(KLASOR, 'sw.js'))
+const SOSYAL_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'sosyal-istemci.js')))
+const SERVIS_ISCISI = betikDili(readFileSync(path.join(KLASOR, 'sw.js')))
 
 const GUVENLIK_BASLIKLARI = {
   // Betik yalnızca panelin kendi oyun.js dosyasıdır: satır içi betik yasak kalır, ad alanına
@@ -78,7 +79,7 @@ async function govdeOku(req, azami = AZAMI_GOVDE) {
 
 function bekleMetni(ms) {
   const dakika = Math.ceil(ms / 60_000)
-  return `Çok fazla deneme. ${dakika} dakika sonra tekrar dene.`
+  return t(`Çok fazla deneme. ${dakika} dakika sonra tekrar dene.`, `Too many attempts. Try again in ${dakika} minutes.`)
 }
 
 /** @param {{ sifreHash: string, veri: object, yedekKlasoru: string }} ayar */
@@ -115,7 +116,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
   const nftGorselleri = new Map()
   async function nftGonder(res, no) {
     const nft = nftBul(no)
-    if (!nft) return gonder(res, 404, hataSayfasi('Böyle bir NFT yok.'))
+    if (!nft) return gonder(res, 404, hataSayfasi(t('Böyle bir NFT yok.', 'No such NFT.')))
     // Görsel `no`'dan türer, değişmez; ilk istekte çizilir.
     if (!nftGorselleri.has(nft.no)) nftGorselleri.set(nft.no, await nftGorseli(nft))
     return gonder(res, 200, nftGorselleri.get(nft.no), { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' })
@@ -132,7 +133,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
 
   async function girisYap(req, res) {
     const form = await govdeOku(req)
-    if (!form) return gonder(res, 413, girisSayfasi('İstek çok büyük.'))
+    if (!form) return gonder(res, 413, girisSayfasi(t('İstek çok büyük.', 'Request too large.')))
 
     const ip = istemciIp(req)
     const { izin, bekleMs } = sinir.dene(ip)
@@ -148,7 +149,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     if (!kimlik) {
       if (!(await sifreDogru(sifre, sifreHash))) {
         logger.warn({ ip }, 'Panelde yanlış şifre')
-        return gonder(res, 401, girisSayfasi('Şifre yanlış.'))
+        return gonder(res, 401, girisSayfasi(t('Şifre yanlış.', 'Wrong password.')))
       }
       sinir.basarili(ip)
       logger.info({ ip }, 'Panele yönetici girişi yapıldı')
@@ -159,7 +160,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     const hesap = hesaplar[0]
     if (!(await sifreDogru(sifre, hesap?.sifre ?? (await sahteHash))) || !hesap) {
       logger.warn({ ip }, 'Panelde yanlış oyuncu girişi')
-      return gonder(res, 401, girisSayfasi('Numara, LID ya da şifre yanlış.', kimlik))
+      return gonder(res, 401, girisSayfasi(t('Numara, LID ya da şifre yanlış.', 'Wrong number, LID or password.'), kimlik))
     }
 
     sinir.basarili(ip)
@@ -234,7 +235,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       const form = await govdeOku(req)
       const hesap = form && hesapBul(form.get('grup') ?? '')
       const json = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
-      if (!hesap) return gonder(res, 403, JSON.stringify({ hata: 'Giriş gerekiyor.', bitti: true }), json)
+      if (!hesap) return gonder(res, 403, JSON.stringify({ hata: t('Giriş gerekiyor.', 'Login required.'), bitti: true }), json)
       const kim = { chat: hesap.chat_jid, user: hesap.user_jid, numara: hesap.numara, lid: hesap.lid }
       const yanit = kumar.hamle(kim, { hamle: form.get('hamle') ?? '', oyun: 'zincir' }) ?? {}
       return gonder(res, 200, JSON.stringify(yanit), json)
@@ -242,7 +243,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
 
     if (yol === 'POST /oyun/oyna' || yol === 'POST /oyun/hamle' || yol === 'POST /oyun/islem') {
       const form = await govdeOku(req)
-      if (!form) return gonder(res, 413, hataSayfasi('İstek çok büyük.'))
+      if (!form) return gonder(res, 413, hataSayfasi(t('İstek çok büyük.', 'Request too large.')))
       const chat = form.get('grup') ?? ''
       const hesap = hesapBul(chat)
       if (!hesap) return yonlendir(res, '/oyun')
@@ -269,7 +270,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
 
   function yedekGonder(res) {
     const dosya = sonYedek(yedekKlasoru)
-    if (!dosya) return gonder(res, 404, hataSayfasi('Henüz yedek yok.'))
+    if (!dosya) return gonder(res, 404, hataSayfasi(t('Henüz yedek yok.', 'No backup yet.')))
 
     res.writeHead(200, {
       ...GUVENLIK_BASLIKLARI,
@@ -295,7 +296,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     if (url.pathname === '/grup') {
       const chat = url.searchParams.get('id') ?? ''
       const g = veri.grup(chat, url.searchParams.get('sirala'))
-      if (!g) return gonder(res, 404, hataSayfasi('Böyle bir grup yok.'))
+      if (!g) return gonder(res, 404, hataSayfasi(t('Böyle bir grup yok.', 'No such group.')))
       return gonder(res, 200, grupSayfasi(chat, g, {
         tekGrup: veri.gruplar().length === 1,
         yedekVar: Boolean(sonYedek(yedekKlasoru)),
@@ -305,20 +306,20 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     if (url.pathname === '/kisi') {
       const chat = url.searchParams.get('grup') ?? ''
       const k = veri.kisi(chat, url.searchParams.get('id') ?? '')
-      if (!k) return gonder(res, 404, hataSayfasi('Böyle bir kişi yok.'))
+      if (!k) return gonder(res, 404, hataSayfasi(t('Böyle bir kişi yok.', 'No such person.')))
       return gonder(res, 200, kisiSayfasi(chat, k))
     }
 
     if (url.pathname === '/hisse') {
       const chat = url.searchParams.get('grup') ?? ''
       const v = veri.hisse(chat, url.searchParams.get('kod') ?? '', url.searchParams.get('aralik'))
-      if (!v) return gonder(res, 404, hataSayfasi('Böyle bir hisse yok.'))
+      if (!v) return gonder(res, 404, hataSayfasi(t('Böyle bir hisse yok.', 'No such stock.')))
       return gonder(res, 200, hisseSayfasi(chat, v, url.searchParams.get('tur')))
     }
 
     if (url.pathname === '/yedek') return yedekGonder(res)
 
-    return gonder(res, 404, hataSayfasi('Sayfa bulunamadı.'))
+    return gonder(res, 404, hataSayfasi(t('Sayfa bulunamadı.', 'Page not found.')))
   }
 
   async function isle(req, res) {
@@ -399,7 +400,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       return oyuncuIsle(req, res, url, yontem, hesaplar)
     }
     if (url.pathname.startsWith('/oyun') || url.pathname === '/s' || url.pathname.startsWith('/s/')) return yonlendir(res, '/')
-    if (yontem !== 'GET') return gonder(res, 405, hataSayfasi('Bu işlem yapılamaz.'))
+    if (yontem !== 'GET') return gonder(res, 405, hataSayfasi(t('Bu işlem yapılamaz.', 'This action is not allowed.')))
 
     return sayfa(res, url)
   }
@@ -407,7 +408,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
   const sunucu = http.createServer((req, res) => {
     isle(req, res).catch((err) => {
       logger.error({ err, url: req.url }, 'Panel isteği başarısız')
-      if (!res.headersSent) gonder(res, 500, hataSayfasi('Bir şeyler ters gitti.'))
+      if (!res.headersSent) gonder(res, 500, hataSayfasi(t('Bir şeyler ters gitti.', 'Something went wrong.')))
       else res.destroy()
     })
   })

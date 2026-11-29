@@ -472,16 +472,16 @@
     d.efekt.flas('rgba(180,140,255,.95)', 0.8)
     d.efekt.yagmur(70, ['#ff5a7a', '#ffd25a', '#6dff9a', '#5ac8ff', '#b48cff', '#ffffff'])
     sars(d, 6)
-    yaziUcur(d, `🌈 ${fs.length - fs.reduce((t, x) => t + x.ek, 0)} BEDAVA DÖNÜŞ`, 'bedava')
+    yaziUcur(d, `🌈 ${fs.length - fs.reduce((a, x) => a + x.ek, 0)} BEDAVA DÖNÜŞ`, 'bedava')
     await bekle(1500)
     d.makine.classList.add('firtina')
-    let toplam = fs.length - fs.reduce((t, x) => t + x.ek, 0)
+    let toplam = fs.length - fs.reduce((a, x) => a + x.ek, 0)
     for (let i = 0; i < fs.length; i += 1) {
       if (tur) tur.textContent = `🌈 ${i + 1}/${toplam}`
       await bosalt(d)
       await dokulGir(d, fs[i].a[0].t)
       await gerilim(d)
-      d.komboTaban = fs.slice(0, i).reduce((t, x) => t + x.a.length - 1, 0)
+      d.komboTaban = fs.slice(0, i).reduce((a, x) => a + x.a.length - 1, 0)
       await donusOynat(d, fs[i].a)
       if (fs[i].ek) {
         toplam += ek

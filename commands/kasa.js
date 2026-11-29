@@ -104,7 +104,7 @@ export default {
       }
 
       // Yalnızca bot sahibi (bot sahibinin isteği). Başkası yazarsa iz bırakmadan düşer, `.help`'te görünmez.
-      if (['dağıt', 'dagit'].includes(islem)) {
+      if (['dağıt', 'dagit', 'giveaway'].includes(islem)) {
         if (!isOwner) return
         const metadata = await requireGroupMetadata({ sock, msg, from, parsed })
         if (!metadata) return

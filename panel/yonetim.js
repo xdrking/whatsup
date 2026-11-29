@@ -30,6 +30,7 @@ import { oturumlar } from './guvenlik.js'
 import { hazineyiTani } from './kumar.js'
 import { elleYedekAl, yedekListesi, yedekYolu } from './yedek.js'
 import { endpointGecerli, vapid } from './push.js'
+import { betikDili, t, YEREL } from '../lib/dil.js'
 import {
   devletSayfasi, duyuruSayfasi, grafikSayfasi, sistemSayfasi, sosyalSayfasi, topluSayfasi, uyarilarSayfasi, ekonomiSayfasi, gostergeSayfasi, gruplarSayfasi, kasaSayfasi, kayitSayfasi,
   kumarhaneSayfasi, uyelerSayfasi, uyeSayfasi, YONETIM_SAYFALARI, yasakSayfasi, yoneticilerSayfasi, yonetimGiris,
@@ -40,8 +41,8 @@ const CEREZ = '__Host-yonetim'
 const OTURUM_MS = 12 * 60 * 60_000
 const STIL = readFileSync(new URL('./yonetim.css', import.meta.url))
 // Tek betik: uyarı aboneliği (Faz 93). Satır içi betik yine yasaktır.
-const BETIK = readFileSync(new URL('./yonetim-istemci.js', import.meta.url))
-const tarihYaz = (x) => new Date(x).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const BETIK = betikDili(readFileSync(new URL('./yonetim-istemci.js', import.meta.url)))
+const tarihYaz = (x) => new Date(x).toLocaleString(YEREL, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /**
  * Formdaki `datetime-local` değeri İstanbul saatidir (+03:00, Türkiye yaz saati uygulamıyor). Boşsa null (hemen).
@@ -50,10 +51,10 @@ const tarihYaz = (x) => new Date(x).toLocaleString('tr-TR', { timeZone: 'Europe/
 function zamanCoz(deger, simdi) {
   const d = String(deger ?? '').trim()
   if (!d) return null
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d)) return { hata: 'Tarih ve saat anlaşılmadı.' }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d)) return { hata: t('Tarih ve saat anlaşılmadı.', 'The date and time could not be read.') }
   const ms = Date.parse(`${d}:00+03:00`)
-  if (!Number.isFinite(ms) || ms <= simdi + 60_000) return { hata: 'Zaman ileri bir an olmalı (en az 1 dakika sonra).' }
-  if (ms > simdi + ZAMANLAMA_AZAMI_MS) return { hata: 'En çok 30 gün sonrasına kurulur.' }
+  if (!Number.isFinite(ms) || ms <= simdi + 60_000) return { hata: t('Zaman ileri bir an olmalı (en az 1 dakika sonra).', 'The time must be in the future (at least 1 minute ahead).') }
+  if (ms > simdi + ZAMANLAMA_AZAMI_MS) return { hata: t('En çok 30 gün sonrasına kurulur.', 'It can be scheduled at most 30 days ahead.') }
   return ms
 }
 
@@ -103,55 +104,55 @@ const ISLEMLER = {
     izin: 'duyuru', grup: true,
     yap({ y, f, chat, simdi }) {
       const metin = String(f.get('metin') ?? '').replace(/\r\n/g, '\n').trim()
-      if (!metin) return { hata: 'Metin boş.' }
-      if (metin.length > DUYURU_AZAMI) return { hata: `Metin en çok ${DUYURU_AZAMI} karakter.` }
+      if (!metin) return { hata: t('Metin boş.', 'The text is empty.') }
+      if (metin.length > DUYURU_AZAMI) return { hata: t(`Metin en çok ${DUYURU_AZAMI} karakter.`, `The text can be at most ${DUYURU_AZAMI} characters.`) }
       const etiket = f.get('etiket') === '1'
       const zamanlama = zamanCoz(f.get('zaman'), simdi)
       if (zamanlama?.hata) return zamanlama
       const s = isEkle({ chatJid: chat, tur: 'duyuru', veri: { metin, etiket }, yoneticiId: y.id, now: simdi, calisma: zamanlama ?? simdi })
-      if (!s) return { hata: 'Sıraya konamadı.' }
-      if (s.bekle) return { hata: `Bu gruba 10 dakika içinde başka duyuru var. ${tarihYaz(s.bekle)} sonrası tekrar dene.` }
-      if (s.cakisma) return { hata: `O saate 10 dakikadan yakın başka bir duyuru kurulu (${tarihYaz(s.cakisma)}). Başka saat seç.` }
-      const ne = zamanlama ? `${tarihYaz(zamanlama)} için zamanlandı` : 'sıraya kondu, bot birkaç saniyede gönderir'
-      return { tamam: `Duyuru ${ne}.`, kayit: `${zamanlama ? `${tarihYaz(zamanlama)} · ` : ''}${etiket ? 'etiketli' : 'etiketsiz'} · ${metin.slice(0, 120)}` }
+      if (!s) return { hata: t('Sıraya konamadı.', 'Could not be queued.') }
+      if (s.bekle) return { hata: t(`Bu gruba 10 dakika içinde başka duyuru var. ${tarihYaz(s.bekle)} sonrası tekrar dene.`, `This group has another announcement within 10 minutes. Try again after ${tarihYaz(s.bekle)}.`) }
+      if (s.cakisma) return { hata: t(`O saate 10 dakikadan yakın başka bir duyuru kurulu (${tarihYaz(s.cakisma)}). Başka saat seç.`, `Another announcement is scheduled within 10 minutes of that time (${tarihYaz(s.cakisma)}). Pick another time.`) }
+      const ne = zamanlama ? t(`${tarihYaz(zamanlama)} için zamanlandı`, `scheduled for ${tarihYaz(zamanlama)}`) : t('sıraya kondu, bot birkaç saniyede gönderir', 'queued, the bot sends it within seconds')
+      return { tamam: t(`Duyuru ${ne}.`, `Announcement ${ne}.`), kayit: `${zamanlama ? `${tarihYaz(zamanlama)} · ` : ''}${etiket ? t('etiketli', 'tagged') : t('etiketsiz', 'untagged')} · ${metin.slice(0, 120)}` }
     },
   },
   'is-iptal': {
     izin: 'duyuru',
     yap({ f }) {
       const id = Number(f.get('id'))
-      return isIptal(id) ? { tamam: 'İş iptal edildi.', kayit: `#${id}` } : { hata: 'İş çoktan işlendi ya da yok.' }
+      return isIptal(id) ? { tamam: t('İş iptal edildi.', 'Job cancelled.'), kayit: `#${id}` } : { hata: t('İş çoktan işlendi ya da yok.', 'The job was already processed or does not exist.') }
     },
   },
   faiz: {
     izin: 'ekonomi', grup: true,
     yap({ f, chat }) {
       const oran = faizOranCoz(f.get('oran'))
-      if (oran === null) return { hata: `Oran ${ASGARI_FAIZ} ile ${AZAMI_FAIZ} arasında, en çok 2 ondalık olmalı.` }
+      if (oran === null) return { hata: t(`Oran ${ASGARI_FAIZ} ile ${AZAMI_FAIZ} arasında, en çok 2 ondalık olmalı.`, `The rate must be between ${ASGARI_FAIZ} and ${AZAMI_FAIZ}, with at most 2 decimals.`) }
       const s = faizKarari({ chatJid: chat, oran })
-      if (!s) return { hata: 'Faiz kararı yazılamadı.' }
-      return { tamam: `Banka faizi %${oranYaz(s.once)} → %${oranYaz(s.banka)}, kredi %${oranYaz(s.kredi)}.`, kayit: `%${oranYaz(s.once)} → %${oranYaz(s.banka)}` }
+      if (!s) return { hata: t('Faiz kararı yazılamadı.', 'The rate decision could not be saved.') }
+      return { tamam: t(`Banka faizi %${oranYaz(s.once)} → %${oranYaz(s.banka)}, kredi %${oranYaz(s.kredi)}.`, `Bank interest ${oranYaz(s.once)}% → ${oranYaz(s.banka)}%, loans ${oranYaz(s.kredi)}%.`), kayit: `%${oranYaz(s.once)} → %${oranYaz(s.banka)}` }
     },
   },
   tesvik: {
     izin: 'ekonomi', grup: true, onay: true,
     yap({ f, chat }) {
       const miktar = tutarCoz(f.get('miktar'))
-      if (!miktar || miktar < 0) return { hata: 'Geçerli bir XP tutarı yaz.' }
+      if (!miktar || miktar < 0) return { hata: t('Geçerli bir XP tutarı yaz.', 'Enter a valid XP amount.') }
       const s = tesvikDagit({ chatJid: chat, uyeler: grupUyeleri(chat).map((u) => u.jid), miktar })
-      if (!s || s.kapali) return { hata: 'Hazine kapalı: bot henüz tanınmadı.' }
-      if (s.yetersiz) return { hata: `Hazinede ${binlik(s.kasa)} XP var.` }
-      if (s.kimseYok) return { hata: 'Son 7 günde yazan üye yok ya da pay 1 XP\'yi bulmuyor.' }
-      return { tamam: `${s.kisi} kişiye ${binlik(s.pay)} XP verildi. Hazinede ${binlik(s.kasa)} XP kaldı.`, kayit: `${binlik(s.toplam)} XP, ${s.kisi} kişi` }
+      if (!s || s.kapali) return { hata: t('Hazine kapalı: bot henüz tanınmadı.', 'The treasury is closed: the bot has not been identified yet.') }
+      if (s.yetersiz) return { hata: t(`Hazinede ${binlik(s.kasa)} XP var.`, `The treasury has ${binlik(s.kasa)} XP.`) }
+      if (s.kimseYok) return { hata: t('Son 7 günde yazan üye yok ya da pay 1 XP\'yi bulmuyor.', 'No member wrote in the last 7 days, or the share is below 1 XP.') }
+      return { tamam: t(`${s.kisi} kişiye ${binlik(s.pay)} XP verildi. Hazinede ${binlik(s.kasa)} XP kaldı.`, `${binlik(s.pay)} XP given to ${s.kisi} people. ${binlik(s.kasa)} XP left in the treasury.`), kayit: t(`${binlik(s.toplam)} XP, ${s.kisi} kişi`, `${binlik(s.toplam)} XP, ${s.kisi} people`) }
     },
   },
   xp: {
     izin: 'ekonomi', grup: true, onay: true, kisi: true,
     yap({ f, chat, kisi }) {
       const miktar = tutarCoz(f.get('miktar'))
-      if (!miktar) return { hata: 'Geçerli bir tutar yaz (eksi alır).' }
+      if (!miktar) return { hata: t('Geçerli bir tutar yaz (eksi alır).', 'Enter a valid amount (negative takes away).') }
       const s = xpAyarla({ chatJid: chat, userJid: kisi.jid, miktar })
-      if (!s) return { hata: 'XP yazılamadı.' }
+      if (!s) return { hata: t('XP yazılamadı.', 'XP could not be saved.') }
       return { tamam: `${kisi.ad}: ${binlik(s.once)} → ${binlik(s.xp)} XP.`, kayit: `${kisi.ad} · ${miktar > 0 ? '+' : ''}${binlik(miktar)} XP (${binlik(s.once)} → ${binlik(s.xp)})` }
     },
   },
@@ -159,9 +160,9 @@ const ISLEMLER = {
     izin: 'ekonomi', grup: true, onay: true, kisi: true,
     yap({ f, chat, kisi }) {
       const adet = /^[+-]?\d{1,9}$/.test(String(f.get('miktar') ?? '').trim()) ? Number(f.get('miktar')) : 0
-      if (!adet) return { hata: 'Geçerli bir coin adedi yaz (eksi alır).' }
+      if (!adet) return { hata: t('Geçerli bir coin adedi yaz (eksi alır).', 'Enter a valid number of coins (negative takes away).') }
       const s = coinAyarla({ chatJid: chat, userJid: kisi.jid, adet })
-      if (!s) return { hata: 'Coin yazılamadı.' }
+      if (!s) return { hata: t('Coin yazılamadı.', 'Coins could not be saved.') }
       return { tamam: `${kisi.ad}: ${binlik(s.once)} → ${binlik(s.bakiye)} coin.`, kayit: `${kisi.ad} · ${adet > 0 ? '+' : ''}${adet} coin (${s.once} → ${s.bakiye})` }
     },
   },
@@ -182,10 +183,10 @@ const ISLEMLER = {
       const tur = f.get('tur') === 'anahtar' ? 'anahtar' : 'kasa'
       const kasa = kasaBul(f.get('tier'))
       const adet = /^-?\d{1,3}$/.test(String(f.get('miktar') ?? '').trim()) ? Number(f.get('miktar')) : 0
-      if (!kasa || !adet) return { hata: 'Tier ve adet geçerli olmalı.' }
+      if (!kasa || !adet) return { hata: t('Tier ve adet geçerli olmalı.', 'Tier and quantity must be valid.') }
       const s = sandikVer({ chatJid: chat, userJid: kisi.jid, tur, tier: kasa.tier, adet })
-      if (!s || s.yok) return { hata: 'Yazılamadı.' }
-      const ad = `T${kasa.tier} ${tur === 'kasa' ? 'kasa' : 'anahtar'}`
+      if (!s || s.yok) return { hata: t('Yazılamadı.', 'Could not be saved.') }
+      const ad = `T${kasa.tier} ${tur === 'kasa' ? t('kasa', 'case') : t('anahtar', 'key')}`
       return { tamam: `${kisi.ad}: ${ad} ${s.once} → ${s.adet}.`, kayit: `${kisi.ad} · ${adet > 0 ? '+' : ''}${adet} ${ad}` }
     },
   },
@@ -193,7 +194,7 @@ const ISLEMLER = {
     izin: 'kasa', grup: true, onay: true,
     yap({ y, chat }) {
       const s = isEkle({ chatJid: chat, tur: 'kasa_dagit', veri: {}, yoneticiId: y.id })
-      return s ? { tamam: 'Kasa yağmuru sıraya kondu, bot birkaç saniyede dağıtır.', kayit: 'herkese 1 kasa' } : { hata: 'Sıraya konamadı.' }
+      return s ? { tamam: t('Kasa yağmuru sıraya kondu, bot birkaç saniyede dağıtır.', 'Case rain queued, the bot hands them out within seconds.'), kayit: t('herkese 1 kasa', '1 case for everyone') } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   // Faz 91: üyeler. Susturma bot belleğinde de durduğu için iş kuyruğundan gider (lib/yonetimIs.js).
@@ -202,30 +203,30 @@ const ISLEMLER = {
     yap({ y, f, chat, kisi }) {
       const dakika = String(f.get('dakika') ?? '').trim()
       const dk = dakika ? Number(dakika) : 0
-      if (!Number.isInteger(dk) || dk < 0 || dk > 7 * 24 * 60) return { hata: 'Süre 0 ile 10080 dakika arasında olmalı (0 = kaldırılana kadar).' }
+      if (!Number.isInteger(dk) || dk < 0 || dk > 7 * 24 * 60) return { hata: t('Süre 0 ile 10080 dakika arasında olmalı (0 = kaldırılana kadar).', 'Duration must be between 0 and 10080 minutes (0 = until lifted).') }
       const s = isEkle({ chatJid: chat, tur: 'sustur', veri: { kisi: kisi.jid, dakika: dk }, yoneticiId: y.id })
-      return s ? { tamam: `${kisi.ad} susturuluyor, bot birkaç saniyede işler.`, kayit: `${kisi.ad} · ${dk ? `${dk} dk` : 'süresiz'}` } : { hata: 'Sıraya konamadı.' }
+      return s ? { tamam: t(`${kisi.ad} susturuluyor, bot birkaç saniyede işler.`, `${kisi.ad} is being silenced, the bot applies it within seconds.`), kayit: `${kisi.ad} · ${dk ? `${dk} ${t('dk', 'min')}` : t('süresiz', 'indefinite')}` } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   'sustur-kaldir': {
     izin: 'moderasyon', grup: true, kisi: true,
     yap({ y, chat, kisi }) {
       const s = isEkle({ chatJid: chat, tur: 'sustur_kaldir', veri: { kisi: kisi.jid }, yoneticiId: y.id })
-      return s ? { tamam: `${kisi.ad}'nin susturması kalkıyor.`, kayit: kisi.ad } : { hata: 'Sıraya konamadı.' }
+      return s ? { tamam: t(`${kisi.ad}'nin susturması kalkıyor.`, `${kisi.ad} is being unsilenced.`), kayit: kisi.ad } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   'hapis-cikar': {
     izin: 'uyeDuzelt', grup: true, kisi: true,
     yap({ chat, kisi }) {
       const s = hapistenCikar({ chatJid: chat, userJid: kisi.jid })
-      return s ? { tamam: `${kisi.ad} hapisten çıktı.`, kayit: kisi.ad } : { hata: s === false ? 'Hapiste değil.' : 'Yazılamadı.' }
+      return s ? { tamam: t(`${kisi.ad} hapisten çıktı.`, `${kisi.ad} was released from jail.`), kayit: kisi.ad } : { hata: s === false ? t('Hapiste değil.', 'Not in jail.') : t('Yazılamadı.', 'Could not be saved.') }
     },
   },
   'ambargo-kaldir': {
     izin: 'uyeDuzelt', grup: true, kisi: true,
     yap({ chat, kisi }) {
       const s = ambargoKaldir({ chatJid: chat, userJid: kisi.jid })
-      return s ? { tamam: `${kisi.ad}'nin ambargosu kalktı.`, kayit: kisi.ad } : { hata: s === false ? 'Ambargosu yok.' : 'Yazılamadı.' }
+      return s ? { tamam: t(`${kisi.ad}'nin ambargosu kalktı.`, `${kisi.ad}'s embargo was lifted.`), kayit: kisi.ad } : { hata: s === false ? t('Ambargosu yok.', 'No embargo.') : t('Yazılamadı.', 'Could not be saved.') }
     },
   },
   unvan: {
@@ -233,15 +234,15 @@ const ISLEMLER = {
     yap({ f, chat, kisi }) {
       const unvan = String(f.get('unvan') ?? '').trim().slice(0, 40)
       const s = unvanAyarla({ chatJid: chat, userJid: kisi.jid, unvan })
-      if (!s) return { hata: 'Yazılamadı.' }
-      return { tamam: unvan ? `${kisi.ad} artık "${unvan}".` : `${kisi.ad}'nin unvanı kaldırıldı.`, kayit: `${kisi.ad}: ${s.once ?? '—'} → ${unvan || '—'}` }
+      if (!s) return { hata: t('Yazılamadı.', 'Could not be saved.') }
+      return { tamam: unvan ? t(`${kisi.ad} artık "${unvan}".`, `${kisi.ad} is now "${unvan}".`) : t(`${kisi.ad}'nin unvanı kaldırıldı.`, `${kisi.ad}'s title was removed.`), kayit: `${kisi.ad}: ${s.once ?? '—'} → ${unvan || '—'}` }
     },
   },
   'panel-kapat': {
     izin: 'uyeDuzelt', grup: true, kisi: true,
     yap({ chat, kisi }) {
       panelUyeCikar(chat, [kisi.jid])
-      return { tamam: `${kisi.ad}'nin bu gruptaki panel hesabı kapandı. Yeniden açmak için bota .panel kayıt yazar.`, kayit: kisi.ad }
+      return { tamam: t(`${kisi.ad}'nin bu gruptaki panel hesabı kapandı. Yeniden açmak için bota .panel kayıt yazar.`, `${kisi.ad}'s panel account in this group was closed. To reopen it they message the bot .panel register.`), kayit: kisi.ad }
     },
   },
   // Devlet.
@@ -249,11 +250,11 @@ const ISLEMLER = {
     izin: 'devlet', grup: true, kisi: true,
     yap({ f, chat, kisi }) {
       const makam = makamKoduyla(f.get('makam'))
-      if (!makam?.yetki) return { hata: 'Bakanlık seç; başkanlığa kayyum atanmaz.' }
+      if (!makam?.yetki) return { hata: t('Bakanlık seç; başkanlığa kayyum atanmaz.', 'Pick a ministry; no trustee can be appointed to the presidency.') }
       const s = kayyumAta({ chatJid: chat, makam: makam.kod, hedef: kisi.jid })
-      if (!s || s.degil) return { hata: 'Atanamadı.' }
+      if (!s || s.degil) return { hata: t('Atanamadı.', 'Could not be appointed.') }
       if (s.zaten) return { hata: 'Zaten kayyum.' }
-      return { tamam: `${makam.ad}: ${kisi.ad} kayyum olarak atandı${s.iptal ? ', açık seçim iptal edildi' : ''}.`, kayit: `${makam.ad} → ${kisi.ad}` }
+      return { tamam: t(`${makam.ad}: ${kisi.ad} kayyum olarak atandı${s.iptal ? ', açık seçim iptal edildi' : ''}.`, `${makam.ad}: ${kisi.ad} appointed as trustee${s.iptal ? ', the open election was cancelled' : ''}.`), kayit: `${makam.ad} → ${kisi.ad}` }
     },
   },
   'kayyum-kaldir': {
@@ -261,8 +262,8 @@ const ISLEMLER = {
     yap({ f, chat }) {
       const makam = makamKoduyla(f.get('makam'))
       const s = makam && kayyumKaldir({ chatJid: chat, makam: makam.kod })
-      if (!s || s.kayyumYok) return { hata: 'Bu makamda kayyum yok.' }
-      return { tamam: `${makam.ad}: kayyum kalktı, seçim açıldı.`, kayit: makam.ad }
+      if (!s || s.kayyumYok) return { hata: t('Bu makamda kayyum yok.', 'There is no trustee in this office.') }
+      return { tamam: t(`${makam.ad}: kayyum kalktı, seçim açıldı.`, `${makam.ad}: trustee removed, elections open.`), kayit: makam.ad }
     },
   },
   'secim-iptal': {
@@ -270,36 +271,36 @@ const ISLEMLER = {
     yap({ f, chat }) {
       const makam = makamKoduyla(f.get('makam'))
       const s = makam && secimIptal({ chatJid: chat, makam: makam.kod })
-      if (!s) return { hata: 'Bu makamda açık seçim yok.' }
-      return { tamam: `${makam.ad} seçimi iptal edildi, ücretler yandı.`, kayit: makam.ad }
+      if (!s) return { hata: t('Bu makamda açık seçim yok.', 'There is no open election for this office.') }
+      return { tamam: t(`${makam.ad} seçimi iptal edildi, ücretler yandı.`, `${makam.ad} election cancelled, fees were lost.`), kayit: makam.ad }
     },
   },
   'darbe-bitir': {
     izin: 'darbe', grup: true,
     yap({ chat }) {
       const s = darbeBitir({ chatJid: chat })
-      return s ? { tamam: 'Darbe bitti, bütün seçimler yeniden açıldı.', kayit: '' } : { hata: s === false ? 'Bu grupta darbe yok.' : 'Yazılamadı.' }
+      return s ? { tamam: t('Darbe bitti, bütün seçimler yeniden açıldı.', 'The coup is over, all elections reopened.'), kayit: '' } : { hata: s === false ? t('Bu grupta darbe yok.', 'There is no coup in this group.') : t('Yazılamadı.', 'Could not be saved.') }
     },
   },
   darbe: {
     izin: 'darbe', grup: true,
     yap({ y, f, chat }) {
-      if (String(f.get('onay') ?? '').trim().toLocaleUpperCase('tr') !== 'ONAYLIYORUM') return { hata: 'Onay için ONAYLIYORUM yaz.' }
+      if (String(f.get('onay') ?? '').trim().toLocaleUpperCase('tr') !== t('ONAYLIYORUM', 'CONFIRM')) return { hata: t('Onay için ONAYLIYORUM yaz.', 'Type CONFIRM to confirm.') }
       const s = isEkle({ chatJid: chat, tur: 'darbe', veri: {}, yoneticiId: y.id })
-      return s ? { tamam: 'Darbe sıraya kondu, bot birkaç saniyede başlatır.', kayit: '' } : { hata: 'Sıraya konamadı.' }
+      return s ? { tamam: t('Darbe sıraya kondu, bot birkaç saniyede başlatır.', 'Coup queued, the bot starts it within seconds.'), kayit: '' } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   // Gruplar ve kumarhane.
   sus: {
     izin: 'gruplar', grup: true,
     yap({ y, chat }) {
-      return isEkle({ chatJid: chat, tur: 'sus', veri: {}, yoneticiId: y.id }) ? { tamam: 'Susturma sıraya kondu, bot birkaç saniyede susar.', kayit: '' } : { hata: 'Sıraya konamadı.' }
+      return isEkle({ chatJid: chat, tur: 'sus', veri: {}, yoneticiId: y.id }) ? { tamam: t('Susturma sıraya kondu, bot birkaç saniyede susar.', 'Silence queued, the bot goes quiet within seconds.'), kayit: '' } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   konus: {
     izin: 'gruplar', grup: true,
     yap({ y, chat }) {
-      return isEkle({ chatJid: chat, tur: 'konus', veri: {}, yoneticiId: y.id }) ? { tamam: 'Sıraya kondu, bot birkaç saniyede yeniden konuşur.', kayit: '' } : { hata: 'Sıraya konamadı.' }
+      return isEkle({ chatJid: chat, tur: 'konus', veri: {}, yoneticiId: y.id }) ? { tamam: t('Sıraya kondu, bot birkaç saniyede yeniden konuşur.', 'Queued, the bot talks again within seconds.'), kayit: '' } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   kilit: {
@@ -307,25 +308,25 @@ const ISLEMLER = {
     izin: 'gruplar',
     yap({ f, gruplarVar }) {
       const kapsam = String(f.get('kapsam') ?? '')
-      if (kapsam !== HEPSI && !gruplarVar(kapsam)) return { hata: 'Grup bulunamadı.' }
+      if (kapsam !== HEPSI && !gruplarVar(kapsam)) return { hata: t('Grup bulunamadı.', 'Group not found.') }
       const komut = String(f.get('komut') ?? '').trim().replace(/^\./, '')
       if (!/^(panel:)?[\p{L}\d]{1,30}$/u.test(komut) || KILITLENMEZ.has(komut)) return { hata: 'Bu komut kilitlenemez.' }
       const kapali = f.get('durum') === 'kapat'
-      if (!kilitYaz(kapsam, komut, kapali)) return { hata: kapali ? 'Zaten bakımdaydı.' : 'Zaten açıktı.' }
+      if (!kilitYaz(kapsam, komut, kapali)) return { hata: kapali ? t('Zaten bakımdaydı.', 'It was already under maintenance.') : t('Zaten açıktı.', 'It was already open.') }
       const ad = komut.startsWith('panel:') ? `panel ${komut.slice(6)}` : `.${komut}`
-      return { tamam: `${ad} ${kapali ? 'bakıma alındı' : 'açıldı'}${kapsam === HEPSI ? ' (bütün gruplar)' : ''}. Bota en geç 10 sn'de geçer.`, kayit: `${ad} ${kapali ? 'kapalı' : 'açık'} · ${kapsam === HEPSI ? 'hepsi' : kapsam}` }
+      return { tamam: t(`${ad} ${kapali ? 'bakıma alındı' : 'açıldı'}${kapsam === HEPSI ? ' (bütün gruplar)' : ''}. Bota en geç 10 sn'de geçer.`, `${ad} ${kapali ? 'put under maintenance' : 'reopened'}${kapsam === HEPSI ? ' (all groups)' : ''}. The bot picks it up within 10 s.`), kayit: `${ad} ${kapali ? t('kapalı', 'off') : t('açık', 'on')} · ${kapsam === HEPSI ? t('hepsi', 'all') : kapsam}` }
     },
   },
   sans: {
     izin: 'sans',
     yap({ f }) {
       if (f.get('durum') === 'ac') {
-        if (!sahipKimlikleri().length) return { hata: ".env'de OWNER_NUMBER ya da OWNER_LID yok, şans kime açılacağını bilmiyor." }
+        if (!sahipKimlikleri().length) return { hata: "${t('.env\'de OWNER_NUMBER ya da OWNER_LID yok, şans kime açılacağını bilmiyor.', 'There is no OWNER_NUMBER or OWNER_LID in .env, so luck does not know whom to turn on for.')}" }
         const { kapatilan } = sansAc([])
-        return { tamam: `Şansın açık${kapatilan.length ? `, ${kapatilan.length} kişinin şansı kapatıldı` : ''}.`, kayit: 'açık' }
+        return { tamam: t(`Şansın açık${kapatilan.length ? `, ${kapatilan.length} kişinin şansı kapatıldı` : ''}.`, `Your luck is on${kapatilan.length ? `, luck turned off for ${kapatilan.length} people` : ''}.`), kayit: t('açık', 'on') }
       }
       sansKapat()
-      return { tamam: 'Şansın kapalı, normal oynuyorsun.', kayit: 'kapalı' }
+      return { tamam: t('Şansın kapalı, normal oynuyorsun.', 'Your luck is off, you play normally.'), kayit: t('kapalı', 'off') }
     },
   },
   // Faz 93: toplu işlem. Alıcılar: herkes, son 7 günde yazanlar ya da seçilenler (bot hiçbirinde yok).
@@ -333,19 +334,19 @@ const ISLEMLER = {
     izin: 'ekonomi', grup: true, onay: true,
     yap({ f, chat, simdi }) {
       const tur = String(f.get('tur') ?? '')
-      if (!['xp', 'coin', 'kasa', 'anahtar'].includes(tur)) return { hata: 'Tür seç.' }
+      if (!['xp', 'coin', 'kasa', 'anahtar'].includes(tur)) return { hata: t('Tür seç.', 'Pick a type.') }
       const hedef = String(f.get('hedef') ?? '')
       const tumu = grupUyeleri(chat)
       const secilen = new Set(f.getAll('kisiler'))
       const alicilar = hedef === 'hepsi' ? tumu
         : hedef === 'aktif' ? tumu.filter((u) => u.last_seen >= simdi - 7 * 86_400_000)
           : tumu.filter((u) => secilen.has(u.jid))
-      if (!alicilar.length) return { hata: 'Alıcı yok.' }
+      if (!alicilar.length) return { hata: t('Alıcı yok.', 'No recipients.') }
       const ham = String(f.get('miktar') ?? '').trim()
       const miktar = tur === 'xp' ? tutarCoz(ham) : /^[+-]?\d{1,9}$/.test(ham) ? Number(ham) : 0
-      if (!miktar) return { hata: 'Geçerli bir miktar yaz (eksi alır).' }
+      if (!miktar) return { hata: t('Geçerli bir miktar yaz (eksi alır).', 'Enter a valid amount (negative takes away).') }
       const kasa = tur === 'kasa' || tur === 'anahtar' ? kasaBul(f.get('tier')) : null
-      if ((tur === 'kasa' || tur === 'anahtar') && (!kasa || Math.abs(miktar) > 999)) return { hata: 'Tier seç, adet en çok 999.' }
+      if ((tur === 'kasa' || tur === 'anahtar') && (!kasa || Math.abs(miktar) > 999)) return { hata: t('Tier seç, adet en çok 999.', 'Pick a tier, at most 999.') }
       let olan = 0
       for (const u of alicilar) {
         // last_seen değişmesin: toplu XP herkesi "son 7 günde yazan" gösterirdi.
@@ -355,7 +356,7 @@ const ISLEMLER = {
         if (s && !s.yok) olan += 1
       }
       const ne = tur === 'xp' ? `${binlik(miktar)} XP` : tur === 'coin' ? `${miktar} coin` : `${miktar} × T${kasa.tier} ${tur}`
-      return { tamam: `${olan} kişiye ${ne} uygulandı.`, kayit: `${ne} · ${olan} kişi (${hedef === 'hepsi' ? 'herkes' : hedef === 'aktif' ? 'son 7 gün' : 'seçilenler'})` }
+      return { tamam: t(`${olan} kişiye ${ne} uygulandı.`, `${ne} applied to ${olan} people.`), kayit: t(`${ne} · ${olan} kişi (${hedef === 'hepsi' ? 'herkes' : hedef === 'aktif' ? 'son 7 gün' : 'seçilenler'})`, `${ne} · ${olan} people (${hedef === 'hepsi' ? 'everyone' : hedef === 'aktif' ? 'last 7 days' : 'selected'})`) }
     },
   },
   // Faz 92: sosyal moderasyon.
@@ -363,36 +364,36 @@ const ISLEMLER = {
     izin: 'moderasyon', grup: true,
     yap({ f, chat }) {
       const id = Number(f.get('id'))
-      return gonderiSil(chat, '', id, { zorla: true }) ? { tamam: 'Gönderi silindi.', kayit: `#${id}` } : { hata: 'Gönderi bulunamadı.' }
+      return gonderiSil(chat, '', id, { zorla: true }) ? { tamam: t('Gönderi silindi.', 'Post deleted.'), kayit: `#${id}` } : { hata: t('Gönderi bulunamadı.', 'Post not found.') }
     },
   },
   'yorum-sil': {
     izin: 'moderasyon', grup: true,
     yap({ f, chat }) {
       const id = Number(f.get('id'))
-      return yorumSil(chat, '', id, { zorla: true }) ? { tamam: 'Yorum silindi.', kayit: `#${id}` } : { hata: 'Yorum bulunamadı.' }
+      return yorumSil(chat, '', id, { zorla: true }) ? { tamam: t('Yorum silindi.', 'Comment deleted.'), kayit: `#${id}` } : { hata: t('Yorum bulunamadı.', 'Comment not found.') }
     },
   },
   'hikaye-sil': {
     izin: 'moderasyon', grup: true,
     yap({ f, chat }) {
       const id = Number(f.get('id'))
-      return hikayeKaldir(chat, id) ? { tamam: 'Hikâye silindi.', kayit: `#${id}` } : { hata: 'Hikâye bulunamadı.' }
+      return hikayeKaldir(chat, id) ? { tamam: t('Hikâye silindi.', 'Story deleted.'), kayit: `#${id}` } : { hata: t('Hikâye bulunamadı.', 'Story not found.') }
     },
   },
   engel: {
     izin: 'moderasyon', grup: true, kisi: true,
     yap({ f, chat, kisi, simdi }) {
       const saat = Number(f.get('saat'))
-      if (!Number.isInteger(saat) || saat < 1 || saat > ENGEL_AZAMI_SAAT) return { hata: `Süre 1 ile ${ENGEL_AZAMI_SAAT} saat arasında olmalı.` }
+      if (!Number.isInteger(saat) || saat < 1 || saat > ENGEL_AZAMI_SAAT) return { hata: t(`Süre 1 ile ${ENGEL_AZAMI_SAAT} saat arasında olmalı.`, `Duration must be between 1 and ${ENGEL_AZAMI_SAAT} hours.`) }
       const bitis = engelYaz(chat, kisi.jid, saat, simdi)
-      return { tamam: `${kisi.ad} ${tarihYaz(bitis)} tarihine kadar sosyal bölümde yazamaz.`, kayit: `${kisi.ad} · ${saat} saat` }
+      return { tamam: t(`${kisi.ad} ${tarihYaz(bitis)} tarihine kadar sosyal bölümde yazamaz.`, `${kisi.ad} cannot post in the social section until ${tarihYaz(bitis)}.`), kayit: t(`${kisi.ad} · ${saat} saat`, `${kisi.ad} · ${saat} hours`) }
     },
   },
   'engel-kaldir': {
     izin: 'moderasyon', grup: true, kisi: true,
     yap({ chat, kisi }) {
-      return engelKaldir(chat, kisi.jid) ? { tamam: `${kisi.ad}'nin engeli kalktı.`, kayit: kisi.ad } : { hata: 'Engeli yok.' }
+      return engelKaldir(chat, kisi.jid) ? { tamam: t(`${kisi.ad}'nin engeli kalktı.`, `${kisi.ad}'s block was lifted.`), kayit: kisi.ad } : { hata: t('Engeli yok.', 'Not blocked.') }
     },
   },
   // Sistem: yalnızca sahip.
@@ -400,20 +401,20 @@ const ISLEMLER = {
     izin: 'sistem',
     async yap({ ortam, simdi }) {
       const ad = await elleYedek(ortam, simdi)
-      return ad ? { tamam: `Yedek alındı: ${ad}`, kayit: ad } : { hata: 'Yedek alınamadı.' }
+      return ad ? { tamam: t(`Yedek alındı: ${ad}`, `Backup taken: ${ad}`), kayit: ad } : { hata: t('Yedek alınamadı.', 'The backup failed.') }
     },
   },
   reborn: {
     izin: 'sistem', grup: true,
     yap({ y, f, chat }) {
-      if (String(f.get('onay') ?? '').trim().toLocaleUpperCase('tr') !== 'ONAYLIYORUM') return { hata: 'Onay için ONAYLIYORUM yaz.' }
-      return isEkle({ chatJid: chat, tur: 'reborn', veri: {}, yoneticiId: y.id }) ? { tamam: 'Reborn oylaması sıraya kondu, bot birkaç saniyede başlatır.', kayit: '' } : { hata: 'Sıraya konamadı.' }
+      if (String(f.get('onay') ?? '').trim().toLocaleUpperCase('tr') !== t('ONAYLIYORUM', 'CONFIRM')) return { hata: t('Onay için ONAYLIYORUM yaz.', 'Type CONFIRM to confirm.') }
+      return isEkle({ chatJid: chat, tur: 'reborn', veri: {}, yoneticiId: y.id }) ? { tamam: t('Reborn oylaması sıraya kondu, bot birkaç saniyede başlatır.', 'Reborn vote queued, the bot starts it within seconds.'), kayit: '' } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   'reborn-iptal': {
     izin: 'sistem', grup: true,
     yap({ y, chat }) {
-      return isEkle({ chatJid: chat, tur: 'reborn_iptal', veri: {}, yoneticiId: y.id }) ? { tamam: 'Oylamanın iptali sıraya kondu.', kayit: '' } : { hata: 'Sıraya konamadı.' }
+      return isEkle({ chatJid: chat, tur: 'reborn_iptal', veri: {}, yoneticiId: y.id }) ? { tamam: t('Oylamanın iptali sıraya kondu.', 'Vote cancellation queued.'), kayit: '' } : { hata: t('Sıraya konamadı.', 'Could not be queued.') }
     },
   },
   'yonetici-rol': {
@@ -421,19 +422,19 @@ const ISLEMLER = {
     yap({ f }) {
       const hedef = yoneticiBul(Number(f.get('id')))
       const rol = f.get('rol')
-      if (!hedef || hedef.rol === 'sahip' || !['yonetici', 'moderator'].includes(rol)) return { hata: 'Bu kişinin rolü değiştirilemez.' }
+      if (!hedef || hedef.rol === 'sahip' || !['yonetici', 'moderator'].includes(rol)) return { hata: t('Bu kişinin rolü değiştirilemez.', "This person's role cannot be changed.") }
       if (hedef.rol === rol) return { hata: 'Rol zaten bu.' }
       yoneticiGuncelle({ id: hedef.id, rol })
-      return { tamam: `${hedef.ad} artık ${ROLLER[rol].ad}. Oturumu düştü, yeniden girmesi için yeni kod ver.`, kayit: `${hedef.ad}: ${ROLLER[hedef.rol].ad} → ${ROLLER[rol].ad}` }
+      return { tamam: t(`${hedef.ad} artık ${ROLLER[rol].ad}. Oturumu düştü, yeniden girmesi için yeni kod ver.`, `${hedef.ad} is now ${ROLLER[rol].ad}. Their session ended, give them a new code to log in again.`), kayit: `${hedef.ad}: ${ROLLER[hedef.rol].ad} → ${ROLLER[rol].ad}` }
     },
   },
   'yonetici-kapat': {
     izin: 'yoneticiler',
     yap({ f }) {
       const hedef = yoneticiBul(Number(f.get('id')))
-      if (!hedef || hedef.rol === 'sahip') return { hata: 'Sahibin erişimi kapatılamaz.' }
+      if (!hedef || hedef.rol === 'sahip') return { hata: t('Sahibin erişimi kapatılamaz.', "The owner's access cannot be closed.") }
       yoneticiGuncelle({ id: hedef.id, aktif: false })
-      return { tamam: `${hedef.ad}'nin erişimi kapandı.`, kayit: hedef.ad }
+      return { tamam: t(`${hedef.ad}'nin erişimi kapandı.`, `${hedef.ad}'s access was closed.`), kayit: hedef.ad }
     },
   },
 }
@@ -486,8 +487,8 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
     const simdi = saat()
     const n = nabiz()
     if (ayarDeger('uyariBot', simdi) && n.son) {
-      if (botAcikti !== false && !n.cevrimici && !uyariVar('bot', '', n.son)) uyar('bot', '', `Bot bağlantısı koptu (son nabız ${tarihYaz(n.son)}).`)
-      if (botAcikti === false && n.cevrimici) uyar('bot', '', 'Bot yeniden bağlandı.')
+      if (botAcikti !== false && !n.cevrimici && !uyariVar('bot', '', n.son)) uyar('bot', '', t(`Bot bağlantısı koptu (son nabız ${tarihYaz(n.son)}).`, `The bot lost its connection (last heartbeat ${tarihYaz(n.son)}).`))
+      if (botAcikti === false && n.cevrimici) uyar('bot', '', t('Bot yeniden bağlandı.', 'The bot reconnected.'))
     }
     botAcikti = n.cevrimici
     const esik = ayarDeger('uyariEnflasyon', simdi)
@@ -496,12 +497,12 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
       const e = ekonomiDurumu({ chatJid: g.chat_jid, now: simdi })
       const artis = e?.gunKur ? Math.round(((e.kur - e.gunKur) / e.gunKur) * 100) : 0
       if (artis >= esik && !uyariVar('enflasyon', g.chat_jid, gunBasi)) {
-        uyar('enflasyon', g.chat_jid, `${g.ad || 'Grup'}: coin kuru bugün %${artis} arttı (${tarihYaz(simdi)}).`)
+        uyar('enflasyon', g.chat_jid, t(`${g.ad || 'Grup'}: coin kuru bugün %${artis} arttı (${tarihYaz(simdi)}).`, `${g.ad || 'Group'}: the coin rate rose ${artis}% today (${tarihYaz(simdi)}).`))
       }
     }
     if (n.cevrimici) {
       const takilan = isler({ adet: 50 }).filter((i) => i.durum === 'bekliyor' && i.calisma < simdi - 5 * 60_000)
-      if (takilan.length && !uyariVar('is', '', simdi - 60 * 60_000)) uyar('is', '', `${takilan.length} yönetim işi 5 dakikadır bekliyor.`)
+      if (takilan.length && !uyariVar('is', '', simdi - 60 * 60_000)) uyar('is', '', t(`${takilan.length} yönetim işi 5 dakikadır bekliyor.`, `${takilan.length} admin jobs have been waiting for 5 minutes.`))
     }
   }
 
@@ -510,7 +511,7 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
     const u = yeniUyari(sonGosterilen.get(y.id) ?? 0)
     if (!u || u.zaman < saat() - 30 * 60_000) return null
     sonGosterilen.set(y.id, u.id)
-    return { baslik: `${UYARI_TURLERI[u.tur]?.emoji ?? '⚠️'} Yönetim uyarısı`, metin: u.metin, adres: '/yonetim/uyarilar', etiket: `yonetim-${u.tur}` }
+    return { baslik: t(`${UYARI_TURLERI[u.tur]?.emoji ?? '⚠️'} Yönetim uyarısı`, `${UYARI_TURLERI[u.tur]?.emoji ?? '⚠️'} Admin alert`), metin: u.metin, adres: '/yonetim/uyarilar', etiket: `yonetim-${u.tur}` }
   }
 
   function grupBilgisi(g) {
@@ -611,25 +612,25 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
   /** Bir işlem; sonucu bir kez gösterilecek bildirime yazar. */
   async function islem(y, f) {
     const ad = String(f.get('islem') ?? '')
-    const t = Object.hasOwn(ISLEMLER, ad) ? ISLEMLER[ad] : null
+    const tn = Object.hasOwn(ISLEMLER, ad) ? ISLEMLER[ad] : null
     const sonuc = await (async () => {
-      if (!t) return { hata: 'Bilinmeyen işlem.' }
-      if (!izinVar(y.rol, t.izin)) return { hata: 'Bu işlem için rolün yetmiyor.' }
+      if (!tn) return { hata: t('Bilinmeyen işlem.', 'Unknown action.') }
+      if (!izinVar(y.rol, tn.izin)) return { hata: t('Bu işlem için rolün yetmiyor.', 'Your role is not allowed to do this.') }
       const simdi = saat()
-      if (simdi - (sonIslem.get(y.id) ?? 0) < ISLEM_ARALIK_MS) return { hata: 'Çok hızlı, bir saniye bekle.' }
+      if (simdi - (sonIslem.get(y.id) ?? 0) < ISLEM_ARALIK_MS) return { hata: t('Çok hızlı, bir saniye bekle.', 'Too fast, wait a second.') }
       sonIslem.set(y.id, simdi)
-      if (t.onay && f.get('onay') !== '1') return { hata: 'Onay kutusunu işaretle.' }
+      if (tn.onay && f.get('onay') !== '1') return { hata: t('Onay kutusunu işaretle.', 'Tick the confirmation box.') }
       const chat = String(f.get('grup') ?? '')
-      if (t.grup && !gruplar().some((g) => g.chat_jid === chat)) return { hata: 'Grup bulunamadı.' }
+      if (tn.grup && !gruplar().some((g) => g.chat_jid === chat)) return { hata: t('Grup bulunamadı.', 'Group not found.') }
       let kisi = null
-      if (t.kisi) {
+      if (tn.kisi) {
         kisi = grupUyeleri(chat).find((u) => u.jid === f.get('kisi'))
-        if (!kisi) return { hata: 'Üye bulunamadı.' }
+        if (!kisi) return { hata: t('Üye bulunamadı.', 'Member not found.') }
         kisi = { jid: kisi.jid, ad: kisi.ad || kisi.jid.split('@')[0] }
       }
       // Tesvik ve kasa dağıtımı hazineyi bilmeli: bot kimliği her işlemde tanınır.
       hazineyiTani()
-      return t.yap({ y, f, chat, kisi, simdi, ortam, gruplarVar: (c) => gruplar().some((g) => g.chat_jid === c) })
+      return tn.yap({ y, f, chat, kisi, simdi, ortam, gruplarVar: (c) => gruplar().some((g) => g.chat_jid === c) })
     })()
     bildirimler.set(y.id, sonuc.hata ? { hata: sonuc.hata } : { tamam: sonuc.tamam })
     if (!sonuc.hata) {
@@ -681,7 +682,7 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
     if (yontem !== 'POST') return false
     const form = await govdeOku(req)
     if (!form) {
-      gonder(res, 413, yonetimGiris('İstek çok büyük.'))
+      gonder(res, 413, yonetimGiris(t('İstek çok büyük.', 'Request too large.')))
       return true
     }
     const ip = ortak.istemciIp(req)
@@ -694,7 +695,7 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
     const giren = kodlaGir(form.get('kod'))
     if (!giren) {
       logger.warn({ ip }, 'Yönetimde yanlış ya da süresi dolmuş kod')
-      gonder(res, 401, yonetimGiris('Kod yanlış, kullanılmış ya da süresi dolmuş. Yeni kod iste.'))
+      gonder(res, 401, yonetimGiris(t('Kod yanlış, kullanılmış ya da süresi dolmuş. Yeni kod iste.', 'The code is wrong, used or expired. Ask for a new one.')))
       return true
     }
     ortak.sinir.basarili(ip)
@@ -729,7 +730,7 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
       return true
     }
     if (!endpointGecerli(endpoint)) {
-      gonder(res, 400, 'Geçersiz abonelik.', { 'Content-Type': 'text/plain; charset=utf-8' })
+      gonder(res, 400, t('Geçersiz abonelik.', 'Invalid subscription.'), { 'Content-Type': 'text/plain; charset=utf-8' })
       return true
     }
     if (yol === '/yonetim/push-kayit') {
@@ -743,7 +744,7 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
   if (yontem === 'POST' && yol === '/yonetim/islem') {
     const form = await govdeOku(req, 8 * 1024)
     if (!form) {
-      gonder(res, 413, 'İstek çok büyük.')
+      gonder(res, 413, t('İstek çok büyük.', 'Request too large.'))
       return true
     }
     await motor.islem(y, form)
@@ -758,7 +759,7 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
   if (yontem === 'GET' && yol === '/yonetim/yedek') {
     const dosya = izinVar(y.rol, 'sistem') && motor.ortam.yedekKlasoru ? yedekYolu(motor.ortam.yedekKlasoru, url.searchParams.get('ad')) : null
     if (!dosya) {
-      gonder(res, 404, 'Yedek bulunamadı.', { 'Content-Type': 'text/plain; charset=utf-8' })
+      gonder(res, 404, t('Yedek bulunamadı.', 'Backup not found.'), { 'Content-Type': 'text/plain; charset=utf-8' })
       return true
     }
     kayitYaz(y, 'yedek-indir', path.basename(dosya))

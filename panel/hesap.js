@@ -22,16 +22,17 @@ import { botGonderisi, uyeler } from '../lib/sosyal.js'
 import { displayName } from '../lib/target.js'
 import { AZAMI_ADET, kutuMetni, urunKoduyla } from '../lib/sulymarket.js'
 import { HAZINE_YOK, hazineyiTani, miktarMetni } from './kumar.js'
+import { HEPSI, t, YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 const ARALIK_MS = 700
-const KAPALI = 'Banka şu an kapalı, sonra dene.'
+const KAPALI = t('Banka şu an kapalı, sonra dene.', 'The bank is closed right now, try later.')
 const dakika = (ms) => `${Math.max(1, Math.ceil(ms / 60_000))} dk`
 
-const MARKET_KAPALI = 'SulyMarket şu an kapalı, sonra dene.'
-const TAPU_KAPALI = 'Tapu şu an kapalı, sonra dene.'
+const MARKET_KAPALI = t('SulyMarket şu an kapalı, sonra dene.', 'SulyMarket is closed right now, try later.')
+const TAPU_KAPALI = t('Tapu şu an kapalı, sonra dene.', 'The land registry is closed right now, try later.')
 const mulkKoduyla = (kod) => MULKLER.find((m) => m.kod === kod) ?? null
-const FIYAT_YOK = 'Suly fiyatı şu an alınamıyor, alım satım kapalı. Birazdan dene.'
+const FIYAT_YOK = t('Suly fiyatı şu an alınamıyor, alım satım kapalı. Birazdan dene.', 'The Suly price is unavailable right now, trading is closed. Try again shortly.')
 
 const tamam = (metin) => ({ tamam: metin })
 const hata = (metin) => ({ hata: metin })
@@ -44,14 +45,14 @@ function tamSayi(ham) {
 
 function kasaSatinAl({ chat, user }, { urun, miktar }, tur) {
   const kasa = kasaBul(urun)
-  if (!kasa) return hata('Böyle bir kasa yok.')
+  if (!kasa) return hata(t('Böyle bir kasa yok.', 'No such case.'))
   const adet = miktar ? tamSayi(miktar) : 1
-  if (!adet || adet > 999) return hata('Kaç tane alacağını yaz.')
+  if (!adet || adet > 999) return hata(t('Kaç tane alacağını yaz.', 'Enter how many to buy.'))
   const s = sandikAl({ chatJid: chat, userJid: user, tur, tier: kasa.tier, adet })
-  if (!s) return hata('Kasa deposu şu an kapalı.')
-  if (s.sinir !== undefined) return hata(`Bu hafta coinle en çok ${ayarDeger('kasaHaftalikAlim')} kasa alınır. Kalan hakkın: ${Math.max(0, s.sinir)}`)
+  if (!s) return hata(t('Kasa deposu şu an kapalı.', 'The case depot is closed right now.'))
+  if (s.sinir !== undefined) return hata(t(`Bu hafta coinle en çok ${ayarDeger('kasaHaftalikAlim')} kasa alınır. Kalan hakkın: ${Math.max(0, s.sinir)}`, `You can buy at most ${ayarDeger('kasaHaftalikAlim')} cases with coins per week. Remaining: ${Math.max(0, s.sinir)}`))
   if (s.yetersiz) return hata(`${sayi.format(s.ucret)} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`)
-  return tamam(`${adet} × ${kasa.ad}${tur === 'anahtar' ? ' anahtarı' : ''} alındı, ${sayi.format(s.ucret)} coin ödendi.`)
+  return tamam(t(`${adet} × ${kasa.ad}${tur === 'anahtar' ? ' anahtarı' : ''} alındı, ${sayi.format(s.ucret)} coin ödendi.`, `Bought ${adet} × ${kasa.ad}${tur === 'anahtar' ? ' key' : ''}, paid ${sayi.format(s.ucret)} coins.`))
 }
 
 /** Her işlem `(kim, form alanları, şimdi)` alır, `{ tamam }` ya da `{ hata }` döner. */
@@ -63,10 +64,10 @@ const ISLEMLER = {
     if (c.hata) return hata(c.hata)
     const s = bankaYatir({ chatJid: chat, userJid: user, miktar: c.miktar })
     if (!s) return hata(KAPALI)
-    if (s.yetersiz) return hata(`O kadar XP'n yok. Cüzdanın: ${sayi.format(s.xp)} XP`)
+    if (s.yetersiz) return hata(t(`O kadar XP'n yok. Cüzdanın: ${sayi.format(s.xp)} XP`, `You don't have that much XP. Wallet: ${sayi.format(s.xp)} XP`))
     return tamam([
-      ...(s.krediOdeme ? [`${sayi.format(s.krediOdeme)} XP kredi borcuna kesildi.`] : []),
-      ...(c.miktar > s.krediOdeme ? [`${sayi.format(c.miktar - s.krediOdeme)} XP bankaya yatırıldı.`] : []),
+      ...(s.krediOdeme ? [t(`${sayi.format(s.krediOdeme)} XP kredi borcuna kesildi.`, `${sayi.format(s.krediOdeme)} XP went to your loan.`)] : []),
+      ...(c.miktar > s.krediOdeme ? [t(`${sayi.format(c.miktar - s.krediOdeme)} XP bankaya yatırıldı.`, `${sayi.format(c.miktar - s.krediOdeme)} XP deposited.`)] : []),
     ].join(' '))
   },
 
@@ -77,55 +78,55 @@ const ISLEMLER = {
     if (c.hata) return hata(c.hata.replace('Senin XP\'n', 'Hesabın'))
     const s = bankaCek({ chatJid: chat, userJid: user, miktar: c.miktar })
     if (!s) return hata(KAPALI)
-    if (s.kilitli) return hata(`Bankan fidye yazılımıyla kilitli, ${dakika(s.kilitli - Date.now())} kaldı. SulyMarket sayfasından fidyeyi ödeyebilirsin.`)
-    if (s.yetersiz) return hata(`Hesabında o kadar yok: ${sayi.format(s.bakiye)} XP`)
-    return tamam(`${sayi.format(c.miktar)} XP çekildi, kesinti ${sayi.format(s.kesinti)} XP.${s.mantik ? ` 💣 Mantık bombası patladı: ${sayi.format(s.mantik)} XP bilinmeyen bir hesaba aktı.` : ''}`)
+    if (s.kilitli) return hata(t(`Bankan fidye yazılımıyla kilitli, ${dakika(s.kilitli - Date.now())} kaldı. SulyMarket sayfasından fidyeyi ödeyebilirsin.`, `Your bank is locked by ransomware, ${dakika(s.kilitli - Date.now())} left. You can pay the ransom on the SulyMarket page.`))
+    if (s.yetersiz) return hata(t(`Hesabında o kadar yok: ${sayi.format(s.bakiye)} XP`, `Your account doesn't have that much: ${sayi.format(s.bakiye)} XP`))
+    return tamam(t(`${sayi.format(c.miktar)} XP çekildi, kesinti ${sayi.format(s.kesinti)} XP.${s.mantik ? ` 💣 Mantık bombası patladı: ${sayi.format(s.mantik)} XP bilinmeyen bir hesaba aktı.` : ''}`, `Withdrew ${sayi.format(c.miktar)} XP, fee ${sayi.format(s.kesinti)} XP.${s.mantik ? ` 💣 A logic bomb went off: ${sayi.format(s.mantik)} XP flowed to an unknown account.` : ''}`))
   },
 
   'kredi-cek': ({ chat, user }, { miktar, urun: urunNo, vade }, simdi) => {
     const urun = krediUrunu(Number(urunNo))
-    if (!urun) return hata('Bir kredi seç.')
+    if (!urun) return hata(t('Bir kredi seç.', 'Pick a loan.'))
     const vadeSaat = Number(vade) || urun.vade[1]
     const maks = ['max', 'maks', 'hepsi', 'limit'].includes(String(miktar).trim().toLocaleLowerCase('tr'))
     const tutar = maks
       ? krediDurumu({ chatJid: chat, userJid: user })?.urunler.find((u) => u.no === urun.no)?.limit ?? 0
       : tamSayi(miktar)
-    if (tutar < MIN_KREDI) return hata(maks ? 'Hazinede bu kredi için yeterli XP yok.' : `En az ${MIN_KREDI} XP kredi çekilir.`)
+    if (tutar < MIN_KREDI) return hata(maks ? t('Hazinede bu kredi için yeterli XP yok.', 'The treasury does not have enough XP for this loan.') : t(`En az ${MIN_KREDI} XP kredi çekilir.`, `The minimum loan is ${MIN_KREDI} XP.`))
     const s = krediCek({ chatJid: chat, userJid: user, miktar: tutar, urun: urun.no, vade: vadeSaat })
-    if (!s || s.kapali) return hata('Kredi servisi şu an kapalı, sonra dene.')
-    if (s.acik) return hata(`Önce mevcut borcunu kapat: ${sayi.format(s.borc)} XP`)
-    if (s.eksi) return hata('Cüzdanın ekside, kredi verilmez.')
+    if (!s || s.kapali) return hata(t('Kredi servisi şu an kapalı, sonra dene.', 'The loan service is closed right now, try later.'))
+    if (s.acik) return hata(t(`Önce mevcut borcunu kapat: ${sayi.format(s.borc)} XP`, `Pay off your current loan first: ${sayi.format(s.borc)} XP`))
+    if (s.eksi) return hata(t('Cüzdanın ekside, kredi verilmez.', 'Your wallet is negative, no loan.'))
     if (s.limit) return hata(`${urun.ad} limiti ${sayi.format(s.limit)} XP.`)
-    if (s.vadeHata) return hata(`${urun.ad} vadesi ${s.vadeHata[0]}-${s.vadeHata[1]} saat arasında seçilir.`)
-    if (s.yasak) return hata(`İflas ettiğin için kredi yasağın var, ${dakika(s.yasak - simdi)} kaldı.`)
+    if (s.vadeHata) return hata(t(`${urun.ad} vadesi ${s.vadeHata[0]}-${s.vadeHata[1]} saat arasında seçilir.`, `${urun.ad} term must be ${s.vadeHata[0]}-${s.vadeHata[1]} hours.`))
+    if (s.yasak) return hata(t(`İflas ettiğin için kredi yasağın var, ${dakika(s.yasak - simdi)} kaldı.`, `You are banned from loans after going bankrupt, ${dakika(s.yasak - simdi)} left.`))
     if (s.kasaLimit !== undefined) {
-      return hata(s.kasaLimit < MIN_KREDI ? 'Kasada kredi verecek kadar XP yok.' : `Kasa az, en çok ${sayi.format(s.kasaLimit)} XP çekebilirsin.`)
+      return hata(s.kasaLimit < MIN_KREDI ? t('Kasada kredi verecek kadar XP yok.', 'The treasury has too little XP to lend.') : t(`Kasa az, en çok ${sayi.format(s.kasaLimit)} XP çekebilirsin.`, `The treasury is low, you can borrow at most ${sayi.format(s.kasaLimit)} XP.`))
     }
     const banka = krediBankasi(urun.banka)
-    return tamam(`${banka.ad} · ${urun.ad}: ${sayi.format(tutar)} XP kredi çekildi${s.ucret ? `, ${sayi.format(s.ucret)} XP tahsis ücreti kesildi` : ''}. Vade ${s.vade} saat, vadede borç ${sayi.format(vadeBorcu(tutar, s.vade, s.faiz))} XP.`)
+    return tamam(t(`${banka.ad} · ${urun.ad}: ${sayi.format(tutar)} XP kredi çekildi${s.ucret ? `, ${sayi.format(s.ucret)} XP tahsis ücreti kesildi` : ''}. Vade ${s.vade} saat, vadede borç ${sayi.format(vadeBorcu(tutar, s.vade, s.faiz))} XP.`, `${banka.ad} · ${urun.ad}: borrowed ${sayi.format(tutar)} XP${s.ucret ? `, ${sayi.format(s.ucret)} XP arrangement fee deducted` : ''}. Term ${s.vade} hours, owed at maturity ${sayi.format(vadeBorcu(tutar, s.vade, s.faiz))} XP.`))
   },
 
   'kredi-ode': ({ chat, user }, { miktar }) => {
     const durum = krediDurumu({ chatJid: chat, userJid: user })
-    if (!durum) return hata('Kredi servisi şu an kapalı, sonra dene.')
-    if (!durum.borc) return hata('Borcun yok.')
+    if (!durum) return hata(t('Kredi servisi şu an kapalı, sonra dene.', 'The loan service is closed right now, try later.'))
+    if (!durum.borc) return hata(t('Borcun yok.', 'You have no debt.'))
     const metin = miktarMetni(miktar)
     const c = metin === 'hepsi' ? { miktar: durum.xp } : miktarCoz(metin, durum.xp)
     if (c.hata) return hata(c.hata)
     const s = krediOde({ chatJid: chat, userJid: user, miktar: c.miktar })
-    if (!s) return hata('Kredi servisi şu an kapalı, sonra dene.')
-    if (s.yetersiz) return hata('Ödeyecek XP\'n yok.')
-    return tamam(`${sayi.format(s.odenen)} XP ödendi. ${s.borc ? `Kalan borç ${sayi.format(s.borc)} XP.` : 'Borcun bitti.'}`)
+    if (!s) return hata(t('Kredi servisi şu an kapalı, sonra dene.', 'The loan service is closed right now, try later.'))
+    if (s.yetersiz) return hata(t('Ödeyecek XP\'n yok.', "You don't have XP to pay with."))
+    return tamam(t(`${sayi.format(s.odenen)} XP ödendi. ${s.borc ? `Kalan borç ${sayi.format(s.borc)} XP.` : 'Borcun bitti.'}`, `Paid ${sayi.format(s.odenen)} XP. ${s.borc ? `Remaining debt ${sayi.format(s.borc)} XP.` : 'Your debt is cleared.'}`))
   },
 
   'coin-al': ({ chat, user }, { miktar }) => {
     const adet = tamSayi(miktar)
-    if (!adet) return hata('Kaç coin alacağını yaz.')
+    if (!adet) return hata(t('Kaç coin alacağını yaz.', 'Enter how many coins to buy.'))
     const s = coinAl({ chatJid: chat, userJid: user, adet })
-    if (!s) return hata('Coin market şu an kapalı, sonra dene.')
-    if (s.kredili) return hata('Açık kredin varken coin alamazsın, önce krediyi öde.')
-    if (s.yetersiz) return hata(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`)
-    return tamam(`${sayi.format(adet)} coin aldın, ${sayi.format(s.ucret)} XP ödedin.`)
+    if (!s) return hata(t('Coin market şu an kapalı, sonra dene.', 'The coin market is closed right now, try later.'))
+    if (s.kredili) return hata(t('Açık kredin varken coin alamazsın, önce krediyi öde.', 'You cannot buy coins with an open loan, pay it off first.'))
+    if (s.yetersiz) return hata(t(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`, `You need ${sayi.format(s.ucret)} XP. Wallet: ${sayi.format(s.xp)} XP`))
+    return tamam(t(`${sayi.format(adet)} coin aldın, ${sayi.format(s.ucret)} XP ödedin.`, `You bought ${sayi.format(adet)} coins for ${sayi.format(s.ucret)} XP.`))
   },
 
   // XP bütçesiyle: o paranın aldığı en çok tam coin, artan XP cüzdanda kalır.
@@ -133,110 +134,110 @@ const ISLEMLER = {
     const c = miktarCoz(miktarMetni(miktar), getStats(chat, user).xp)
     if (c.hata) return hata(c.hata.replace('basıyorsun', 'harcıyorsun').replace('basabilirsin', 'harcayabilirsin'))
     const s = coinAl({ chatJid: chat, userJid: user, xpButce: c.miktar })
-    if (!s) return hata('Coin market şu an kapalı, sonra dene.')
-    if (s.kredili) return hata('Açık kredin varken coin alamazsın, önce krediyi öde.')
+    if (!s) return hata(t('Coin market şu an kapalı, sonra dene.', 'The coin market is closed right now, try later.'))
+    if (s.kredili) return hata(t('Açık kredin varken coin alamazsın, önce krediyi öde.', 'You cannot buy coins with an open loan, pay it off first.'))
     if (s.azXp) return hata(`O para 1 coine yetmiyor. 1 coin = ${sayi.format(s.kur)} XP`)
-    if (s.yetersiz) return hata(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`)
-    return tamam(`${sayi.format(s.adet)} coin aldın, ${sayi.format(s.ucret)} XP ödedin.`)
+    if (s.yetersiz) return hata(t(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`, `You need ${sayi.format(s.ucret)} XP. Wallet: ${sayi.format(s.xp)} XP`))
+    return tamam(t(`${sayi.format(s.adet)} coin aldın, ${sayi.format(s.ucret)} XP ödedin.`, `You bought ${sayi.format(s.adet)} coins for ${sayi.format(s.ucret)} XP.`))
   },
 
   'coin-sat': ({ chat, user }, { miktar }) => {
     const adet = tamSayi(miktar)
-    if (!adet) return hata('Kaç coin bozduracağını yaz.')
+    if (!adet) return hata(t('Kaç coin bozduracağını yaz.', 'Enter how many coins to cash out.'))
     const s = coinSat({ chatJid: chat, userJid: user, adet })
-    if (!s) return hata('Coin market şu an kapalı, sonra dene.')
-    if (s.yetersiz) return hata(`O kadar coinin yok: ${sayi.format(s.bakiye)}`)
-    return tamam(`${sayi.format(adet)} coin bozdurdun: +${sayi.format(s.kazanc)} XP`)
+    if (!s) return hata(t('Coin market şu an kapalı, sonra dene.', 'The coin market is closed right now, try later.'))
+    if (s.yetersiz) return hata(t(`O kadar coinin yok: ${sayi.format(s.bakiye)}`, `You don't have that many coins: ${sayi.format(s.bakiye)}`))
+    return tamam(t(`${sayi.format(adet)} coin bozdurdun: +${sayi.format(s.kazanc)} XP`, `You cashed out ${sayi.format(adet)} coins: +${sayi.format(s.kazanc)} XP`))
   },
 
   gunluk: ({ chat, user }) => {
     const s = claimDaily({ chatJid: chat, userJid: user })
-    if (!s) return hata('Günlük ödül şu an kullanılamıyor.')
-    if (!s.alindi) return hata(`Bugünkü ödülünü zaten aldın. Seri: ${s.seri} gün`)
-    return tamam(`Günlük ödül: +${sayi.format(s.miktar)} XP. Seri: ${s.seri} gün`)
+    if (!s) return hata(t('Günlük ödül şu an kullanılamıyor.', 'The daily reward is unavailable right now.'))
+    if (!s.alindi) return hata(t(`Bugünkü ödülünü zaten aldın. Seri: ${s.seri} gün`, `You already claimed today's reward. Streak: ${s.seri} days`))
+    return tamam(t(`Günlük ödül: +${sayi.format(s.miktar)} XP. Seri: ${s.seri} gün`, `Daily reward: +${sayi.format(s.miktar)} XP. Streak: ${s.seri} days`))
   },
 
   calis: ({ chat, user }, _alanlar, simdi) => {
     const s = calis({ chatJid: chat, userJid: user, rnd: randomInt })
-    if (!s) return hata('Bugün dükkân kapalı, sonra dene.')
-    if (s.kariyerBitti) return hata(`${s.kariyerBitti.ad} kariyerin bitti. Yeni mesleği WhatsApp'tan .meslek ile seç.`)
-    if (s.meslekYok) return hata('Önce WhatsApp\'tan meslek seç: .meslek')
-    if (s.hapis) return hata(`Hapistesin, ${dakika(s.hapis - simdi)} kaldı.`)
-    if (s.bekle) return hata(`Mesain bitmedi, ${dakika(s.bekle - simdi)} sonra gel.`)
-    const bonus = s.esBonusu ? ` Evlilik bonusu +${sayi.format(s.esBonusu)} XP.` : ''
-    return tamam(s.maas ? `${s.meslek.ad}: maaş +${sayi.format(s.maas)} XP.${bonus}` : `${s.meslek.ad}: bu sefer para çıkmadı.`)
+    if (!s) return hata(t('Bugün dükkân kapalı, sonra dene.', 'The shop is closed today, try later.'))
+    if (s.kariyerBitti) return hata(t(`${s.kariyerBitti.ad} kariyerin bitti. Yeni mesleği WhatsApp'tan .meslek ile seç.`, `Your ${s.kariyerBitti.ad} career is over. Pick a new job on WhatsApp with .job.`))
+    if (s.meslekYok) return hata(t('Önce WhatsApp\'tan meslek seç: .meslek', 'Pick a job on WhatsApp first: .job'))
+    if (s.hapis) return hata(t(`Hapistesin, ${dakika(s.hapis - simdi)} kaldı.`, `You are in jail, ${dakika(s.hapis - simdi)} left.`))
+    if (s.bekle) return hata(t(`Mesain bitmedi, ${dakika(s.bekle - simdi)} sonra gel.`, `Your shift isn't over, come back in ${dakika(s.bekle - simdi)}.`))
+    const bonus = s.esBonusu ? t(` Evlilik bonusu +${sayi.format(s.esBonusu)} XP.`, ` Marriage bonus +${sayi.format(s.esBonusu)} XP.`) : ''
+    return tamam(s.maas ? t(`${s.meslek.ad}: maaş +${sayi.format(s.maas)} XP.${bonus}`, `${s.meslek.ad}: wage +${sayi.format(s.maas)} XP.${bonus}`) : t(`${s.meslek.ad}: bu sefer para çıkmadı.`, `${s.meslek.ad}: no money this time.`))
   },
 
   kira: ({ chat, user }) => {
     const s = kiraTopla({ chatJid: chat, userJid: user })
-    if (!s) return hata('Tapu şu an kapalı, sonra dene.')
-    if (!s.kira) return hata('Toplanacak kira yok.')
-    return tamam(`Kira toplandı: +${sayi.format(s.kira)} XP`)
+    if (!s) return hata(t('Tapu şu an kapalı, sonra dene.', 'The land registry is closed right now, try later.'))
+    if (!s.kira) return hata(t('Toplanacak kira yok.', 'No rent to collect.'))
+    return tamam(t(`Kira toplandı: +${sayi.format(s.kira)} XP`, `Rent collected: +${sayi.format(s.kira)} XP`))
   },
 
   'mulk-al': ({ chat, user }, { urun }) => {
     const mulk = mulkKoduyla(urun)
-    if (!mulk) return hata('Böyle bir mülk yok.')
+    if (!mulk) return hata(t('Böyle bir mülk yok.', 'No such property.'))
     const s = mulkAl({ chatJid: chat, userJid: user, mulk })
     if (!s) return hata(TAPU_KAPALI)
-    if (s.satilmaz) return hata(`${mulk.ad} satın alınmaz, ${YUKSELTME_ADEDI} taneden yükseltmeyle çıkar.`)
+    if (s.satilmaz) return hata(t(`${mulk.ad} satın alınmaz, ${YUKSELTME_ADEDI} taneden yükseltmeyle çıkar.`, `${mulk.ad} cannot be bought, it comes from upgrading ${YUKSELTME_ADEDI} of them.`))
     if (s.yetersiz) return hata(`${mulk.fiyat} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`)
-    return tamam(`${mulk.ad} senin! ${s.adet} tane oldu. Kalan coin: ${sayi.format(s.bakiye)}`)
+    return tamam(t(`${mulk.ad} senin! ${s.adet} tane oldu. Kalan coin: ${sayi.format(s.bakiye)}`, `${mulk.ad} is yours! You own ${s.adet}. Coins left: ${sayi.format(s.bakiye)}`))
   },
 
   // mulkSat bir tane satar; adet kadar tekrarlanır, her biri kendi transaction'ındadır.
   'mulk-sat': ({ chat, user }, { urun, miktar }) => {
     const mulk = mulkKoduyla(urun)
-    if (!mulk) return hata('Böyle bir mülk yok.')
+    if (!mulk) return hata(t('Böyle bir mülk yok.', 'No such property.'))
     const adet = miktar ? tamSayi(miktar) : 1
-    if (!adet || adet > 9999) return hata('Kaç tane satacağını yaz.')
+    if (!adet || adet > 9999) return hata(t('Kaç tane satacağını yaz.', 'Enter how many to sell.'))
     let kazanc = 0
     let kira = 0
     let satilan = 0
     for (; satilan < adet; satilan += 1) {
       const s = mulkSat({ chatJid: chat, userJid: user, mulk })
-      if (!s) return satilan ? tamam(`${satilan} ${mulk.ad} satıldı: +${sayi.format(kazanc + kira)} XP`) : hata(TAPU_KAPALI)
+      if (!s) return satilan ? tamam(t(`${satilan} ${mulk.ad} satıldı: +${sayi.format(kazanc + kira)} XP`, `Sold ${satilan} ${mulk.ad}: +${sayi.format(kazanc + kira)} XP`)) : hata(TAPU_KAPALI)
       if (s.yok) break
       kazanc += s.kazanc
       kira += s.kira
     }
-    if (!satilan) return hata(`Sende ${mulk.ad} yok.`)
-    return tamam(`${satilan} ${mulk.ad} satıldı: +${sayi.format(kazanc)} XP${kira ? `, birikmiş kira +${sayi.format(kira)} XP` : ''}`)
+    if (!satilan) return hata(t(`Sende ${mulk.ad} yok.`, `You don't own a ${mulk.ad}.`))
+    return tamam(t(`${satilan} ${mulk.ad} satıldı: +${sayi.format(kazanc)} XP${kira ? `, birikmiş kira +${sayi.format(kira)} XP` : ''}`, `Sold ${satilan} ${mulk.ad}: +${sayi.format(kazanc)} XP${kira ? `, accrued rent +${sayi.format(kira)} XP` : ''}`))
   },
 
   // Hedef formdan gelir; yalnızca bu grubun istatistiği olan bir üye olabilir (bot `uyeler`'de yoktur).
   'mulk-devret': ({ chat, user }, { urun, miktar, hedef }) => {
     const mulk = mulkKoduyla(urun)
-    if (!mulk) return hata('Böyle bir mülk yok.')
+    if (!mulk) return hata(t('Böyle bir mülk yok.', 'No such property.'))
     const kisi = uyeler(chat).find((u) => u.jid === hedef)
-    if (!kisi) return hata('Kime vereceğini seç.')
-    if (kisi.jid === user) return hata('Kendine mülk veremezsin.')
+    if (!kisi) return hata(t('Kime vereceğini seç.', 'Pick who to give it to.'))
+    if (kisi.jid === user) return hata(t('Kendine mülk veremezsin.', 'You cannot give property to yourself.'))
     const adet = miktar ? tamSayi(miktar) : 1
-    if (!adet || adet > 9999) return hata('Kaç tane vereceğini yaz.')
+    if (!adet || adet > 9999) return hata(t('Kaç tane vereceğini yaz.', 'Enter how many to give.'))
     const s = mulkDevret({ chatJid: chat, kaynak: user, hedef: kisi.jid, mulk, adet })
     if (!s) return hata(TAPU_KAPALI)
-    if (s.ambargo) return hata(`Ambargodasın, ${dakika(s.ambargo - Date.now())} kaldı.`)
-    if (s.borclu) return hata('Kredi borcun ya da eksi cüzdanın varken mülk devredilemez.')
-    if (s.yetersiz) return hata(`O kadar ${mulk.ad} yok. Sende: ${s.adet}`)
+    if (s.ambargo) return hata(t(`Ambargodasın, ${dakika(s.ambargo - Date.now())} kaldı.`, `You are under embargo, ${dakika(s.ambargo - Date.now())} left.`))
+    if (s.borclu) return hata(t('Kredi borcun ya da eksi cüzdanın varken mülk devredilemez.', 'You cannot transfer property with a loan or a negative wallet.'))
+    if (s.yetersiz) return hata(t(`O kadar ${mulk.ad} yok. Sende: ${s.adet}`, `You don't have that many ${mulk.ad}. You have: ${s.adet}`))
     const ad = kisi.ad || displayName(kisi.jid)
-    return tamam(`${adet} ${mulk.ad} → ${ad}. Sende ${s.kaynakAdet}, onda ${s.hedefAdet} tane.${s.kira ? ` Birikmiş kira sana ödendi: +${sayi.format(s.kira)} XP` : ''}`)
+    return tamam(t(`${adet} ${mulk.ad} → ${ad}. Sende ${s.kaynakAdet}, onda ${s.hedefAdet} tane.${s.kira ? ` Birikmiş kira sana ödendi: +${sayi.format(s.kira)} XP` : ''}`, `${adet} ${mulk.ad} → ${ad}. You have ${s.kaynakAdet}, they have ${s.hedefAdet}.${s.kira ? ` Accrued rent was paid to you: +${sayi.format(s.kira)} XP` : ''}`))
   },
 
   // Sonuç işlem anında belli olur; `yukselt` alanı sayfada sandık açılışı olarak oynatılır (panel/emlak.js).
   'mulk-yukselt': ({ chat, user }, { urun, miktar }) => {
     const mulk = mulkKoduyla(urun)
-    if (!mulk) return hata('Böyle bir mülk yok.')
+    if (!mulk) return hata(t('Böyle bir mülk yok.', 'No such property.'))
     const adet = miktar ? tamSayi(miktar) : YUKSELTME_ADEDI
-    if (!adet || adet > YUKSELTME_ADEDI) return hata(`1 ile ${YUKSELTME_ADEDI} arası mülk konur.`)
+    if (!adet || adet > YUKSELTME_ADEDI) return hata(t(`1 ile ${YUKSELTME_ADEDI} arası mülk konur.`, `Put in between 1 and ${YUKSELTME_ADEDI} properties.`))
     const s = mulkYukselt({ chatJid: chat, userJid: user, mulk, adet })
     if (!s) return hata(TAPU_KAPALI)
-    if (s.efsaneYok) return hata('Efsanevi mülk daha fazla yükseltilmez.')
-    if (s.yetersiz) return hata(`${adet} tane ${mulk.ad} gerekiyor. Sende: ${s.adet}`)
-    if (s.basarili) botGonderisi(chat, `✨ ${displayName(user)} ${adet} ${mulk.ad} koydu, %${s.sans} şansla ${s.efsane.ad} çıkardı!`)
+    if (s.efsaneYok) return hata(t('Efsanevi mülk daha fazla yükseltilmez.', 'Legendary property cannot be upgraded further.'))
+    if (s.yetersiz) return hata(t(`${adet} tane ${mulk.ad} gerekiyor. Sende: ${s.adet}`, `You need ${adet} ${mulk.ad}. You have: ${s.adet}`))
+    if (s.basarili) botGonderisi(chat, t(`✨ ${displayName(user)} ${adet} ${mulk.ad} koydu, %${s.sans} şansla ${s.efsane.ad} çıkardı!`, `✨ ${displayName(user)} put in ${adet} ${mulk.ad} and got ${s.efsane.ad} with a ${s.sans}% chance!`))
     return {
       tamam: s.basarili
-        ? `${s.efsane.ad} senin! ${s.efsaneAdet} tane oldu, kira %${String(s.efsane.kiraYuzde).replace('.', ',')}.`
-        : `Tutmadı, ${adet} ${mulk.ad} yandı.`,
+        ? t(`${s.efsane.ad} senin! ${s.efsaneAdet} tane oldu, kira %${String(s.efsane.kiraYuzde).replace('.', ',')}.`, `${s.efsane.ad} is yours! You own ${s.efsaneAdet}, rent ${s.efsane.kiraYuzde}%.`)
+        : t(`Tutmadı, ${adet} ${mulk.ad} yandı.`, `No luck, ${adet} ${mulk.ad} burned.`),
       yukselt: {
         basarili: s.basarili, sans: s.sans, adet, kalan: s.kalan, kira: s.kira,
         taban: mulk.ad, efsane: s.efsane.ad, efsaneAdet: s.efsaneAdet,
@@ -247,22 +248,22 @@ const ISLEMLER = {
   // Çark: sonuç sunucuda çekilir, `cark` alanı sayfada çarkın döndüğü dilimdir (panel/kasa.js oynatır).
   cark: ({ chat, user }, { urun }, simdi) => {
     const s = carkOyna({ chatJid: chat, userJid: user, ekstra: urun === 'ekstra', cevir: carkCevir, now: simdi })
-    if (!s) return hata('Çark şu an kapalı, sonra dene.')
-    if (s.hakYok) return hata(`Ücretsiz hakkın bitti, ${dakika(s.yenilenme - simdi)} sonra yenilenir.${s.ekstraKalan > 0 ? ' Ekstra çevirme alabilirsin.' : ''}`)
-    if (s.ekstraBitti) return hata(`Günde en çok ${EKSTRA_GUNLUK} ekstra çevirme alınır.`)
-    if (s.yetersiz) return hata(`Ekstra çevirme ${sayi.format(s.ekstraFiyat)} XP, cüzdanın yetmiyor.`)
-    return { tamam: `${s.etiket}${s.ucret ? ` · ücret ${sayi.format(s.ucret)} XP` : ''}`, cark: { dilim: CARK_ODULLERI.indexOf(s.odul) } }
+    if (!s) return hata(t('Çark şu an kapalı, sonra dene.', 'The wheel is closed right now, try later.'))
+    if (s.hakYok) return hata(t(`Ücretsiz hakkın bitti, ${dakika(s.yenilenme - simdi)} sonra yenilenir.${s.ekstraKalan > 0 ? ' Ekstra çevirme alabilirsin.' : ''}`, `Your free spins are used up, they refresh in ${dakika(s.yenilenme - simdi)}.${s.ekstraKalan > 0 ? ' You can buy an extra spin.' : ''}`))
+    if (s.ekstraBitti) return hata(t(`Günde en çok ${EKSTRA_GUNLUK} ekstra çevirme alınır.`, `You can buy at most ${EKSTRA_GUNLUK} extra spins a day.`))
+    if (s.yetersiz) return hata(t(`Ekstra çevirme ${sayi.format(s.ekstraFiyat)} XP, cüzdanın yetmiyor.`, `An extra spin costs ${sayi.format(s.ekstraFiyat)} XP, your wallet is short.`))
+    return { tamam: `${s.etiket}${s.ucret ? t(` · ücret ${sayi.format(s.ucret)} XP`, ` · fee ${sayi.format(s.ucret)} XP`) : ''}`, cark: { dilim: CARK_ODULLERI.indexOf(s.odul) } }
   },
 
   'coinmarket-al': ({ chat, user }, { urun: no }) => {
     const urun = COIN_URUNLERI[Number(no) - 1]
-    if (!urun) return hata('Böyle bir ürün yok.')
-    if (urun.topluHaciz) return hata('Bu ürün satın alınmaz, WhatsApp\'ta .hacizall yazınca işler.')
+    if (!urun) return hata(t('Böyle bir ürün yok.', 'No such item.'))
+    if (urun.topluHaciz) return hata(t('Bu ürün satın alınmaz, WhatsApp\'ta .hacizall yazınca işler.', 'This item is not bought here, it works when you type .seizeall on WhatsApp.'))
     const s = coinMarketAl({ chatJid: chat, userJid: user, urun })
-    if (!s) return hata('Coin market şu an kapalı.')
+    if (!s) return hata(t('Coin market şu an kapalı.', 'The coin market is closed right now.'))
     if (s.zatenVar) return hata('Bu unvan zaten sende.')
     if (s.yetersiz) return hata(`${urun.fiyat} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`)
-    return tamam(`${urun.ad} alındı. Kalan coin: ${sayi.format(s.bakiye)}`)
+    return tamam(t(`${urun.ad} alındı. Kalan coin: ${sayi.format(s.bakiye)}`, `Bought ${urun.ad}. Coins left: ${sayi.format(s.bakiye)}`))
   },
 
   'kasa-al': (h, alanlar) => kasaSatinAl(h, alanlar, 'kasa'),
@@ -271,11 +272,11 @@ const ISLEMLER = {
   // Sonuç işlem anında belli olur; `kasaAc` alanı açılış şerididir, panel/kasa.js oynatır.
   'kasa-ac': ({ chat, user }, { urun }) => {
     const kasa = kasaBul(urun)
-    if (!kasa) return hata('Böyle bir kasa yok.')
+    if (!kasa) return hata(t('Böyle bir kasa yok.', 'No such case.'))
     const s = sandikAc({ chatJid: chat, userJid: user, tier: kasa.tier })
-    if (!s) return hata('Kasa deposu şu an kapalı.')
-    if (s.kasaYok) return hata(`Sende ${kasa.ad} yok.`)
-    if (s.anahtarYok) return hata(`${kasa.ad} için T${kasa.tier} anahtarın yok.`)
+    if (!s) return hata(t('Kasa deposu şu an kapalı.', 'The case depot is closed right now.'))
+    if (s.kasaYok) return hata(t(`Sende ${kasa.ad} yok.`, `You don't have a ${kasa.ad}.`))
+    if (s.anahtarYok) return hata(t(`${kasa.ad} için T${kasa.tier} anahtarın yok.`, `You have no T${kasa.tier} key for ${kasa.ad}.`))
     const metin = odulMetni(s.odul, s.sonuc).replace(/\*/g, '').replace(/^\S+\s/, '')
     return { tamam: metin, kasaAc: { tier: kasa.tier, ad: kasa.ad, serit: serit(kasa, s.odul), renk: s.odul.renk, metin, nft: s.sonuc.nft?.no ?? 0 } }
   },
@@ -283,29 +284,29 @@ const ISLEMLER = {
   'kasa-devret': ({ chat, user }, { urun, miktar, hedef }) => {
     const [tur, tierHam] = String(urun).split(':')
     const kasa = kasaBul(tierHam)
-    if (!kasa || !['kasa', 'anahtar'].includes(tur)) return hata('Neyi devredeceğini seç.')
+    if (!kasa || !['kasa', 'anahtar'].includes(tur)) return hata(t('Neyi devredeceğini seç.', 'Pick what to transfer.'))
     const kisi = uyeler(chat).find((u) => u.jid === hedef)
-    if (!kisi || kisi.jid === user) return hata('Kime vereceğini seç.')
+    if (!kisi || kisi.jid === user) return hata(t('Kime vereceğini seç.', 'Pick who to give it to.'))
     const adet = miktar ? tamSayi(miktar) : 1
-    if (!adet || adet > 999) return hata('Kaç tane vereceğini yaz.')
+    if (!adet || adet > 999) return hata(t('Kaç tane vereceğini yaz.', 'Enter how many to give.'))
     const s = sandikDevret({ chatJid: chat, kaynak: user, hedef: kisi.jid, tur, tier: kasa.tier, adet })
-    if (!s) return hata('Kasa deposu şu an kapalı.')
-    if (s.ambargo) return hata(`Ambargodasın, ${dakika(s.ambargo - Date.now())} kaldı.`)
-    if (s.borclu) return hata('Kredi borcun ya da eksi cüzdanın varken devredemezsin.')
-    if (s.yetersiz) return hata(`O kadar yok. Sende: ${s.adet}`)
-    return tamam(`${adet} × T${kasa.tier} ${tur} → ${kisi.ad || displayName(kisi.jid)}.`)
+    if (!s) return hata(t('Kasa deposu şu an kapalı.', 'The case depot is closed right now.'))
+    if (s.ambargo) return hata(t(`Ambargodasın, ${dakika(s.ambargo - Date.now())} kaldı.`, `You are under embargo, ${dakika(s.ambargo - Date.now())} left.`))
+    if (s.borclu) return hata(t('Kredi borcun ya da eksi cüzdanın varken devredemezsin.', 'You cannot transfer with a loan or a negative wallet.'))
+    if (s.yetersiz) return hata(t(`O kadar yok. Sende: ${s.adet}`, `You don't have that many. You have: ${s.adet}`))
+    return tamam(t(`${adet} × T${kasa.tier} ${tur} → ${kisi.ad || displayName(kisi.jid)}.`, `${adet} × T${kasa.tier} ${tur === 'kasa' ? 'case' : 'key'} → ${kisi.ad || displayName(kisi.jid)}.`))
   },
 
   // `usd` sunucudan gelir (taze fiyat), formdan değil: kişi kendi fiyatını yazamasın.
   'suly-al': ({ chat, user }, { miktar, usd }) => {
     if (!usd) return hata(FIYAT_YOK)
     const birim = sulyCoz(miktar)
-    if (!birim) return hata('Kaç Suly alacağını yaz: 1 ya da 0,25')
+    if (!birim) return hata(t('Kaç Suly alacağını yaz: 1 ya da 0,25', 'Enter how much Suly to buy: 1 or 0.25'))
     const s = kriptoAl({ chatJid: chat, userJid: user, birim, usd })
     if (!s) return hata(FIYAT_YOK)
-    if (s.borclu) return hata('Borçluyken Suly alamazsın, önce borcunu kapat.')
-    if (s.yetersiz) return hata(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`)
-    return tamam(`${sulyYaz(birim)} Suly aldın, ${sayi.format(s.ucret)} XP ödedin.`)
+    if (s.borclu) return hata(t('Borçluyken Suly alamazsın, önce borcunu kapat.', 'You cannot buy Suly while in debt, pay it off first.'))
+    if (s.yetersiz) return hata(t(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`, `You need ${sayi.format(s.ucret)} XP. Wallet: ${sayi.format(s.xp)} XP`))
+    return tamam(t(`${sulyYaz(birim)} Suly aldın, ${sayi.format(s.ucret)} XP ödedin.`, `You bought ${sulyYaz(birim)} Suly for ${sayi.format(s.ucret)} XP.`))
   },
 
   'suly-al-xp': ({ chat, user }, { miktar, usd }) => {
@@ -314,98 +315,98 @@ const ISLEMLER = {
     if (c.hata) return hata(c.hata.replace('basıyorsun', 'harcıyorsun').replace('basabilirsin', 'harcayabilirsin'))
     const s = kriptoAl({ chatJid: chat, userJid: user, xpButce: c.miktar, usd })
     if (!s) return hata(FIYAT_YOK)
-    if (s.borclu) return hata('Borçluyken Suly alamazsın, önce borcunu kapat.')
-    if (s.azXp) return hata('O para Suly\'nin en küçük biriminin bile altında.')
-    if (s.yetersiz) return hata(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`)
-    return tamam(`${sulyYaz(s.alinan)} Suly aldın, ${sayi.format(s.ucret)} XP ödedin.`)
+    if (s.borclu) return hata(t('Borçluyken Suly alamazsın, önce borcunu kapat.', 'You cannot buy Suly while in debt, pay it off first.'))
+    if (s.azXp) return hata(t('O para Suly\'nin en küçük biriminin bile altında.', "That amount is below even the smallest unit of Suly."))
+    if (s.yetersiz) return hata(t(`${sayi.format(s.ucret)} XP gerekiyor. Cüzdanın: ${sayi.format(s.xp)} XP`, `You need ${sayi.format(s.ucret)} XP. Wallet: ${sayi.format(s.xp)} XP`))
+    return tamam(t(`${sulyYaz(s.alinan)} Suly aldın, ${sayi.format(s.ucret)} XP ödedin.`, `You bought ${sulyYaz(s.alinan)} Suly for ${sayi.format(s.ucret)} XP.`))
   },
 
   'suly-sat': ({ chat, user }, { miktar, usd }) => {
     if (!usd) return hata(FIYAT_YOK)
-    const hepsi = /^(hepsi|tümü)$/i.test(String(miktar).trim())
+    const hepsi = HEPSI.has(String(miktar).trim().toLocaleLowerCase('tr'))
     const birim = hepsi ? null : sulyCoz(miktar)
-    if (!hepsi && !birim) return hata('Kaç Suly satacağını yaz: 1, 0,25 ya da hepsi')
+    if (!hepsi && !birim) return hata(t('Kaç Suly satacağını yaz: 1, 0,25 ya da hepsi', 'Enter how much Suly to sell: 1, 0.25 or all'))
     const s = kriptoSat({ chatJid: chat, userJid: user, birim, usd })
     if (!s) return hata(FIYAT_YOK)
-    if (s.yetersiz) return hata(`O kadar Suly yok. Sende: ${sulyYaz(s.birim)}`)
-    return tamam(`${sulyYaz(s.satilan)} Suly sattın: +${sayi.format(s.kazanc)} XP (kesinti ${sayi.format(s.kesinti)} XP)`)
+    if (s.yetersiz) return hata(t(`O kadar Suly yok. Sende: ${sulyYaz(s.birim)}`, `You don't have that much Suly. You have: ${sulyYaz(s.birim)}`))
+    return tamam(t(`${sulyYaz(s.satilan)} Suly sattın: +${sayi.format(s.kazanc)} XP (kesinti ${sayi.format(s.kesinti)} XP)`, `You sold ${sulyYaz(s.satilan)} Suly: +${sayi.format(s.kazanc)} XP (fee ${sayi.format(s.kesinti)} XP)`))
   },
 
   'market-al': ({ chat, user }, { miktar, urun: kod }) => {
     const urun = urunKoduyla(kod)
-    if (!urun) return hata('Böyle bir ürün yok.')
+    if (!urun) return hata(t('Böyle bir ürün yok.', 'No such item.'))
     const adet = miktar ? tamSayi(miktar) : 1
-    if (!adet || adet > AZAMI_ADET) return hata(`Adet 1 ile ${AZAMI_ADET} arası olmalı.`)
-    if (urun.tur === 'kutu' && adet > 1) return hata('Kutular tek tek açılır.')
-    if (['duvar', 'zar'].includes(urun.tur) && adet > 1) return hata(`${urun.ad} tek tek alınır.`)
+    if (!adet || adet > AZAMI_ADET) return hata(t(`Adet 1 ile ${AZAMI_ADET} arası olmalı.`, `Quantity must be between 1 and ${AZAMI_ADET}.`))
+    if (urun.tur === 'kutu' && adet > 1) return hata(t('Kutular tek tek açılır.', 'Boxes are opened one at a time.'))
+    if (['duvar', 'zar'].includes(urun.tur) && adet > 1) return hata(t(`${urun.ad} tek tek alınır.`, `${urun.ad} is bought one at a time.`))
     const s = karaborsaAl({ chatJid: chat, userJid: user, urun, adet })
     if (!s) return hata(MARKET_KAPALI)
-    if (s.ceteYok) return hata('Silah için çeten olmalı. WhatsApp\'tan .çete kur')
-    if (s.suruyor) return hata(`${urun.ad} hâlâ sürüyor, ${dakika(s.suruyor - Date.now())} kaldı.`)
+    if (s.ceteYok) return hata(t('Silah için çeten olmalı. WhatsApp\'tan .çete kur', 'You need a gang for weapons. On WhatsApp: .gang create'))
+    if (s.suruyor) return hata(t(`${urun.ad} hâlâ sürüyor, ${dakika(s.suruyor - Date.now())} kaldı.`, `${urun.ad} is still active, ${dakika(s.suruyor - Date.now())} left.`))
     if (s.yetersiz) return hata(`${sulyYaz(s.ucret)} Suly gerekiyor, sende ${sulyYaz(s.birim)} var.`)
     if (s.kutu) return tamam(kutuMetni(s.kutu))
-    return tamam(`${urun.ad}${adet > 1 ? ` x${sayi.format(adet)}` : ''} alındı${s.cete ? `, ${s.cete} cephaneliğine girdi` : ''}. Kalan ${sulyYaz(s.birim)} Suly`)
+    return tamam(t(`${urun.ad}${adet > 1 ? ` x${sayi.format(adet)}` : ''} alındı${s.cete ? `, ${s.cete} cephaneliğine girdi` : ''}. Kalan ${sulyYaz(s.birim)} Suly`, `Bought ${urun.ad}${adet > 1 ? ` x${sayi.format(adet)}` : ''}${s.cete ? `, added to the ${s.cete} armoury` : ''}. ${sulyYaz(s.birim)} Suly left`))
   },
 
   'market-firar': ({ chat, user }) => {
     const s = firarEt({ chatJid: chat, userJid: user })
     if (!s) return hata(MARKET_KAPALI)
-    if (s.hapisteDegil) return hata('Hapiste değilsin.')
-    if (s.yok) return hata('Firar planın yok.')
-    return tamam('🪪 Hapisten kaçtın.')
+    if (s.hapisteDegil) return hata(t('Hapiste değilsin.', 'You are not in jail.'))
+    if (s.yok) return hata(t('Firar planın yok.', 'You have no escape plan.'))
+    return tamam(t('🪪 Hapisten kaçtın.', '🪪 You escaped from jail.'))
   },
 
   'market-kimlik': ({ chat, user }, _alanlar, simdi) => {
     const s = maskeTak({ chatJid: chat, userJid: user })
     if (!s) return hata(MARKET_KAPALI)
-    if (s.yok) return hata('Sahte kimliğin yok.')
-    return tamam(`🎭 Maske takıldı, ${dakika(s.bitis - simdi)} sürer. Bota özelden .soygun yaz.`)
+    if (s.yok) return hata(t('Sahte kimliğin yok.', 'You have no fake ID.'))
+    return tamam(t(`🎭 Maske takıldı, ${dakika(s.bitis - simdi)} sürer. Bota özelden .soygun yaz.`, `🎭 Mask on, it lasts ${dakika(s.bitis - simdi)}. Message the bot privately with .rob.`))
   },
 
   'market-rusvet': ({ chat, user }) => {
     const s = rusvetVer({ chatJid: chat, userJid: user })
     if (!s) return hata(MARKET_KAPALI)
-    if (s.dosyaYok) return hata('Hakkında açık dosya yok, rüşvet harcanmadı.')
-    if (s.yok) return hata('Rüşvet çantan yok.')
-    return tamam(`💼 ${s.silinen} dosya kayboldu.`)
+    if (s.dosyaYok) return hata(t('Hakkında açık dosya yok, rüşvet harcanmadı.', 'There is no open file on you, the bribe was not used.'))
+    if (s.yok) return hata(t('Rüşvet çantan yok.', 'You have no bribe bag.'))
+    return tamam(t(`💼 ${s.silinen} dosya kayboldu.`, `💼 ${s.silinen} files vanished.`))
   },
 
   'market-pasaport': ({ chat, user }) => {
     const s = pasaportKullan({ chatJid: chat, userJid: user })
     if (!s) return hata(MARKET_KAPALI)
-    if (s.ambargoYok) return hata('Ambargon yok, pasaport harcanmadı.')
-    if (s.yok) return hata('Sahte pasaportun yok.')
-    return tamam('🛂 Ambargo kalktı.')
+    if (s.ambargoYok) return hata(t('Ambargon yok, pasaport harcanmadı.', 'You are not under embargo, the passport was not used.'))
+    if (s.yok) return hata(t('Sahte pasaportun yok.', 'You have no fake passport.'))
+    return tamam(t('🛂 Ambargo kalktı.', '🛂 Embargo lifted.'))
   },
 
   'fidye-ode': ({ chat, user }) => {
     const s = fidyeOde({ chatJid: chat, userJid: user })
     if (!s) return hata(MARKET_KAPALI)
-    if (s.yok) return hata('Bankan kilitli değil.')
-    return tamam(`🔓 ${sayi.format(s.odenen)} XP fidye ödendi, bankan açıldı.`)
+    if (s.yok) return hata(t('Bankan kilitli değil.', 'Your bank is not locked.'))
+    return tamam(t(`🔓 ${sayi.format(s.odenen)} XP fidye ödendi, bankan açıldı.`, `🔓 Paid ${sayi.format(s.odenen)} XP ransom, your bank is unlocked.`))
   },
 
   'nft-al': ({ chat, user }, { urun }) => {
     const nft = nftBul(urun)
-    if (!nft) return hata('Böyle bir NFT yok.')
+    if (!nft) return hata(t('Böyle bir NFT yok.', 'No such NFT.'))
     const s = nftAl({ chatJid: chat, userJid: user, no: nft.no })
     if (!s) return hata(MARKET_KAPALI)
     if (s.senin) return hata('Bu NFT zaten senin.')
-    if (s.satilikDegil) return hata('Sahibi bunu satmıyor.')
-    if (s.borclu) return hata('Borçluyken üyeden NFT alamazsın.')
-    if (s.ambargo) return hata(`Ambargodasın, ${dakika(s.ambargo - Date.now())} kaldı.`)
-    if (s.saticiEngelli) return hata('Satıcı borçlu ya da ambargoda, satış yapılamıyor.')
+    if (s.satilikDegil) return hata(t('Sahibi bunu satmıyor.', 'The owner is not selling it.'))
+    if (s.borclu) return hata(t('Borçluyken üyeden NFT alamazsın.', 'You cannot buy an NFT from a member while in debt.'))
+    if (s.ambargo) return hata(t(`Ambargodasın, ${dakika(s.ambargo - Date.now())} kaldı.`, `You are under embargo, ${dakika(s.ambargo - Date.now())} left.`))
+    if (s.saticiEngelli) return hata(t('Satıcı borçlu ya da ambargoda, satış yapılamıyor.', 'The seller is in debt or under embargo, the sale cannot go through.'))
     if (s.yetersiz) return hata(`${sulyYaz(s.fiyat)} Suly gerekiyor, sende ${sulyYaz(s.birim)} var.`)
-    if (nft.sinif !== 'siradan') botGonderisi(chat, `🖼️ ${displayName(user)}, ${nft.ad} (#${nft.no}) NFT'sini ${sulyYaz(s.fiyat)} Suly'ye aldı.`)
-    return tamam(`🖼️ ${nft.ad} #${nft.no} artık senin. Kalan ${sulyYaz(s.birim)} Suly`)
+    if (nft.sinif !== 'siradan') botGonderisi(chat, t(`🖼️ ${displayName(user)}, ${nft.ad} (#${nft.no}) NFT'sini ${sulyYaz(s.fiyat)} Suly'ye aldı.`, `🖼️ ${displayName(user)} bought the ${nft.ad} (#${nft.no}) NFT for ${sulyYaz(s.fiyat)} Suly.`))
+    return tamam(t(`🖼️ ${nft.ad} #${nft.no} artık senin. Kalan ${sulyYaz(s.birim)} Suly`, `🖼️ ${nft.ad} #${nft.no} is now yours. ${sulyYaz(s.birim)} Suly left`))
   },
 
   'nft-boz': ({ chat, user }, { urun }) => {
     const nft = nftBul(urun)
     const s = nft && nftBoz({ chatJid: chat, userJid: user, no: nft.no })
     if (!s) return hata(MARKET_KAPALI)
-    if (s.senDegil) return hata('Bu NFT senin değil.')
-    return tamam(`♻️ ${nft.ad} markete döndü: +${sulyYaz(s.odeme)} Suly`)
+    if (s.senDegil) return hata(t('Bu NFT senin değil.', 'This NFT is not yours.'))
+    return tamam(t(`♻️ ${nft.ad} markete döndü: +${sulyYaz(s.odeme)} Suly`, `♻️ ${nft.ad} went back to the market: +${sulyYaz(s.odeme)} Suly`))
   },
 }
 
@@ -422,7 +423,7 @@ export function hesapMotoru({ saat = Date.now } = {}) {
     sonIslem.set(k, simdi)
 
     const calistir = Object.hasOwn(ISLEMLER, alanlar.islem) ? ISLEMLER[alanlar.islem] : null
-    if (!calistir) return bildirimler.set(k, hata('Böyle bir işlem yok.'))
+    if (!calistir) return bildirimler.set(k, hata(t('Böyle bir işlem yok.', 'No such action.')))
     // Maaş, kira ve kredi hazineden çıkar; bot kimliği bilinmeden hazine bulunamaz.
     if (!hazineyiTani()) return bildirimler.set(k, hata(HAZINE_YOK))
     const sonuc = calistir(h, alanlar, simdi)

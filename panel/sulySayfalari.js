@@ -8,15 +8,16 @@ import { displayName } from '../lib/target.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { islemFormu, satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
+import { EN, t, YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 const xp = (n) => `${sayi.format(Math.round(n))} XP`
-const dolar = (n) => `$${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: n < 100 ? 2 : 0 }).format(n)}`
-const kompakt = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 })
+const dolar = (n) => `$${new Intl.NumberFormat(YEREL, { maximumFractionDigits: n < 100 ? 2 : 0 }).format(n)}`
+const kompakt = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
 // Intl binleri "B" yazar, milyar sanılıyor.
-const kisa = (n) => kompakt.format(n).replace(/B$/, 'bin')
-const yuzde = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 })
-const bicim = (secenek) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', ...secenek })
+const kisa = (n) => (EN ? kompakt.format(n) : kompakt.format(n).replace(/B$/, 'bin'))
+const yuzde = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 2 })
+const bicim = (secenek) => new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', ...secenek })
 const saatBicimi = bicim({ hour: '2-digit', minute: '2-digit' })
 const saniyeBicimi = bicim({ hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const gunBicimi = bicim({ day: 'numeric', month: 'short' })
@@ -24,7 +25,7 @@ const tamBicim = bicim({ day: 'numeric', month: 'short', hour: '2-digit', minute
 const gunAnahtari = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' })
 const dakika = (ms) => {
   const dk = Math.max(1, Math.ceil(ms / 60_000))
-  return dk >= 1440 ? `${Math.floor(dk / 1440)} gün ${Math.floor((dk % 1440) / 60)} sa` : dk >= 60 ? `${Math.floor(dk / 60)} sa ${dk % 60} dk` : `${dk} dk`
+  return dk >= 1440 ? t(`${Math.floor(dk / 1440)} gün ${Math.floor((dk % 1440) / 60)} sa`, `${Math.floor(dk / 1440)} d ${Math.floor((dk % 1440) / 60)} h`) : dk >= 60 ? t(`${Math.floor(dk / 60)} sa ${dk % 60} dk`, `${Math.floor(dk / 60)} h ${dk % 60} min`) : t(`${dk} dk`, `${dk} min`)
 }
 
 function eksenAdimlari(enAz, enCok) {
@@ -49,19 +50,19 @@ function cizgi(noktalar, { kimlik, sinif, boy, en, yukseklik, eksen, yaz, zaman,
   const t1 = noktalar.at(-1).zaman
   const degerler = noktalar.map((n) => n.deger)
   const { taban, tavan, cizgiler } = eksenAdimlari(Math.min(...degerler), Math.max(...degerler))
-  const x = (t) => sol + ((t - t0) / (t1 - t0 || 1)) * (sag - sol)
+  const x = (z) => sol + ((z - t0) / (t1 - t0 || 1)) * (sag - sol)
   const y = (d) => alt - ((d - taban) / (tavan - taban || 1)) * (alt - ust)
   const yazi = noktalar.map((n) => `${x(n.zaman).toFixed(1)},${y(n.deger).toFixed(1)}`).join(' ')
   const adet = boy === 'dar' ? 3 : 5
   const etiketler = Array.from({ length: adet }, (_, i) => t0 + ((t1 - t0) * (i + 0.5)) / adet)
   const son = noktalar.at(-1)
   const dolgu = `dolgu-${kimlik}-${boy}`
-  const ozet = `${ad}: en düşük ${yaz(Math.min(...degerler))}, en yüksek ${yaz(Math.max(...degerler))}, son ${yaz(son.deger)}`
+  const ozet = t(`${ad}: en düşük ${yaz(Math.min(...degerler))}, en yüksek ${yaz(Math.max(...degerler))}, son ${yaz(son.deger)}`, `${ad}: low ${yaz(Math.min(...degerler))}, high ${yaz(Math.max(...degerler))}, last ${yaz(son.deger)}`)
 
   return h`<svg class="cizgi-grafik ${sinif} ${boy}" viewBox="0 0 ${en} ${yukseklik}" role="img" aria-label="${ozet}">
   <defs><linearGradient id="${dolgu}" x1="0" y1="0" x2="0" y2="1"><stop class="cg-ust" offset="0"/><stop class="cg-alt" offset="1"/></linearGradient></defs>
   ${cizgiler.map((d) => h`<line class="cg-izgara" x1="${sol}" x2="${sag}" y1="${y(d).toFixed(1)}" y2="${y(d).toFixed(1)}"/><text class="cg-eksen" font-size="11" fill="#9b93ad" x="${sag + 8}" y="${(y(d) + 4).toFixed(1)}">${eksen(d)}</text>`)}
-  ${etiketler.map((t) => h`<text class="cg-eksen" font-size="11" fill="#9b93ad" text-anchor="middle" x="${x(t).toFixed(1)}" y="${yukseklik - 6}">${zaman(t)}</text>`)}
+  ${etiketler.map((z) => h`<text class="cg-eksen" font-size="11" fill="#9b93ad" text-anchor="middle" x="${x(z).toFixed(1)}" y="${yukseklik - 6}">${zaman(z)}</text>`)}
   <polygon fill="url(#${dolgu})" points="${sol},${alt} ${yazi} ${x(son.zaman).toFixed(1)},${alt}"/>
   <polyline class="cg-hat" fill="none" stroke-width="2" points="${yazi}"/>
   <line class="cg-imlec" x1="0" x2="0" y1="${ust}" y2="${alt}" visibility="hidden"/>
@@ -111,7 +112,7 @@ export function sulyCanli(v) {
   const kurSerisi = kurlar.map((r) => ({ zaman: Date.parse(`${r.day}T00:00:00+03:00`), deger: r.kur }))
   if (ekonomi) kurSerisi.push({ zaman: simdi, deger: ekonomi.kur })
   const xpSerisi = kur ? xpGecmisi(gunler, kurlar, usd, kur, simdi) : []
-  const gunIpucu = (t) => (simdi - t < 1000 ? 'şimdi' : gunBicimi.format(t - 1))
+  const gunIpucu = (z) => (simdi - z < 1000 ? t('şimdi', 'now') : gunBicimi.format(z - 1))
 
   return h`<div id="suly-canli" data-adres="/oyun/suly-canli?grup=${encodeURIComponent(chat)}&amp;aralik=${aralik}">
 <section class="kart suly-kart">
@@ -119,30 +120,30 @@ export function sulyCanli(v) {
     <div><small>1 🟠 Suly</small><strong class="suly-fiyat">${usd ? dolar(usd) : '—'}</strong></div>
     <div class="suly-yan">
       ${seri.length > 1 ? h`<span class="yon ${oran >= 0 ? 'artis' : 'dusus'}">${oran >= 0 ? '▲' : '▼'} %${yuzde.format(Math.abs(oran))} <small>${tanim.ad}</small></span>` : ''}
-      <span class="canli${anlik ? '' : ' kopuk'}">${anlik ? `● Canlı · ${saniyeBicimi.format(simdi)}` : '○ Fiyat alınamıyor, alım satım kapalı'}</span>
+      <span class="canli${anlik ? '' : ' kopuk'}">${anlik ? t(`● Canlı · ${saniyeBicimi.format(simdi)}`, `● Live · ${saniyeBicimi.format(simdi)}`) : t('○ Fiyat alınamıyor, alım satım kapalı', '○ Price unavailable, trading closed')}</span>
     </div>
   </div>
-  <nav class="aralik" aria-label="Grafik aralığı">${Object.entries(GRAFIK_ARALIKLARI).map(([ad, a]) => h`<a href="${hesapLink(chat, 'suly')}&amp;aralik=${ad}"${ad === aralik ? h` class="secili" aria-current="true"` : ''}>${a.ad}</a>`)}</nav>
+  <nav class="aralik" aria-label="${t('Grafik aralığı', 'Chart range')}">${Object.entries(GRAFIK_ARALIKLARI).map(([ad, a]) => h`<a href="${hesapLink(chat, 'suly')}&amp;aralik=${ad}"${ad === aralik ? h` class="secili" aria-current="true"` : ''}>${a.ad}</a>`)}</nav>
   ${grafik(seri, {
-    kimlik: 'usd', sinif: 'usd', ad: 'Suly dolar fiyatı', bos: 'Grafik şu an alınamıyor, birazdan kendiliğinden gelir.', okuma: `Suly / dolar · ${tanim.ad}`,
-    eksen: dolar, yaz: dolar, ipucu: (t) => tamBicim.format(t), zaman: (t) => (gunlukMu ? gunBicimi.format(t) : saatBicimi.format(t)),
+    kimlik: 'usd', sinif: 'usd', ad: t('Suly dolar fiyatı', 'Suly dollar price'), bos: t('Grafik şu an alınamıyor, birazdan kendiliğinden gelir.', 'The chart is unavailable right now, it will load by itself shortly.'), okuma: t(`Suly / dolar · ${tanim.ad}`, `Suly / dollar · ${tanim.ad}`),
+    eksen: dolar, yaz: dolar, ipucu: (z) => tamBicim.format(z), zaman: (z) => (gunlukMu ? gunBicimi.format(z) : saatBicimi.format(z)),
   })}
   <div class="kutucuklar">
-    ${kutucuk('XP karşılığı', usd && kur ? xp(sulyFiyati(usd, kur)) : '—', '1 Suly · satış değeri')}
-    ${kutucuk('Alış', usd && ekonomi?.alisKur ? xp(Math.ceil(sulyFiyati(usd, ekonomi.alisKur))) : '—', '1 Suly')}
-    ${kutucuk('Coin kuru', ekonomi ? xp(ekonomi.kur) : '—', 'anlık')}
-    ${kutucuk('Piyasadaki para', ekonomi ? `${kisa(ekonomi.anlik)} XP` : '—')}
-    ${kutucuk('Dolaşımdaki Suly', sulyYaz(dolasim), usd && kur ? `≈ ${kisa(sulyDegeri(dolasim, usd, kur))} XP` : '')}
+    ${kutucuk(t('XP karşılığı', 'XP value'), usd && kur ? xp(sulyFiyati(usd, kur)) : '—', t('1 Suly · satış değeri', '1 Suly · sale value'))}
+    ${kutucuk(t('Alış', 'Buy'), usd && ekonomi?.alisKur ? xp(Math.ceil(sulyFiyati(usd, ekonomi.alisKur))) : '—', '1 Suly')}
+    ${kutucuk(t('Coin kuru', 'Coin rate'), ekonomi ? xp(ekonomi.kur) : '—', t('anlık', 'live'))}
+    ${kutucuk(t('Piyasadaki para', 'Money in circulation'), ekonomi ? `${kisa(ekonomi.anlik)} XP` : '—')}
+    ${kutucuk(t('Dolaşımdaki Suly', 'Suly in circulation'), sulyYaz(dolasim), usd && kur ? `≈ ${kisa(sulyDegeri(dolasim, usd, kur))} XP` : '')}
   </div>
 </section>
 <div class="suly-ikili">
-  <section class="kart suly-kart"><h2>1 Suly kaç XP</h2>${grafik(xpSerisi, {
-    kimlik: 'xp', sinif: 'usd', kucuk: true, ad: 'Suly XP fiyatı', bos: 'Veri birikiyor: kur her gün bir kez kaydedilir.', okuma: 'Günlük, son 30 gün',
-    eksen: (d) => kisa(d), yaz: xp, ipucu: gunIpucu, zaman: (t) => gunBicimi.format(t),
+  <section class="kart suly-kart"><h2>${t('1 Suly kaç XP', 'XP per Suly')}</h2>${grafik(xpSerisi, {
+    kimlik: 'xp', sinif: 'usd', kucuk: true, ad: t('Suly XP fiyatı', 'Suly XP price'), bos: t('Veri birikiyor: kur her gün bir kez kaydedilir.', 'Collecting data: the rate is recorded once a day.'), okuma: t('Günlük, son 30 gün', 'Daily, last 30 days'),
+    eksen: (d) => kisa(d), yaz: xp, ipucu: gunIpucu, zaman: (z) => gunBicimi.format(z),
   })}</section>
-  <section class="kart suly-kart"><h2>Coin kuru</h2>${grafik(kurSerisi, {
-    kimlik: 'kur', sinif: 'kur', kucuk: true, ad: 'Coin kuru', bos: 'Veri birikiyor: kur her gün bir kez kaydedilir.', okuma: '1 coin kaç XP, günün açılışı',
-    eksen: (d) => kisa(d), yaz: xp, ipucu: (t) => (simdi - t < 1000 ? 'şimdi' : gunBicimi.format(t)), zaman: (t) => gunBicimi.format(t),
+  <section class="kart suly-kart">${t(h`<h2>Coin kuru</h2>`, h`<h2>Coin rate</h2>`)}${grafik(kurSerisi, {
+    kimlik: 'kur', sinif: 'kur', kucuk: true, ad: t('Coin kuru', 'Coin rate'), bos: t('Veri birikiyor: kur her gün bir kez kaydedilir.', 'Collecting data: the rate is recorded once a day.'), okuma: t('1 coin kaç XP, günün açılışı', 'XP per coin, daily open'),
+    eksen: (d) => kisa(d), yaz: xp, ipucu: (z) => (simdi - z < 1000 ? t('şimdi', 'now') : gunBicimi.format(z)), zaman: (z) => gunBicimi.format(z),
   })}</section>
 </div>
 </div>`
@@ -151,20 +152,20 @@ export function sulyCanli(v) {
 export function sulySayfasi(veri) {
   const { chat, suly: v, durum } = veri
   const usd = v.anlik?.usd ?? 0
-  return sayfa('Suly borsası', '🟠 Suly borsası', 'suly', veri, h`
+  return sayfa(t('Suly borsası', 'Suly exchange'), t('🟠 Suly borsası', '🟠 Suly exchange'), 'suly', veri, h`
 ${sulyCanli(v)}
 <section class="kart hesap-kart">
-  <h2>Al ve sat</h2>
+  ${t(h`<h2>Al ve sat</h2>`, h`<h2>Buy and sell</h2>`)}
   ${satir('🟠', 'Sulyn', sulyYaz(v.birim ?? 0))}
   ${usd && v.birim ? satir('💸', 'Satarsan', xp(sulySatisDegeri(v.birim, usd, v.kur))) : ''}
-  ${satir('👛', 'Cüzdan', xp(durum.banka?.xp ?? 0), (durum.banka?.xp ?? 0) < 0 ? 'eksi' : '')}
+  ${satir('👛', t('Cüzdan', 'Wallet'), xp(durum.banka?.xp ?? 0), (durum.banka?.xp ?? 0) < 0 ? 'eksi' : '')}
   <div class="islemler">
-    ${islemFormu(chat, 'suly', 'suly-al', 'AL', { alan: 'Suly al · adet', yer: '1 ya da 0,25' })}
-    ${islemFormu(chat, 'suly', 'suly-al-xp', 'XP İLE AL', { alan: 'XP harca · küsuratlı Suly gelir', yer: '1 milyar, 50m, hepsi' })}
+    ${islemFormu(chat, 'suly', 'suly-al', t('AL', 'BUY'), { alan: t('Suly al · adet', 'Buy Suly · amount'), yer: t('1 ya da 0,25', '1 or 0.25') })}
+    ${islemFormu(chat, 'suly', 'suly-al-xp', t('XP İLE AL', 'BUY WITH XP'), { alan: t('XP harca · küsuratlı Suly gelir', 'Spend XP · you get fractional Suly'), yer: t('1 milyar, 50m, hepsi', '1 billion, 50m, all') })}
     ${islemFormu(chat, 'suly', 'suly-sat', 'SAT', { alan: `Suly sat · %${SATIS_KESINTI} kesinti`, yer: '0,25 ya da hepsi', sinif: 'ikincil' })}
   </div>
-  <p class="not">İşlem düğmeye bastığın andaki fiyatla yapılır. Suly gerçek Bitcoin'in dolar fiyatına endekslidir, XP karşılığı kurla büyür. Alım, kredi borcun varken kapalıdır.</p>
-  <p class="hizli"><a href="${hesapLink(chat, 'sulymarket')}">🕶️ SulyMarket'te harca ›</a></p>
+  <p class="not">${t('İşlem düğmeye bastığın andaki fiyatla yapılır. Suly gerçek Bitcoin\'in dolar fiyatına endekslidir, XP karşılığı kurla büyür. Alım, kredi borcun varken kapalıdır.', 'Trades use the price at the moment you press the button. Suly tracks the real dollar price of Bitcoin, and its XP value grows with the rate. Buying is closed while you have a loan.')}</p>
+  <p class="hizli"><a href="${hesapLink(chat, 'sulymarket')}">${t('🕶️ SulyMarket\'te harca ›', '🕶️ Spend at SulyMarket ›')}</a></p>
 </section>`)
 }
 
@@ -173,35 +174,35 @@ ${sulyCanli(v)}
 /** Canlı bölüm: 20 sn'de bir `/oyun/coin-canli` ile yerinde yenilenir. Kur gün içinde kaydedilmez, grafik günün açılışlarıdır. */
 export function coinCanli(v) {
   const { chat, ekonomi: e, gecmis = [], dolasim = 0, simdi } = v
-  if (!e) return h`<div id="coin-canli"><section class="kart suly-kart coin-kart"><p class="not">Coin borsası şu an kapalı.</p></section></div>`
+  if (!e) return h`<div id="coin-canli"><section class="kart suly-kart coin-kart"><p class="not">${t('Coin borsası şu an kapalı.', 'The coin exchange is closed right now.')}</p></section></div>`
   const gunZamani = (day) => Date.parse(`${day}T00:00:00+03:00`)
   const kurSerisi = [...gecmis.map((r) => ({ zaman: gunZamani(r.day), deger: r.kur })), { zaman: simdi, deger: e.kur }]
   const arzSerisi = [...gecmis.map((r) => ({ zaman: gunZamani(r.day), deger: r.arz })), { zaman: simdi, deger: e.anlik }]
   const oran = e.gunKur ? ((e.kur - e.gunKur) / e.gunKur) * 100 : 0
-  const ipucu = (t) => (simdi - t < 1000 ? 'şimdi' : `${gunBicimi.format(t)} açılış`)
+  const ipucu = (z) => (simdi - z < 1000 ? t('şimdi', 'now') : t(`${gunBicimi.format(z)} açılış`, `${gunBicimi.format(z)} open`))
 
   return h`<div id="coin-canli" data-adres="/oyun/coin-canli?grup=${encodeURIComponent(chat)}">
 <section class="kart suly-kart coin-kart">
   <div class="suly-bas">
-    <div><small>1 🪙 Coin · alış</small><strong class="suly-fiyat">${xp(e.alisKur ?? e.kur)}</strong></div>
+    <div>${t(h`<small>1 🪙 Coin · alış</small>`, h`<small>1 🪙 Coin · buy</small>`)}<strong class="suly-fiyat">${xp(e.alisKur ?? e.kur)}</strong></div>
     <div class="suly-yan">
-      <span class="yon ${oran >= 0 ? 'artis' : 'dusus'}">${oran >= 0 ? '▲' : '▼'} %${yuzde.format(Math.abs(oran))} <small>bugün</small></span>
-      <span class="canli">● Canlı · ${saniyeBicimi.format(simdi)}</span>
+      <span class="yon ${oran >= 0 ? 'artis' : 'dusus'}">${oran >= 0 ? '▲' : '▼'} %${yuzde.format(Math.abs(oran))} ${t(h`<small>bugün</small>`, h`<small>today</small>`)}</span>
+      <span class="canli">${t(`● Canlı · ${saniyeBicimi.format(simdi)}`, `● Live · ${saniyeBicimi.format(simdi)}`)}</span>
     </div>
   </div>
   ${grafik(kurSerisi, {
-    kimlik: 'coin', sinif: 'kur', ad: 'Coin kuru', bos: 'Veri birikiyor: kur her gün bir kez kaydedilir.', okuma: '1 coin kaç XP · son 30 gün, en sağdaki anlık',
+    kimlik: 'coin', sinif: 'kur', ad: t('Coin kuru', 'Coin rate'), bos: t('Veri birikiyor: kur her gün bir kez kaydedilir.', 'Collecting data: the rate is recorded once a day.'), okuma: t('1 coin kaç XP · son 30 gün, en sağdaki anlık', 'XP per coin · last 30 days, rightmost is live'),
     eksen: (d) => kisa(d), yaz: xp, ipucu, zaman: (t) => gunBicimi.format(t),
   })}
   <div class="kutucuklar">
-    ${kutucuk('Bozdurma', xp(bozdurmaDegeri(1, e.bozdurmaKur)), `1 coin · %${BOZDURMA_YUZDESI}`)}
-    ${kutucuk('Günün açılışı', xp(e.gunKur))}
-    ${kutucuk('Dolaşımdaki coin', sayi.format(dolasim), `≈ ${kisa(dolasim * e.kur)} XP`)}
-    ${kutucuk('Piyasadaki para', `${kisa(e.anlik)} XP`, 'kuru o belirler')}
+    ${kutucuk(t('Bozdurma', 'Cash out'), xp(bozdurmaDegeri(1, e.bozdurmaKur)), t(`1 coin · %${BOZDURMA_YUZDESI}`, `1 coin · ${BOZDURMA_YUZDESI}%`))}
+    ${kutucuk(t('Günün açılışı', "Today's open"), xp(e.gunKur))}
+    ${kutucuk(t('Dolaşımdaki coin', 'Coins in circulation'), sayi.format(dolasim), `≈ ${kisa(dolasim * e.kur)} XP`)}
+    ${kutucuk(t('Piyasadaki para', 'Money in circulation'), `${kisa(e.anlik)} XP`, t('kuru o belirler', 'it sets the rate'))}
   </div>
 </section>
-<section class="kart suly-kart coin-kart"><h2>Piyasadaki para</h2>${grafik(arzSerisi, {
-  kimlik: 'arz', sinif: 'arz', ad: 'Piyasadaki para', bos: 'Veri birikiyor: piyasa her gün bir kez kaydedilir.', okuma: 'Üyelerin cüzdan ve bankası · son 30 gün',
+<section class="kart suly-kart coin-kart">${t(h`<h2>Piyasadaki para</h2>`, h`<h2>Money in circulation</h2>`)}${grafik(arzSerisi, {
+  kimlik: 'arz', sinif: 'arz', ad: t('Piyasadaki para', 'Money in circulation'), bos: t('Veri birikiyor: piyasa her gün bir kez kaydedilir.', 'Collecting data: the market is recorded once a day.'), okuma: t('Üyelerin cüzdan ve bankası · son 30 gün', "Members' wallets and banks · last 30 days"),
   eksen: (d) => kisa(d), yaz: (d) => `${kisa(d)} XP`, ipucu, zaman: (t) => gunBicimi.format(t),
 })}</section>
 </div>`
@@ -211,37 +212,37 @@ export function coinCanli(v) {
 export function coinSayfasi(veri) {
   const { chat, borsa: v, durum } = veri
   const e = v.ekonomi
-  const kira = durum.mulkler.reduce((t, m) => t + m.kira, 0)
-  return sayfa('Coin borsası', '🪙 Coin borsası', 'coin', veri, h`
+  const kira = durum.mulkler.reduce((a, m) => a + m.kira, 0)
+  return sayfa(t('Coin borsası', 'Coin exchange'), t('🪙 Coin borsası', '🪙 Coin exchange'), 'coin', veri, h`
 ${coinCanli(v)}
 <section class="kart hesap-kart">
-  <h2>Al ve sat</h2>
+  ${t(h`<h2>Al ve sat</h2>`, h`<h2>Buy and sell</h2>`)}
   ${satir('🪙', 'Coinin', sayi.format(v.coin.bakiye))}
   ${e && v.coin.bakiye ? satir('💸', 'Bozdurursan', xp(bozdurmaDegeri(v.coin.bakiye, e.bozdurmaKur))) : ''}
-  ${satir('👛', 'Cüzdan', xp(durum.banka?.xp ?? 0), (durum.banka?.xp ?? 0) < 0 ? 'eksi' : '')}
+  ${satir('👛', t('Cüzdan', 'Wallet'), xp(durum.banka?.xp ?? 0), (durum.banka?.xp ?? 0) < 0 ? 'eksi' : '')}
   ${e ? h`<div class="islemler">
-    ${islemFormu(chat, 'coin', 'coin-al', 'AL', { alan: 'Coin al · adet', yer: '5' })}
-    ${islemFormu(chat, 'coin', 'coin-al-xp', 'XP İLE AL', { alan: 'XP harca · alabildiğin kadar tam coin', yer: '1 milyar, 50m, hepsi' })}
-    ${islemFormu(chat, 'coin', 'coin-sat', 'BOZDUR', { alan: `Coin bozdur · %${BOZDURMA_YUZDESI}`, yer: 'adet', sinif: 'ikincil' })}
+    ${islemFormu(chat, 'coin', 'coin-al', t('AL', 'BUY'), { alan: t('Coin al · adet', 'Buy coins · amount'), yer: '5' })}
+    ${islemFormu(chat, 'coin', 'coin-al-xp', t('XP İLE AL', 'BUY WITH XP'), { alan: t('XP harca · alabildiğin kadar tam coin', 'Spend XP · as many whole coins as it buys'), yer: t('1 milyar, 50m, hepsi', '1 billion, 50m, all') })}
+    ${islemFormu(chat, 'coin', 'coin-sat', t('BOZDUR', 'CASH OUT'), { alan: t(`Coin bozdur · %${BOZDURMA_YUZDESI}`, `Cash out coins · ${BOZDURMA_YUZDESI}%`), yer: t('adet', 'amount'), sinif: 'ikincil' })}
   </div>
-  <p class="not">Coin küsuratlı olmaz: XP ile alınca o paranın aldığı en çok tam coin gelir, artan XP cüzdanda kalır. Kur gün içinde çıktıysa bozdurma günün ilk kuruyla yapılır. Açık kredin varken coin alamazsın.</p>` : h`<p class="not">Coin market şu an kapalı.</p>`}
+  <p class="not">${t('Coin küsuratlı olmaz: XP ile alınca o paranın aldığı en çok tam coin gelir, artan XP cüzdanda kalır. Kur gün içinde çıktıysa bozdurma günün ilk kuruyla yapılır. Açık kredin varken coin alamazsın.', 'Coins are whole: buying with XP gets the most whole coins that amount buys, and the rest stays in your wallet. If the rate rose during the day, cashing out uses the day\'s opening rate. You cannot buy coins with an open loan.')}</p>` : h`<p class="not">${t('Coin market şu an kapalı.', 'The coin market is closed right now.')}</p>`}
 </section>
 <section class="kart hesap-kart">
-  <h2>Mülkler</h2>
+  ${t(h`<h2>Mülkler</h2>`, h`<h2>Properties</h2>`)}
   ${durum.mulkler.length
-    ? h`${durum.mulkler.map((m) => satir('🏠', `${m.mulk.ad} · ${m.adet} adet`, m.kira ? `kira ${xp(m.kira)}` : 'kira yok'))}
+    ? h`${durum.mulkler.map((m) => satir('🏠', t(`${m.mulk.ad} · ${m.adet} adet`, `${m.mulk.ad} · ${m.adet} owned`), m.kira ? t(`kira ${xp(m.kira)}`, `rent ${xp(m.kira)}`) : t('kira yok', 'no rent')))}
   <div class="isler">${islemFormu(chat, 'coin', 'kira', `🏠 Kira topla${kira ? ` · ${xp(kira)}` : ''}`)}</div>`
-    : h`<p class="not">Mülkün yok.</p>`}
-  <p class="not"><a href="${hesapLink(chat, 'emlak')}">🏘️ Emlak</a> sayfasında mülk alıp satabilir, devredebilir ve efsaneviye yükseltebilirsin.</p>
+    : h`<p class="not">${t('Mülkün yok.', 'You have no property.')}</p>`}
+  <p class="not"><a href="${hesapLink(chat, 'emlak')}">🏘️ Emlak${t(h`</a> sayfasında mülk alıp satabilir, devredebilir ve efsaneviye yükseltebilirsin.`, h`</a>: buy, sell, transfer and upgrade property to legendary there.`)}</p>
 </section>`)
 }
 
 // --- SulyMarket ------------------------------------------------------------
 
 const BOLUMLER = [
-  ['silah', 'silahlar', 'Cephanelik', 'Çetenin cephaneliğine girer'],
-  ['hacker', 'hackerlar', 'Hackerlar', `Tek kullanımlık, WhatsApp'ta bota özelden .hack`],
-  ['arac', 'araclar', 'Araçlar', 'Envanterine girer'],
+  ['silah', 'silahlar', t('Cephanelik', 'Armoury'), t('Çetenin cephaneliğine girer', "Goes to your gang's armoury")],
+  ['hacker', 'hackerlar', t('Hackerlar', 'Hackers'), t(`Tek kullanımlık, WhatsApp'ta bota özelden .hack`, 'Single use, message the bot .hack privately on WhatsApp')],
+  ['arac', 'araclar', t('Araçlar', 'Tools'), t('Envanterine girer', 'Goes to your inventory')],
 ]
 
 function urunKutusu(chat, u, elde, kat) {
@@ -250,8 +251,8 @@ function urunKutusu(chat, u, elde, kat) {
   <span class="mal-simge" aria-hidden="true">${emoji}</span>
   <strong>${ad.join(' ')}</strong>
   <small>${urunNotu(u)}</small>
-  <span class="mal-alt"><b>${sayi.format(katliFiyat(u.fiyat, kat))} Ⓢ</b>${elde ? h`<i>sende ${sayi.format(elde)}</i>` : ''}</span>
-  ${islemFormu(chat, 'sulymarket', 'market-al', 'SATIN AL', { urun: u.kod, ...(['kutu', 'duvar', 'zar', 'sure'].includes(u.tur) ? {} : { alan: 'Adet', deger: '1' }) })}
+  <span class="mal-alt"><b>${sayi.format(katliFiyat(u.fiyat, kat))} Ⓢ</b>${elde ? h`${t(h`<i>sende ${sayi.format(elde)}</i>`, h`<i>you have ${sayi.format(elde)}</i>`)}` : ''}</span>
+  ${islemFormu(chat, 'sulymarket', 'market-al', t('SATIN AL', 'BUY'), { urun: u.kod, ...(['kutu', 'duvar', 'zar', 'sure'].includes(u.tur) ? {} : { alan: t('Adet', 'Quantity'), deger: '1' }) })}
 </li>`
 }
 
@@ -263,25 +264,25 @@ function nftKutusu(chat, n, sahiplik, ben, kat) {
   <img src="${nftAdresi(n.no)}" alt="" width="320" height="320" loading="lazy">
   <strong>${n.ad}</strong>
   <small>#${n.no} · ${NADIRLIK[n.sinif].ad.slice(2).trim()}</small>
-  <span class="mal-alt">${alinir ? h`<b>${sulyYaz(fiyat)} Ⓢ</b>` : ''}${senin ? h`<i>senin${sahiplik.fiyat ? ` · ${sulyYaz(sahiplik.fiyat)} Ⓢ ilanda` : ''}</i>` : sahiplik ? h`<i>${displayName(sahiplik.user_jid)}</i>` : ''}</span>
-  ${alinir ? islemFormu(chat, 'sulymarket', 'nft-al', 'SATIN AL', { urun: String(n.no) }) : ''}
-  ${senin ? h`<details><summary>Boz</summary>${islemFormu(chat, 'sulymarket', 'nft-boz', `${sulyYaz(nftGeriAlim(sahiplik) * BIRIM)} Ⓢ al, boz`, { urun: String(n.no), sinif: 'ikincil' })}</details>` : ''}
+  <span class="mal-alt">${alinir ? h`<b>${sulyYaz(fiyat)} Ⓢ</b>` : ''}${senin ? h`<i>${t('senin', 'yours')}${sahiplik.fiyat ? t(` · ${sulyYaz(sahiplik.fiyat)} Ⓢ ilanda`, ` · listed at ${sulyYaz(sahiplik.fiyat)} Ⓢ`) : ''}</i>` : sahiplik ? h`<i>${displayName(sahiplik.user_jid)}</i>` : ''}</span>
+  ${alinir ? islemFormu(chat, 'sulymarket', 'nft-al', t('SATIN AL', 'BUY'), { urun: String(n.no) }) : ''}
+  ${senin ? h`<details><summary>${t('Boz', 'Melt')}</summary>${islemFormu(chat, 'sulymarket', 'nft-boz', t(`${sulyYaz(nftGeriAlim(sahiplik) * BIRIM)} Ⓢ al, boz`, `Melt for ${sulyYaz(nftGeriAlim(sahiplik) * BIRIM)} Ⓢ`), { urun: String(n.no), sinif: 'ikincil' })}</details>` : ''}
 </li>`
 }
 
 export function sulyMarketSayfasi(veri) {
   const { chat, market: m, ben, durum } = veri
   const d = m.durum
-  if (!d) return sayfa('SulyMarket', '🕶️ SulyMarket', 'sulymarket', veri, h`<section class="kart"><p class="not">SulyMarket şu an kapalı.</p></section>`)
+  if (!d) return sayfa('SulyMarket', '🕶️ SulyMarket', 'sulymarket', veri, h`<section class="kart"><p class="not">${t('SulyMarket şu an kapalı.', 'SulyMarket is closed right now.')}</p></section>`)
   const { simdi } = durum
   const eldeki = new Map([...d.envanter, ...d.silahlar].map((e) => [e.kod, e.adet]))
   const sahipler = new Map(m.nftler.map((r) => [r.no, r]))
   const ozel = [
-    eldeki.get('firar') && m.hapis > simdi ? islemFormu(chat, 'sulymarket', 'market-firar', '🪪 Hapisten kaç') : '',
-    eldeki.get('kimlik') ? islemFormu(chat, 'sulymarket', 'market-kimlik', '🎭 Sahte kimliği tak') : '',
-    eldeki.get('rusvet') ? islemFormu(chat, 'sulymarket', 'market-rusvet', '💼 Rüşveti ver') : '',
-    eldeki.get('pasaport') ? islemFormu(chat, 'sulymarket', 'market-pasaport', '🛂 Pasaportla ambargoyu kaldır') : '',
-    m.fidye ? islemFormu(chat, 'sulymarket', 'fidye-ode', `🔓 Fidyeyi öde · ${xp(m.fidye.tutar)}`) : '',
+    eldeki.get('firar') && m.hapis > simdi ? islemFormu(chat, 'sulymarket', 'market-firar', t('🪪 Hapisten kaç', '🪪 Escape from jail')) : '',
+    eldeki.get('kimlik') ? islemFormu(chat, 'sulymarket', 'market-kimlik', t('🎭 Sahte kimliği tak', '🎭 Put on the fake ID')) : '',
+    eldeki.get('rusvet') ? islemFormu(chat, 'sulymarket', 'market-rusvet', t('💼 Rüşveti ver', '💼 Pay the bribe')) : '',
+    eldeki.get('pasaport') ? islemFormu(chat, 'sulymarket', 'market-pasaport', t('🛂 Pasaportla ambargoyu kaldır', '🛂 Lift the embargo with the passport')) : '',
+    m.fidye ? islemFormu(chat, 'sulymarket', 'fidye-ode', t(`🔓 Fidyeyi öde · ${xp(m.fidye.tutar)}`, `🔓 Pay the ransom · ${xp(m.fidye.tutar)}`)) : '',
   ].filter(Boolean)
 
   return sayfa('SulyMarket', '🕶️ SulyMarket', 'sulymarket', veri, h`
@@ -289,26 +290,26 @@ export function sulyMarketSayfasi(veri) {
 <section class="kart km-bas">
   <p class="km-satir" aria-hidden="true">root@sulymarket:~$ ./vitrin --gizli</p>
   <h2>SULYMARKET</h2>
-  <div class="km-bakiye"><strong>${sulyYaz(d.birim)}</strong> Suly <a href="${hesapLink(chat, 'suly')}">Suly al ›</a></div>
-  <p class="not">Ödenen Suly yanar, iade yok. Fiyatlar anlıktır: grubun servetine göre şu an taban x${yuzde.format(d.kat)}. Hack, baskın, vurgun, çilingir, EMP, casus, mantık bombası, ihbar ve korsan yayın WhatsApp'tan yapılır.</p>
+  <div class="km-bakiye"><strong>${sulyYaz(d.birim)}</strong> Suly <a href="${hesapLink(chat, 'suly')}">${t('Suly al ›', 'Buy Suly ›')}</a></div>
+  <p class="not">${t(`Ödenen Suly yanar, iade yok. Fiyatlar anlıktır: grubun servetine göre şu an taban x${yuzde.format(d.kat)}. Hack, baskın, vurgun, çilingir, EMP, casus, mantık bombası, ihbar ve korsan yayın WhatsApp'tan yapılır.`, `Suly spent is burned, no refunds. Prices are live: based on the group's wealth they are currently base x${yuzde.format(d.kat)}. Hacks, raids, heists, lockpicks, EMP, spyware, logic bombs, false reports and pirate broadcasts happen on WhatsApp.`)}</p>
 </section>
 <section class="kart km-durum">
-  <h2>Sende ne var</h2>
-  ${d.envanter.length ? satir('🎒', 'Envanter', d.envanter.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ')) : satir('🎒', 'Envanter', 'boş')}
-  ${d.cete ? satir('🏴', d.cete.ad, d.silahlar.length ? d.silahlar.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ') : 'cephanelik boş') : satir('🏴', 'Çete', 'yok, silah alamazsın')}
-  ${satir('💻', 'Bugünkü hack hakkın', `${d.hackHakki}/${HACK_GUNLUK}`)}
-  ${d.duvar ? satir('🧱', 'Güvenlik duvarı', `${dakika(d.duvar - simdi)} kaldı`) : ''}
-  ${d.zar ? satir('🎲', 'Hileli zar', `${dakika(d.zar - simdi)} kaldı`) : ''}
-  ${(d.etkiler ?? []).map((e) => { const [ik, ...ad] = urunKoduyla(e.kod).ad.split(' '); return satir(ik, ad.join(' '), `${dakika(e.bitis - simdi)} kaldı`) })}
-  ${m.maske ? satir('🎭', 'Maske', `${dakika(m.maske - simdi)} kaldı`) : ''}
-  ${m.hapis > simdi ? satir('🚔', 'Hapis', `${dakika(m.hapis - simdi)} kaldı`, 'eksi') : ''}
-  ${m.fidye ? satir('🔒', 'Bankan kilitli', `${dakika(m.fidye.bitis - simdi)} kaldı`, 'eksi') : ''}
+  <h2>${t('Sende ne var', 'What you have')}</h2>
+  ${d.envanter.length ? satir('🎒', t('Envanter', 'Inventory'), d.envanter.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ')) : satir('🎒', t('Envanter', 'Inventory'), t('boş', 'empty'))}
+  ${d.cete ? satir('🏴', d.cete.ad, d.silahlar.length ? d.silahlar.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ') : t('cephanelik boş', 'armoury empty')) : satir('🏴', t('Çete', 'Gang'), t('yok, silah alamazsın', 'none, you cannot buy weapons'))}
+  ${satir('💻', t('Bugünkü hack hakkın', "Today's hacks"), `${d.hackHakki}/${HACK_GUNLUK}`)}
+  ${d.duvar ? satir('🧱', t('Güvenlik duvarı', 'Firewall'), t(`${dakika(d.duvar - simdi)} kaldı`, `${dakika(d.duvar - simdi)} left`)) : ''}
+  ${d.zar ? satir('🎲', t('Hileli zar', 'Loaded dice'), t(`${dakika(d.zar - simdi)} kaldı`, `${dakika(d.zar - simdi)} left`)) : ''}
+  ${(d.etkiler ?? []).map((e) => { const [ik, ...ad] = urunKoduyla(e.kod).ad.split(' '); return satir(ik, ad.join(' '), t(`${dakika(e.bitis - simdi)} kaldı`, `${dakika(e.bitis - simdi)} left`)) })}
+  ${m.maske ? satir('🎭', t('Maske', 'Mask'), t(`${dakika(m.maske - simdi)} kaldı`, `${dakika(m.maske - simdi)} left`)) : ''}
+  ${m.hapis > simdi ? satir('🚔', t('Hapis', 'Jail'), t(`${dakika(m.hapis - simdi)} kaldı`, `${dakika(m.hapis - simdi)} left`), 'eksi') : ''}
+  ${m.fidye ? satir('🔒', t('Bankan kilitli', 'Bank locked'), t(`${dakika(m.fidye.bitis - simdi)} kaldı`, `${dakika(m.fidye.bitis - simdi)} left`), 'eksi') : ''}
   ${ozel.length ? h`<div class="isler">${ozel}</div>` : ''}
 </section>
-<nav class="km-sekme" aria-label="Bölümler">${[...BOLUMLER, ['', 'nft', 'NFT']].map(([, yer, ad]) => h`<a href="#${yer}">${ad}</a>`)}</nav>
+<nav class="km-sekme" aria-label="${t('Bölümler', 'Sections')}">${[...BOLUMLER, ['', 'nft', 'NFT']].map(([, yer, ad]) => h`<a href="#${yer}">${ad}</a>`)}</nav>
 ${BOLUMLER.map(([tur, yer, ad, not]) => h`<h2 class="km-baslik" id="${yer}">${ad} <small>${not}</small></h2>
 <ul class="mallar">${URUNLER.filter((u) => u.tur === tur || (tur === 'arac' && ['duvar', 'zar', 'sure', 'kutu'].includes(u.tur))).map((u) => urunKutusu(chat, u, eldeki.get(u.kod), d.kat))}</ul>`)}
-<h2 class="km-baslik" id="nft">NFT galerisi <small>Her mahluktan grupta bir tane</small></h2>
+<h2 class="km-baslik" id="nft">${t('NFT galerisi ', 'NFT gallery ')}${t(h`<small>Her mahluktan grupta bir tane</small>`, h`<small>One of each creature per group</small>`)}</h2>
 <ul class="mallar nftler">${NFTLER.map((n) => nftKutusu(chat, n, sahipler.get(n.no), ben, d.kat))}</ul>
 </div>`)
 }

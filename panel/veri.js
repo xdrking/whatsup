@@ -20,6 +20,7 @@ import { SECIM_SURE_MS } from '../lib/secim.js'
 import { ROZETLER } from '../lib/rozet.js'
 import { haftaAnahtari } from '../lib/sezon.js'
 import { seviye, seviyeIlerlemesi } from '../lib/stats.js'
+import { t } from '../lib/dil.js'
 
 export const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data')
 
@@ -29,32 +30,32 @@ const KUCUK_GRAFIK_SAATI = 7 * 24
 
 // `mum`: bir mumun kaç saat olduğu, `etiket`: zaman ekseni kaç saatte bir yazılır.
 export const ARALIKLAR = {
-  '1g': { ad: '1 Gün', saat: 24, mum: 1, etiket: 6 },
-  '3g': { ad: '3 Gün', saat: 72, mum: 3, etiket: 12 },
-  '7g': { ad: '7 Gün', saat: 168, mum: 6, etiket: 24 },
-  '30g': { ad: '30 Gün', saat: 720, mum: 24, etiket: 120 },
+  '1g': { ad: t('1 Gün', '1 Day'), saat: 24, mum: 1, etiket: 6 },
+  '3g': { ad: t('3 Gün', '3 Days'), saat: 72, mum: 3, etiket: 12 },
+  '7g': { ad: t('7 Gün', '7 Days'), saat: 168, mum: 6, etiket: 24 },
+  '30g': { ad: t('30 Gün', '30 Days'), saat: 720, mum: 24, etiket: 120 },
 }
 
 export const SIRALAMALAR = {
   xp: 'XP',
-  servet: 'Servet',
-  messages: 'Mesaj',
+  servet: t('Servet', 'Wealth'),
+  messages: t('Mesaj', 'Messages'),
   stickers: 'Sticker',
-  voices: 'Ses',
+  voices: t('Ses', 'Voice'),
 }
 
 // Yeni rekor = bir satır. `alan`, uyeler() satırındaki sayıdır.
 const REKORLAR = [
-  { etiket: '💰 En zengin', alan: 'servet', birim: 'XP' },
-  { etiket: '💬 En geveze', alan: 'messages', birim: 'mesaj' },
-  { etiket: '😂 Sticker kralı', alan: 'stickers', birim: 'sticker' },
-  { etiket: '🎤 Podcast\'çi', alan: 'voices', birim: 'ses' },
-  { etiket: '🏦 Bankacı', alan: 'bakiye', birim: 'XP' },
-  { etiket: '🔥 En uzun seri', alan: 'seri', birim: 'gün' },
-  { etiket: '🍀 En şanslı', alan: 'kumarNet', birim: 'XP kâr' },
-  { etiket: '💸 En çok batan', alan: 'kumarZarar', birim: 'XP zarar' },
-  { etiket: '🪙 Coin baronu', alan: 'coin', birim: 'coin' },
-  { etiket: '🏘️ Emlak kralı', alan: 'mulkDeger', birim: 'XP mülk' },
+  { etiket: t('💰 En zengin', '💰 Richest'), alan: 'servet', birim: 'XP' },
+  { etiket: t('💬 En geveze', '💬 Chattiest'), alan: 'messages', birim: t('mesaj', 'messages') },
+  { etiket: t('😂 Sticker kralı', '😂 Sticker king'), alan: 'stickers', birim: 'sticker' },
+  { etiket: t('🎤 Podcast\'çi', '🎤 Podcaster'), alan: 'voices', birim: t('ses', 'voice notes') },
+  { etiket: t('🏦 Bankacı', '🏦 Banker'), alan: 'bakiye', birim: 'XP' },
+  { etiket: t('🔥 En uzun seri', '🔥 Longest streak'), alan: 'seri', birim: t('gün', 'days') },
+  { etiket: t('🍀 En şanslı', '🍀 Luckiest'), alan: 'kumarNet', birim: t('XP kâr', 'XP profit') },
+  { etiket: t('💸 En çok batan', '💸 Biggest loser'), alan: 'kumarZarar', birim: t('XP zarar', 'XP lost') },
+  { etiket: t('🪙 Coin baronu', '🪙 Coin baron'), alan: 'coin', birim: t('coin', 'coins') },
+  { etiket: t('🏘️ Emlak kralı', '🏘️ Property king'), alan: 'mulkDeger', birim: t('XP mülk', 'XP in property') },
 ]
 
 /** Son `GRAFIK_GUNU` günün dizisi; verisi olmayan gün 0'dır. */
@@ -332,9 +333,9 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
     const uye = (jid) => adlar.get(jid) ?? null
     return [
       ...tum('susturulan_uye', 'SELECT user_jid, bitis FROM susturulan_uye WHERE chat_jid = ? AND (bitis = 0 OR bitis > ?)', chatJid, now)
-        .map((s) => ({ ...s, uye: uye(s.user_jid), tur: '🔇 Susturuldu' })),
+        .map((s) => ({ ...s, uye: uye(s.user_jid), tur: t('🔇 Susturuldu', '🔇 Silenced') })),
       ...tum('ambargo', 'SELECT user_jid, bitis FROM ambargo WHERE chat_jid = ? AND bitis > ?', chatJid, now)
-        .map((a) => ({ ...a, uye: uye(a.user_jid), tur: '🌍 Ambargo' })),
+        .map((a) => ({ ...a, uye: uye(a.user_jid), tur: t('🌍 Ambargo', '🌍 Embargo') })),
     ]
   }
 
@@ -368,7 +369,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
     const eksiler = liste.filter((u) => u.xp < 0)
       .map((u) => ({ user_jid: u.user_jid, uye: u, borc: -u.xp, vade: 0, gecti: false }))
     const tefeciler = tum('tefeci', "SELECT borclu, alacakli, borc, vade FROM tefeci WHERE chat_jid = ? AND durum = 'acik'", chatJid)
-      .map((t) => ({ user_jid: t.borclu, uye: adlar.get(t.borclu) ?? null, borc: t.borc, vade: t.vade, gecti: now >= t.vade, tefeci: adlar.get(t.alacakli) ?? null }))
+      .map((r) => ({ user_jid: r.borclu, uye: adlar.get(r.borclu) ?? null, borc: r.borc, vade: r.vade, gecti: now >= r.vade, tefeci: adlar.get(r.alacakli) ?? null }))
 
     return [...krediler, ...tefeciler, ...eksiler].toSorted((a, b) => b.borc - a.borc)
   }
@@ -377,7 +378,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
   function kisiVarliklari(chatJid, userJid, uye, liste, now) {
     const adlar = new Map(liste.map((u) => [u.user_jid, u]))
     const yatirim = tek('yatirim', 'SELECT miktar, risk, bitis FROM yatirim WHERE chat_jid = ? AND user_jid = ?', chatJid, userJid)
-    const t = tek('tefeci', "SELECT alacakli, borc, vade FROM tefeci WHERE chat_jid = ? AND borclu = ? AND durum = 'acik'", chatJid, userJid)
+    const tf = tek('tefeci', "SELECT alacakli, borc, vade FROM tefeci WHERE chat_jid = ? AND borclu = ? AND durum = 'acik'", chatJid, userJid)
     const k = tek('kredi', 'SELECT * FROM kredi WHERE chat_jid = ? AND user_jid = ?', chatJid, userJid)
     const saat = Math.floor(now / SAAT_MS)
     const pet = tek('pet', 'SELECT * FROM pet WHERE chat_jid = ? AND user_jid = ?', chatJid, userJid)
@@ -394,7 +395,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
       mulkDeger: uye.mulkDeger,
       yatirim: yatirim ? { ...yatirim, risk: RISKLER[yatirim.risk]?.ad ?? yatirim.risk } : null,
       kredi: k ? { borc: borcIslet(k.borc, Math.max(0, Math.min(saat, Math.floor(k.vade / SAAT_MS)) - k.faiz_saat), krediFaizi(bankaFaizi(chatJid), k.fark ?? KREDI_FAIZ_FARKI)), vade: k.vade, banka: krediBankasi(krediUrunu(k.urun)?.banka)?.ad ?? '' } : null,
-      tefeci: t ? { ...t, uye: adlar.get(t.alacakli) ?? null } : null,
+      tefeci: tf ? { ...tf, uye: adlar.get(tf.alacakli) ?? null } : null,
       alacaklar: tum('tefeci', "SELECT borclu, borc, vade FROM tefeci WHERE chat_jid = ? AND alacakli = ? AND durum = 'acik'", chatJid, userJid)
         .map((a) => ({ ...a, uye: adlar.get(a.borclu) ?? null })),
       vergi: tek('vergi', 'SELECT toplam FROM vergi WHERE chat_jid = ? AND user_jid = ?', chatJid, userJid)?.toplam ?? 0,
@@ -423,7 +424,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
       if (!liste.length) return null
 
       const alan = SIRALAMALAR[sirala] ? sirala : 'xp'
-      const toplam = (a) => liste.reduce((t, u) => t + u[a], 0)
+      const toplam = (a) => liste.reduce((tf, u) => tf + u[a], 0)
       const adlar = new Map(liste.map((u) => [u.user_jid, u]))
       const fiyatlar = new Map(db.prepare('SELECT hisse, fiyat, onceki FROM borsa WHERE chat_jid = ?')
         .all(chatJid).map((r) => [r.hisse, r]))

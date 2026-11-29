@@ -5,7 +5,7 @@
 // eldeki bahis yanar (WhatsApp'taki gibi). Gruptaki oyun yuvasını tutmaz.
 import logger from '../lib/logger.js'
 import {
-  crashHedefCoz, crashUc, CRASH_EN_AZ, CRASH_EN_COK, kaziCevir, kumarEngeli, miktarCoz, plinkoAt,
+  crashHedefCoz, crashUc, CRASH_EN_AZ, CRASH_EN_COK, degerAdi, kaziCevir, kumarEngeli, miktarCoz, plinkoAt,
   plinkoRiskCoz, ruletCevir, ruletSecimCoz, sahipKurtarir, sahipSansi, sahipSekerSansi, sansliCevir, slotCevir, tuzakTasi, yaziTura, yuzCoz,
 } from '../lib/kumar.js'
 import { sansliMi } from '../lib/sahipSans.js'
@@ -21,12 +21,13 @@ import { KUTU, mayinCarpani, mayinKur } from '../games/mayin.js'
 import { KAT, kuleCarpani, kuleKur, ZORLUK, zorlukCoz } from '../games/kule.js'
 import { HILO_TAVAN, hiloCarpani, hiloTuttu, kartCek, kartYaz } from '../games/hilo.js'
 import { komutKapali } from '../lib/komutKilit.js'
+import { t, YEREL } from '../lib/dil.js'
 
 // Yönetim panelinden bakıma alınan oyun (Faz 91).
-const BAKIMDA = '🔧 Bu oyun şu an bakımda.'
+const BAKIMDA = t('🔧 Bu oyun şu an bakımda.', '🔧 This game is under maintenance right now.')
 
 export const SURE_MS = 3 * 60_000
-const binlik = new Intl.NumberFormat('tr-TR')
+const binlik = new Intl.NumberFormat(YEREL)
 // Form iki kez gönderilirse ya da tuşa basılı tutulursa aynı el iki kez oynanmasın.
 const ARALIK_MS = 700
 // Şeker Zinciri'nde hamleler peş peşe gelir; tarayıcı zaten animasyon bitmeden yenisini göndermez.
@@ -57,59 +58,59 @@ export const bjBolunebilir = (el) =>
 /** Tek adımlı oyunlar: `secim` formdan gelir, `cevir` bahisOyna'ya verilir. */
 export const TEK_OYUNLAR = {
   bahis: {
-    ad: 'Yazı-tura', ikon: '🪙',
+    ad: t('Yazı-tura', 'Coin flip'), ikon: '🪙',
     hazirla: (secim) => {
       const yuz = yuzCoz(secim)
-      return yuz ? { cevir: () => ({ ...yaziTura(yuz), secim: yuz }) } : { hata: 'Yazı ya da tura seç.' }
+      return yuz ? { cevir: () => ({ ...yaziTura(yuz), secim: yuz }) } : { hata: t('Yazı ya da tura seç.', 'Pick heads or tails.') }
     },
   },
   // Yalnızca panelde (bot sahibinin isteği): animasyonsuz WhatsApp'ta tadı çıkmaz. `kat`: bonus satın almada
   // ödenen, bahsin katıdır; çarpan zaten bu kata bölünmüş gelir.
   şeker: {
-    ad: 'Şeker Fırtınası', ikon: '🍬',
+    ad: t('Şeker Fırtınası', 'Sugar Storm'), ikon: '🍬',
     hazirla: (secim) => (secim === 'bonus'
       ? { cevir: () => sekerCevir(undefined, { bonus: true }), kat: BONUS_FIYATI }
       : { cevir: () => sekerCevir() }),
   },
   // Şeker Fırtınası'nın kardeşi (bot sahibinin isteği): kombo yerine yıldırım küreleri çarpar. Yalnızca panelde.
   yıldırım: {
-    ad: 'Yıldırım Kalesi', ikon: '⚡',
+    ad: t('Yıldırım Kalesi', 'Thunder Castle'), ikon: '⚡',
     hazirla: (secim) => (secim === 'bonus'
       ? { cevir: () => yildirimCevir(undefined, { bonus: true }), kat: YILDIRIM_BONUS }
       : { cevir: () => yildirimCevir() }),
   },
   slot: { ad: 'Slot', ikon: '🎰', hazirla: () => ({ cevir: () => slotCevir() }) },
   rulet: {
-    ad: 'Rulet', ikon: '🎡',
+    ad: t('Rulet', 'Roulette'), ikon: '🎡',
     hazirla: (secim) => {
       const s = ruletSecimCoz(secim)
-      return s ? { cevir: () => ({ ...ruletCevir(s), secim: s }) } : { hata: 'Renk, tek/çift ya da 0-36 arası sayı seç.' }
+      return s ? { cevir: () => ({ ...ruletCevir(s), secim: s }) } : { hata: t('Renk, tek/çift ya da 0-36 arası sayı seç.', 'Pick a colour, odd/even or a number from 0 to 36.') }
     },
   },
-  kazı: { ad: 'Kazı kazan', ikon: '🎟️', hazirla: () => ({ cevir: () => kaziCevir() }) },
+  kazı: { ad: t('Kazı kazan', 'Scratch card'), ikon: '🎟️', hazirla: () => ({ cevir: () => kaziCevir() }) },
   plinko: {
     ad: 'Plinko', ikon: '🔻',
     hazirla: (secim) => {
       const risk = plinkoRiskCoz(secim)
-      return risk ? { cevir: () => ({ ...plinkoAt(risk), risk }) } : { hata: 'Risk: düşük, orta ya da yüksek.' }
+      return risk ? { cevir: () => ({ ...plinkoAt(risk), risk }) } : { hata: t('Risk: düşük, orta ya da yüksek.', 'Risk: low, medium or high.') }
     },
   },
   crash: {
     ad: 'Crash', ikon: '🚀',
     hazirla: (secim) => {
       const hedef = crashHedefCoz(secim)
-      return hedef ? { cevir: () => crashUc(hedef) } : { hata: `Hedef çarpan ${CRASH_EN_AZ}-${CRASH_EN_COK} arası olmalı.` }
+      return hedef ? { cevir: () => crashUc(hedef) } : { hata: t(`Hedef çarpan ${CRASH_EN_AZ}-${CRASH_EN_COK} arası olmalı.`, `The target multiplier must be between ${CRASH_EN_AZ} and ${CRASH_EN_COK}.`) }
     },
   },
 }
 
 export const COK_OYUNLAR = {
   blackjack: { ad: 'Blackjack', ikon: '🃏' },
-  mayın: { ad: 'Mayın', ikon: '💣' },
-  kule: { ad: 'Kule', ikon: '🐉' },
+  mayın: { ad: t('Mayın', 'Mines'), ikon: '💣' },
+  kule: { ad: t('Kule', 'Tower'), ikon: '🐉' },
   hilo: { ad: 'Hi-lo', ikon: '🂠' },
   // Yalnızca panelde: bahsin yanında giriş ücreti alınır, o doğrudan hazineye gider (bot sahibinin kararı).
-  zincir: { ad: 'Şeker Zinciri', ikon: '🍭' },
+  zincir: { ad: t('Şeker Zinciri', 'Candy Chain'), ikon: '🍭' },
 }
 
 /** Paketin giriş ücreti (kurla büyür, paketin katıyla çarpılır). */
@@ -146,7 +147,7 @@ export function buyukVurgunlar(chat, adet = 12) {
   }
 }
 
-export const HAZINE_YOK = 'Kumarhane kapalı: bot henüz hiç bağlanmadı.'
+export const HAZINE_YOK = t('Kumarhane kapalı: bot henüz hiç bağlanmadı.', 'The casino is closed: the bot has never connected yet.')
 
 /** "50 milyon", "50m", "hepsi" → miktarCoz'un okuyacağı tek kelime. */
 export function miktarMetni(ham) {
@@ -203,10 +204,10 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       sonuclar.set(anahtarAdi, { yazilan: String(miktar ?? ''), secim: String(secim ?? ''), ...sonuc })
     }
     const tanim = Object.hasOwn(TEK_OYUNLAR, oyun) ? TEK_OYUNLAR[oyun] : null
-    if (!tanim) return sonucYaz(k, { hata: 'Böyle bir oyun yok.' })
+    if (!tanim) return sonucYaz(k, { hata: t('Böyle bir oyun yok.', 'No such game.') })
     if (!hizKontrol(k)) return
     if (komutKapali(h.chat, `panel:${oyun}`)) return sonucYaz(k, { oyun, hata: BAKIMDA })
-    if (eller.has(k)) return sonucYaz(k, { oyun, hata: 'Önce açık elini bitir.' })
+    if (eller.has(k)) return sonucYaz(k, { oyun, hata: t('Önce açık elini bitir.', 'Finish your open hand first.') })
 
     const hazir = tanim.hazirla(secim)
     if (hazir.hata) return sonucYaz(k, { oyun, hata: hazir.hata })
@@ -219,8 +220,8 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (sahipMi(h)) cevir = oyun === 'şeker' || oyun === 'yıldırım' ? sahipSekerSansi(cevir) : sahipSansi(cevir)
     const bahis = g.miktar * (hazir.kat ?? 1)
     const s = bahisOyna({ chatJid: h.chat, userJid: h.user, miktar: bahis, cevir, oyun, tavansiz: true })
-    if (!s) return sonucYaz(k, { oyun, hata: 'Kumarhane şu an kapalı, sonra dene.' })
-    if (s.yetersiz) return sonucYaz(k, { oyun, hata: hazir.kat ? `Bonus ${binlik.format(bahis)} XP tutar (bahsin ${hazir.kat} katı).` : 'O kadar XP\'n yok.' })
+    if (!s) return sonucYaz(k, { oyun, hata: t('Kumarhane şu an kapalı, sonra dene.', 'The casino is closed right now, try later.') })
+    if (s.yetersiz) return sonucYaz(k, { oyun, hata: hazir.kat ? t(`Bonus ${binlik.format(bahis)} XP tutar (bahsin ${hazir.kat} katı).`, `The bonus costs ${binlik.format(bahis)} XP (${hazir.kat}x the bet).`) : t('O kadar XP\'n yok.', "You don't have that much XP.") })
     sonucYaz(k, { oyun, bahis, taban: g.miktar, sonuc: s.sonuc, once: s.once, xp: s.xp, fark: s.fark, kesilen: s.kesilen })
   }
 
@@ -231,11 +232,11 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     temizle(el.zaman)
     eller.delete(k)
     // El reborn'dan önce açıldıysa bahis eski paradır: ödenseydi sıfırlanan ekonomiye eski rakam girerdi.
-    if ((sonReborn(el.chat)?.no ?? 0) !== el.reborn) return sonucYaz(k, { oyun: el.oyun, hata: 'Reborn geldi, açık elin kapandı.' })
+    if ((sonReborn(el.chat)?.no ?? 0) !== el.reborn) return sonucYaz(k, { oyun: el.oyun, hata: t('Reborn geldi, açık elin kapandı.', 'Reborn happened, your open hand was closed.') })
     const s = kumarOde({ oyun: el.oyun, chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme, tavansiz: true })
     if (!s) {
       logger.error({ chat: el.chat, oyun: el.oyun }, 'Panel kumar ödemesi yazılamadı')
-      return sonucYaz(k, { oyun: el.oyun, hata: 'Sonuç yazılamadı.', el: gorunum(el, true) })
+      return sonucYaz(k, { oyun: el.oyun, hata: t('Sonuç yazılamadı.', 'The result could not be saved.'), el: gorunum(el, true) })
     }
     sonucYaz(k, { oyun: el.oyun, bahis: el.bahis, taban: el.taban, sebep, el: gorunum(el, true), once: s.xp - s.fark, xp: s.xp, fark: s.fark, kesilen: s.kesilen })
   }
@@ -254,7 +255,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     const bolundu = el.eller.length > 1
     const bekleyen = el.eller.some((h) => !h.teslim && elDegeri(h.kartlar) <= 21 && (bolundu || !dogalMi(h.kartlar)))
     if (bekleyen) while (elDegeri(el.krupiye) < 17) el.krupiye.push(el.deste.pop())
-    const eller = el.eller.reduce((t, h) => t + bjElOdemesi(h, el.krupiye, bolundu), 0)
+    const eller = el.eller.reduce((a, h) => a + bjElOdemesi(h, el.krupiye, bolundu), 0)
     // Sigorta 2'ye 1 öder: krupiye blackjack yaptıysa sigorta parası üç katıyla döner.
     const sigorta = el.sigorta && dogalMi(el.krupiye) ? el.sigorta * 3 : 0
     kapat(k, el, eller + sigorta, sebep)
@@ -288,11 +289,11 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (el.sigortaSor) {
       if (secim === 'sigorta') {
         const tutar = Math.floor(el.taban / 2)
-        if (!tutar || !ekBahis(el, tutar)) return uyar('Sigorta için XP\'n yetmiyor.')
+        if (!tutar || !ekBahis(el, tutar)) return uyar(t('Sigorta için XP\'n yetmiyor.', "You don't have enough XP for insurance."))
         el.sigorta = tutar
-      } else if (secim !== 'devam') return uyar('Sigorta al ya da sigortasız devam et.')
+      } else if (secim !== 'devam') return uyar(t('Sigorta al ya da sigortasız devam et.', 'Take insurance or continue without it.'))
       el.sigortaSor = false
-      if (dogalMi(el.krupiye)) return blackjackBitir(k, el, '🂡 Krupiyenin blackjack\'i çıktı.')
+      if (dogalMi(el.krupiye)) return blackjackBitir(k, el, t('🂡 Krupiyenin blackjack\'i çıktı.', '🂡 The dealer has blackjack.'))
       if (dogalMi(h.kartlar)) return blackjackBitir(k, el, '🎉 Blackjack!')
       return sureKur(k, el)
     }
@@ -306,20 +307,20 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       const deger = elDegeri(h.kartlar)
       if (deger < 21) return sureKur(k, el)
       h.bitti = true
-      return bjIlerle(k, el, deger > 21 && el.eller.length === 1 ? '💥 21\'i geçtin!' : '')
+      return bjIlerle(k, el, deger > 21 && el.eller.length === 1 ? t('💥 21\'i geçtin!', '💥 Bust!') : '')
     }
     if (secim === 'çift') {
-      if (h.kartlar.length !== 2) return uyar('Çift yalnızca ilk iki kartla yapılır.')
-      if (!ekBahis(el, h.bahis)) return uyar('Çift için XP\'n yetmiyor.')
+      if (h.kartlar.length !== 2) return uyar(t('Çift yalnızca ilk iki kartla yapılır.', 'You can only double on your first two cards.'))
+      if (!ekBahis(el, h.bahis)) return uyar(t('Çift için XP\'n yetmiyor.', "You don't have enough XP to double."))
       h.bahis *= 2
       h.cift = true
       bjKartVer(el, h)
       h.bitti = true
-      return bjIlerle(k, el, elDegeri(h.kartlar) > 21 && el.eller.length === 1 ? '💥 Çift bastın, 21\'i geçtin!' : '')
+      return bjIlerle(k, el, elDegeri(h.kartlar) > 21 && el.eller.length === 1 ? t('💥 Çift bastın, 21\'i geçtin!', '💥 You doubled and bust!') : '')
     }
     if (secim === 'böl') {
-      if (!bjBolunebilir(el)) return uyar('Yalnızca aynı değerde iki kart bölünür, bir kez.')
-      if (!ekBahis(el, h.bahis)) return uyar('Bölmek için XP\'n yetmiyor.')
+      if (!bjBolunebilir(el)) return uyar(t('Yalnızca aynı değerde iki kart bölünür, bir kez.', 'Only two cards of the same value can be split, once.'))
+      if (!ekBahis(el, h.bahis)) return uyar(t('Bölmek için XP\'n yetmiyor.', "You don't have enough XP to split."))
       // Bölünen aslara birer kart verilir ve eller kapanır (masa kuralı).
       const as = h.kartlar[0].deger === 'A'
       el.eller = h.kartlar.map((kart) => {
@@ -329,19 +330,19 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       return bjIlerle(k, el)
     }
     if (secim === 'teslim') {
-      if (el.eller.length > 1 || h.kartlar.length !== 2) return uyar('Teslim yalnızca ilk hamlede olur.')
+      if (el.eller.length > 1 || h.kartlar.length !== 2) return uyar(t('Teslim yalnızca ilk hamlede olur.', 'You can only surrender on your first move.'))
       h.teslim = true
       h.bitti = true
-      return blackjackBitir(k, el, '🏳️ Teslim oldun, bahsin yarısı geri döndü.')
+      return blackjackBitir(k, el, t('🏳️ Teslim oldun, bahsin yarısı geri döndü.', '🏳️ You surrendered, half your bet came back.'))
     }
-    return uyar('Kart, dur, çift, böl ya da teslim.')
+    return uyar(t('Kart, dur, çift, böl ya da teslim.', 'Hit, stand, double, split or surrender.'))
   }
 
   // Süre dolunca el WhatsApp'taki gibi kapanır: blackjack `dur`, ötekiler `çek` sayılır.
   function sureDoldu(k, el) {
     if (el.bitti) return
-    if (el.oyun === 'blackjack') blackjackBitir(k, el, '⏱️ Süre doldu, el "dur" sayıldı.')
-    else nakitCek(k, el, el.oyun === 'zincir' ? '⏱️ Süre doldu, kalan hamleler yandı, kazanç ödendi' : '⏱️ Süre doldu, kazanç çekildi')
+    if (el.oyun === 'blackjack') blackjackBitir(k, el, t('⏱️ Süre doldu, el "dur" sayıldı.', '⏱️ Time is up, the hand was treated as "stand".'))
+    else nakitCek(k, el, el.oyun === 'zincir' ? t('⏱️ Süre doldu, kalan hamleler yandı, kazanç ödendi', '⏱️ Time is up, the remaining moves were lost and the winnings paid') : t('⏱️ Süre doldu, kazanç çekildi', '⏱️ Time is up, the winnings were cashed out'))
   }
 
   function sureKur(k, el) {
@@ -353,15 +354,15 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
 
   function basla(h, { oyun, miktar, secim }) {
     const k = anahtar(h)
-    if (!Object.hasOwn(COK_OYUNLAR, oyun)) return sonucYaz(k, { hata: 'Böyle bir oyun yok.' })
+    if (!Object.hasOwn(COK_OYUNLAR, oyun)) return sonucYaz(k, { hata: t('Böyle bir oyun yok.', 'No such game.') })
     if (!hizKontrol(k)) return
     if (komutKapali(h.chat, `panel:${oyun}`)) return sonucYaz(k, { oyun, hata: BAKIMDA })
-    if (eller.has(k)) return sonucYaz(k, { oyun, hata: 'Önce açık elini bitir.' })
+    if (eller.has(k)) return sonucYaz(k, { oyun, hata: t('Önce açık elini bitir.', 'Finish your open hand first.') })
 
     const zorluk = oyun === 'kule' ? zorlukCoz(secim) : null
     if (oyun === 'kule' && !zorluk) return sonucYaz(k, { oyun, hata: 'Zorluk: kolay, orta ya da zor.' })
     const paket = oyun === 'zincir' ? paketCoz(secim) : null
-    if (oyun === 'zincir' && !paket) return sonucYaz(k, { oyun, hata: `Paket seç: ${Object.keys(PAKETLER).join(', ')} hamle.` })
+    if (oyun === 'zincir' && !paket) return sonucYaz(k, { oyun, hata: t(`Paket seç: ${Object.keys(PAKETLER).join(', ')} hamle.`, `Pick a pack: ${Object.keys(PAKETLER).join(', ')} moves.`) })
     const g = giris(h, miktar)
     if (g.hata) return sonucYaz(k, { oyun, hata: g.hata })
 
@@ -371,9 +372,9 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     const cekim = paket
       ? girisliCek({ chatJid: h.chat, userJid: h.user, miktar: bahis, giris: girisXp, now: saat() })
       : xpCek({ chatJid: h.chat, userJid: h.user, miktar: g.miktar })
-    if (!cekim) return sonucYaz(k, { oyun, hata: 'Masa şu an kapalı, sonra dene.' })
+    if (!cekim) return sonucYaz(k, { oyun, hata: t('Masa şu an kapalı, sonra dene.', 'The table is closed right now, try later.') })
     if (cekim.yetersiz) {
-      return sonucYaz(k, { oyun, hata: paket ? `${paket.hamle} hamle ${binlik.format(bahis)} XP, giriş ${binlik.format(girisXp)} XP: toplam ${binlik.format(bahis + girisXp)} XP gerekiyor.` : 'O kadar XP\'n yok.' })
+      return sonucYaz(k, { oyun, hata: paket ? t(`${paket.hamle} hamle ${binlik.format(bahis)} XP, giriş ${binlik.format(girisXp)} XP: toplam ${binlik.format(bahis + girisXp)} XP gerekiyor.`, `${paket.hamle} moves ${binlik.format(bahis)} XP, entry ${binlik.format(girisXp)} XP: you need ${binlik.format(bahis + girisXp)} XP in total.`) : t('O kadar XP\'n yok.', "You don't have that much XP.") })
     }
 
     const el = { oyun, chat: h.chat, user: h.user, bahis, bitti: false, uyari: '', reborn: sonReborn(h.chat)?.no ?? 0, sansli: sahipMi(h) }
@@ -411,7 +412,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     sureKur(k, el)
     if (oyun === 'blackjack' && !el.sigortaSor) {
       // Krupiye kapalı karta bakar: blackjack'i varsa el hemen biter, çift ve böl parası yanmaz.
-      if (dogalMi(el.krupiye)) blackjackBitir(k, el, '🂡 Krupiyenin blackjack\'i çıktı.')
+      if (dogalMi(el.krupiye)) blackjackBitir(k, el, t('🂡 Krupiyenin blackjack\'i çıktı.', '🂡 The dealer has blackjack.'))
       else if (dogalMi(el.eller[0].kartlar)) blackjackBitir(k, el, '🎉 Blackjack!')
     }
   }
@@ -420,10 +421,10 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     const k = anahtar(h)
     const el = eller.get(k)
     // Şeker Zinciri yolu yalnızca zincir elini oynatır; başka oyunun eli açıksa ona dokunmaz.
-    if (el && oyun && el.oyun !== oyun) return { hata: 'Açık başka bir elin var.', bitti: true }
+    if (el && oyun && el.oyun !== oyun) return { hata: t('Açık başka bir elin var.', 'You have another open hand.'), bitti: true }
     if (!el) {
-      sonucYaz(k, { hata: 'Açık elin yok, süresi dolmuş olabilir.' })
-      return { hata: 'Açık elin yok, süresi dolmuş olabilir.', bitti: true }
+      sonucYaz(k, { hata: t('Açık elin yok, süresi dolmuş olabilir.', 'You have no open hand, it may have expired.') })
+      return { hata: t('Açık elin yok, süresi dolmuş olabilir.', 'You have no open hand, it may have expired.'), bitti: true }
     }
     if (!hizKontrol(k, el.oyun === 'zincir' ? ZINCIR_ARALIK_MS : ARALIK_MS)) return { bekle: true }
     const secim = String(ham ?? '')
@@ -435,31 +436,31 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (el.oyun === 'blackjack') return blackjackHamle(k, el, secim, uyar)
     if (el.oyun === 'zincir') return zincirHamle(k, el, secim, uyar)
 
-    if (secim === 'çek') return nakitCek(k, el, '💰 Parayı çektin')
+    if (secim === 'çek') return nakitCek(k, el, t('💰 Parayı çektin', '💰 You cashed out'))
 
     if (el.oyun === 'mayın') {
       const n = /^\d{1,2}$/.test(secim) ? Number(secim) : 0
-      if (n < 1 || n > KUTU || el.acilanlar.includes(n)) return uyar('Açılmamış bir kutu seç.')
+      if (n < 1 || n > KUTU || el.acilanlar.includes(n)) return uyar(t('Açılmamış bir kutu seç.', 'Pick an unopened tile.'))
       if (el.mayinlar.has(n) && el.sansli && sahipKurtarir()) tuzakTasi(el.mayinlar, n, KUTU, el.acilanlar)
       el.acilanlar.push(n)
-      if (el.mayinlar.has(n)) return kapat(k, el, 0, `💥 ${n} numara mayındı!`)
-      if (el.acilanlar.length === KUTU - el.mayinlar.size) return nakitCek(k, el, '🏆 Bütün güvenli kutuları açtın')
+      if (el.mayinlar.has(n)) return kapat(k, el, 0, t(`💥 ${n} numara mayındı!`, `💥 Number ${n} was a mine!`))
+      if (el.acilanlar.length === KUTU - el.mayinlar.size) return nakitCek(k, el, t('🏆 Bütün güvenli kutuları açtın', '🏆 You opened every safe tile'))
       return sureKur(k, el)
     }
 
     if (el.oyun === 'kule') {
       const n = /^\d$/.test(secim) ? Number(secim) : 0
-      if (n < 1 || n > ZORLUK[el.zorluk].kutu) return uyar('Bir kutu seç.')
+      if (n < 1 || n > ZORLUK[el.zorluk].kutu) return uyar(t('Bir kutu seç.', 'Pick a box.'))
       const kat = el.secimler.length
       el.secimler.push(n)
       if (el.ejderhalar[kat].has(n) && el.sansli && sahipKurtarir()) tuzakTasi(el.ejderhalar[kat], n, ZORLUK[el.zorluk].kutu)
-      if (el.ejderhalar[kat].has(n)) return kapat(k, el, 0, `🔥 ${kat + 1}. katta ${n} numarada ejderha vardı!`)
-      if (el.secimler.length === KAT) return nakitCek(k, el, '🏆 Kulenin tepesine çıktın')
+      if (el.ejderhalar[kat].has(n)) return kapat(k, el, 0, t(`🔥 ${kat + 1}. katta ${n} numarada ejderha vardı!`, `🔥 There was a dragon at number ${n} on floor ${kat + 1}!`))
+      if (el.secimler.length === KAT) return nakitCek(k, el, t('🏆 Kulenin tepesine çıktın', '🏆 You reached the top of the tower'))
       return sureKur(k, el)
     }
 
-    if (!['yüksek', 'düşük', 'geç'].includes(secim)) return uyar('Yüksek, düşük, geç ya da çek.')
-    if (secim !== 'geç' && !hiloCarpani(el.kart.sira, secim)) return uyar(`${kartYaz(el.kart)} üstünde ${secim} her zaman tutar, oynanmaz.`)
+    if (!['yüksek', 'düşük', 'geç'].includes(secim)) return uyar(t('Yüksek, düşük, geç ya da çek.', 'Higher, lower, skip or cash out.'))
+    if (secim !== 'geç' && !hiloCarpani(el.kart.sira, secim)) return uyar(t(`${kartYaz(el.kart)} üstünde ${secim} her zaman tutar, oynanmaz.`, `On ${kartYaz(el.kart)}, ${degerAdi(secim)} always wins and cannot be played.`))
     let yeni = kartCek()
     if (secim !== 'geç' && el.sansli && !hiloTuttu(el.kart.sira, yeni.sira, secim) && sahipKurtarir()) yeni = kartCek()
     el.gecmis.push(kartYaz(yeni))
@@ -470,9 +471,9 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     const c = hiloCarpani(el.kart.sira, secim)
     const tuttu = hiloTuttu(el.kart.sira, yeni.sira, secim)
     el.kart = yeni
-    if (!tuttu) return kapat(k, el, 0, `💥 ${kartYaz(yeni)} geldi, ${secim} tutmadı!`)
+    if (!tuttu) return kapat(k, el, 0, t(`💥 ${kartYaz(yeni)} geldi, ${secim} tutmadı!`, `💥 ${kartYaz(yeni)} came up, ${degerAdi(secim)} lost!`))
     el.carpan *= c
-    if (el.carpan >= HILO_TAVAN) return nakitCek(k, el, `🏆 ${HILO_TAVAN}x tavanına ulaştın`)
+    if (el.carpan >= HILO_TAVAN) return nakitCek(k, el, t(`🏆 ${HILO_TAVAN}x tavanına ulaştın`, `🏆 You hit the ${HILO_TAVAN}x cap`))
     return sureKur(k, el)
   }
 
@@ -482,7 +483,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
    */
   function zincirHamle(k, el, secim, uyar) {
     if (secim === 'bitir') {
-      kapat(k, el, Math.floor(el.taban * el.kazanc), `💰 Erken bitirdin, ${el.kalan} hamle yandı`)
+      kapat(k, el, Math.floor(el.taban * el.kazanc), t(`💰 Erken bitirdin, ${el.kalan} hamle yandı`, `💰 You finished early, ${el.kalan} moves were lost`))
       return { bitti: true }
     }
     let i
@@ -502,14 +503,14 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       i = el.secili
       j = n
     } else {
-      uyar('Yan yana iki şekerin yerini değiştir.')
+      uyar(t('Yan yana iki şekerin yerini değiştir.', 'Swap two neighbouring sweets.'))
       return { hata: el.uyari }
     }
     el.secili = null
     // Tahta tıkanırsa dökülüp yenilenir; son hamlede gerekmez, el zaten kapanır.
     const s = komsuMu(i, j) ? hamleYap(el.tahta, i, j, { sans: el.sansli ? SAHIP_SANS : 0, yenilensin: el.kalan > 1 }) : null
     if (!s) {
-      uyar('Bu takas şeker patlatmıyor, hamle harcanmadı.')
+      uyar(t('Bu takas şeker patlatmıyor, hamle harcanmadı.', 'This swap pops nothing, no move was used.'))
       sureKur(k, el)
       return { gecersiz: true, uyari: el.uyari }
     }
@@ -522,7 +523,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       yagmurlar: s.yagmurlar?.map((y) => ({ t: kodla(y.ilk), a: zincirAdimlari(y.adimlar) })) ?? null,
       kalan: el.kalan, kazanc: el.kazanc, xp: Math.floor(el.taban * el.kazanc), hamleKazanci: s.kazanc, taban: el.taban,
     }
-    if (el.kazanc >= ZINCIR_TAVAN) kapat(k, el, Math.floor(el.taban * el.kazanc), `🏆 ${ZINCIR_TAVAN}x tavanına ulaştın`)
+    if (el.kazanc >= ZINCIR_TAVAN) kapat(k, el, Math.floor(el.taban * el.kazanc), t(`🏆 ${ZINCIR_TAVAN}x tavanına ulaştın`, `🏆 You hit the ${ZINCIR_TAVAN}x cap`))
     else if (el.kalan <= 0) kapat(k, el, Math.floor(el.taban * el.kazanc), '🍭 Hamlelerin bitti')
     else sureKur(k, el)
     return { ...yanit, bitti: el.bitti, ipucu: el.bitti ? [] : ipucu(el.tahta) }

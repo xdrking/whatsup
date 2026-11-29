@@ -135,7 +135,7 @@
     const masa = blackjackMasasi(document)
     if (!masa) return 0
     const kartlar = [...masa.querySelectorAll('.kartlar')].map((m) => [...m.querySelectorAll('.oyun-kart')])
-    if (!onceki) return kartlar.reduce((t, m) => t + m.length, 0)
+    if (!onceki) return kartlar.reduce((a, m) => a + m.length, 0)
     let sira = 0
     kartlar.forEach((m, i) => m.forEach((k, j) => {
       const eski = onceki[i]?.[j]

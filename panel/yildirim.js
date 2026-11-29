@@ -337,7 +337,7 @@
     d.efekt?.yagmur(60, ['#8fd3ff', '#b48cff', '#ffe07a', '#ffffff'])
     gokGurultusu(1.5)
     sars(d, 7)
-    const baslangic = fs.length - fs.reduce((t, x) => t + (x.ek ? 1 : 0) * ek, 0)
+    const baslangic = fs.length - fs.reduce((a, x) => a + (x.ek ? 1 : 0) * ek, 0)
     yaziUcur(d, `🌩️ ${baslangic} BEDAVA DÖNÜŞ`, 'bedava')
     await bekle(1500)
     d.makine.classList.add('firtina')

@@ -1,16 +1,17 @@
 // PWA parçaları (Faz 66): manifest ve ikon. İkon dosya olarak durmaz, ilk istekte
 // SVG'den sharp ile üretilir ve bellekte kalır.
 import sharp from 'sharp'
+import { DIL, t } from '../lib/dil.js'
 
 export const MANIFEST = JSON.stringify({
-  name: 'Grup',
-  short_name: 'Grup',
+  name: t('Grup', 'Group'),
+  short_name: t('Grup', 'Group'),
   start_url: '/s',
   scope: '/',
   display: 'standalone',
   background_color: '#f3f1ec',
   theme_color: '#f3f1ec',
-  lang: 'tr',
+  lang: DIL,
   icons: [
     { src: '/ikon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
     { src: '/ikon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

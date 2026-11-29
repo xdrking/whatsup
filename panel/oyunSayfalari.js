@@ -8,8 +8,9 @@ import * as YK from '../lib/yildirim.js'
 import { COK_OYUNLAR, TEK_OYUNLAR, VURGUN_KAT, zincirGirisi } from './kumar.js'
 import { h, kabuk } from './sayfalar.js'
 import { komutKapali } from '../lib/komutKilit.js'
+import { t, YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 /** Lobi; `oyun` verilirse o oyunun sayfası. */
 export const oyunLink = (chat, oyun = '') => `/oyun?grup=${encodeURIComponent(chat)}${oyun ? `&oyun=${encodeURIComponent(oyun)}` : ''}`
 export const hesapLink = (chat, sayfa) => `/oyun/${sayfa}?grup=${encodeURIComponent(chat)}`
@@ -22,10 +23,10 @@ const SERIT_UZUNLUGU = 15
 export function grupSecimi(gruplar) {
   const satirlar = gruplar.map((g, i) => h`
 <a class="satir" href="${oyunLink(g.chat)}">
-  <span class="ad"><strong>${g.ad || `Grup ${i + 1}`}</strong><small>${sayi.format(g.xp)} XP</small></span>
+  <span class="ad"><strong>${g.ad || t(`Grup ${i + 1}`, `Group ${i + 1}`)}</strong><small>${sayi.format(g.xp)} XP</small></span>
   <span class="deger">›</span>
 </a>`)
-  return kabuk('Kumarhane', h`<section class="kart liste"><h2>Hangi grubun XP'siyle oynayacaksın?</h2>${satirlar}</section>`, { kumarhane: true })
+  return kabuk(t('Kumarhane', 'Casino'), h`<section class="kart liste"><h2>${t('Hangi grubun XP\'siyle oynayacaksın?', 'Which group\'s XP will you play with?')}</h2>${satirlar}</section>`, { kumarhane: true })
 }
 
 const gizli = (chat) => h`<input type="hidden" name="grup" value="${chat}">`
@@ -33,66 +34,66 @@ const gizli = (chat) => h`<input type="hidden" name="grup" value="${chat}">`
 const secenekler = (dugmeler) => h`<div class="secenekler">${dugmeler.map(([deger, etiket, sinif = '']) =>
   h`<button name="secim" value="${deger}" class="${sinif}">${etiket}</button>`)}</div>`
 
-const RULET_SECIMLERI = [['kırmızı', '🔴 Kırmızı · 2x'], ['siyah', '⚫ Siyah · 2x'], ['tek', 'Tek · 2x'], ['çift', 'Çift · 2x'], ['yeşil', '🟢 Yeşil (0) · 36x'],
-  ...Array.from({ length: 37 }, (_, n) => [String(n), `Sayı ${n} · 36x`])]
+const RULET_SECIMLERI = [['kırmızı', t('🔴 Kırmızı · 2x', '🔴 Red · 2x')], ['siyah', t('⚫ Siyah · 2x', '⚫ Black · 2x')], ['tek', t('Tek · 2x', 'Odd · 2x')], ['çift', t('Çift · 2x', 'Even · 2x')], ['yeşil', t('🟢 Yeşil (0) · 36x', '🟢 Green (0) · 36x')],
+  ...Array.from({ length: 37 }, (_, n) => [String(n), t(`Sayı ${n} · 36x`, `Number ${n} · 36x`)])]
 
 /** Lobideki kutu ve oyun sayfasındaki bahis formu aynı tanımdan çıkar. */
 const VITRIN = {
   şeker: {
-    aciklama: '8+ aynı şeker patlar, kombo büyür, 4 🌈 bedava dönüş', etiket: `${sayi.format(AZAMI_KAT)}x`,
-    govde: () => h`<button class="buyuk-dugme seker-cevir">🍬 ÇEVİR</button>
+    aciklama: t('8+ aynı şeker patlar, kombo büyür, 4 🌈 bedava dönüş', '8+ matching sweets pop, combo grows, 4 🌈 free spins'), etiket: `${sayi.format(AZAMI_KAT)}x`,
+    govde: () => h`<button class="buyuk-dugme seker-cevir">${t('🍬 ÇEVİR', '🍬 SPIN')}</button>
 <div class="seker-arac">
   <button name="secim" value="bonus" class="ikincil seker-bonus">🎁 BONUS AL · ${BONUS_FIYATI}x</button>
   <div class="seker-oto" hidden>
-    <label class="alan"><small>Otomatik</small><select class="oto-adet">${[10, 25, 50, 100, 500].map((n) => h`<option value="${n}">${n} çevirme</option>`)}</select></label>
+    <label class="alan">${t(h`<small>Otomatik</small>`, h`<small>Auto</small>`)}<select class="oto-adet">${[10, 25, 50, 100, 500].map((n) => h`<option value="${n}">${t(`${n} çevirme`, `${n} spins`)}</option>`)}</select></label>
     <label class="kutu-sec"><input type="checkbox" class="oto-bonus" checked> Bonus gelince duraklat</label>
-    <label class="kutu-sec"><input type="checkbox" class="oto-buyuk"> 50x üstü kazançta dur</label>
+    <label class="kutu-sec"><input type="checkbox" class="oto-buyuk">${t(' 50x üstü kazançta dur', ' Stop on a win above 50x')}</label>
     <label class="kutu-sec"><input type="checkbox" class="seker-turbo"> ⚡ Turbo</label>
-    <button type="button" class="oto-basla ikincil">▶ OTOMATİK BAŞLAT</button>
+    <button type="button" class="oto-basla ikincil">${t('▶ OTOMATİK BAŞLAT', '▶ START AUTO')}</button>
   </div>
 </div>`,
   },
   zincir: {
-    aciklama: 'Yer değiştir, 3+ şekeri patlat, zinciri kur', etiket: `${ZINCIR_TAVAN}x`,
-    govde: (secim, chat) => h`<p class="not">Bahsin yanında giriş ücreti alınır, o hazineye gider. Fazla hamle hamle başına daha pahalıdır.</p>
-${secenekler(Object.entries(PAKETLER).map(([no, p], i) => [no, h`${no} hamle<small>bahis x${virgul(p.kat)} · giriş ${sayi.format(chat ? zincirGirisi(chat, p) : 0)} XP</small>`, `zincir-paket${i === 2 ? ' sicak' : ''}${no === secim ? ' secili' : ''}`]))}`,
+    aciklama: t('Yer değiştir, 3+ şekeri patlat, zinciri kur', 'Swap, pop 3+ sweets, build the chain'), etiket: `${ZINCIR_TAVAN}x`,
+    govde: (secim, chat) => h`<p class="not">${t('Bahsin yanında giriş ücreti alınır, o hazineye gider. Fazla hamle hamle başına daha pahalıdır.', 'An entry fee is charged on top of the bet and goes to the treasury. Bigger packs cost more per move.')}</p>
+${secenekler(Object.entries(PAKETLER).map(([no, p], i) => [no, h`${t(h`${no} hamle<small>bahis x${virgul(p.kat)} · giriş ${sayi.format(chat ? zincirGirisi(chat, p) : 0)} XP</small>`, h`${no} moves<small>bet x${virgul(p.kat)} · entry ${sayi.format(chat ? zincirGirisi(chat, p) : 0)} XP</small>`)}`, `zincir-paket${i === 2 ? ' sicak' : ''}${no === secim ? ' secili' : ''}`]))}`,
   },
   yıldırım: {
-    aciklama: '8+ aynı sembol patlar, ⚡ küreler kazancı çarpar, 4 🌩️ bedava dönüş', etiket: `${sayi.format(YK.AZAMI_KAT)}x`,
-    govde: () => h`<button class="buyuk-dugme yk-cevir">⚡ ÇEVİR</button>
+    aciklama: t('8+ aynı sembol patlar, ⚡ küreler kazancı çarpar, 4 🌩️ bedava dönüş', '8+ matching symbols pop, ⚡ orbs multiply the win, 4 🌩️ free spins'), etiket: `${sayi.format(YK.AZAMI_KAT)}x`,
+    govde: () => h`<button class="buyuk-dugme yk-cevir">${t('⚡ ÇEVİR', '⚡ SPIN')}</button>
 <div class="seker-arac">
   <button name="secim" value="bonus" class="ikincil yk-bonus">🎁 BONUS AL · ${YK.BONUS_FIYATI}x</button>
   <div class="seker-oto yk-oto" hidden>
-    <label class="alan"><small>Otomatik</small><select class="oto-adet">${[10, 25, 50, 100, 500].map((n) => h`<option value="${n}">${n} çevirme</option>`)}</select></label>
+    <label class="alan">${t(h`<small>Otomatik</small>`, h`<small>Auto</small>`)}<select class="oto-adet">${[10, 25, 50, 100, 500].map((n) => h`<option value="${n}">${t(`${n} çevirme`, `${n} spins`)}</option>`)}</select></label>
     <label class="kutu-sec"><input type="checkbox" class="oto-bonus" checked> Bonus gelince duraklat</label>
-    <label class="kutu-sec"><input type="checkbox" class="oto-buyuk"> 50x üstü kazançta dur</label>
+    <label class="kutu-sec"><input type="checkbox" class="oto-buyuk">${t(' 50x üstü kazançta dur', ' Stop on a win above 50x')}</label>
     <label class="kutu-sec"><input type="checkbox" class="yk-turbo"> ⚡ Turbo</label>
-    <button type="button" class="oto-basla ikincil">▶ OTOMATİK BAŞLAT</button>
+    <button type="button" class="oto-basla ikincil">${t('▶ OTOMATİK BAŞLAT', '▶ START AUTO')}</button>
   </div>
 </div>`,
   },
-  slot: { aciklama: 'Üçlü 3x-50x, ikili 1,5x', etiket: 'JACKPOT 50x', govde: () => h`<button class="buyuk-dugme">ÇEVİR</button>` },
-  kazı: { aciklama: '3 aynı sembol 1x-50x', etiket: '50x', govde: () => h`<button class="buyuk-dugme">KAZI</button>` },
-  blackjack: { aciklama: 'Çift, böl, sigorta, teslim', etiket: '2,5x', govde: () => h`<button class="buyuk-dugme">MASAYA OTUR</button>` },
-  hilo: { aciklama: 'Yüksek mi düşük mü, 1000x tavan', etiket: '1000x', govde: () => h`<button class="buyuk-dugme">KART AÇ</button>` },
+  slot: { aciklama: t('Üçlü 3x-50x, ikili 1,5x', 'Three of a kind 3x-50x, pair 1.5x'), etiket: 'JACKPOT 50x', govde: () => h`<button class="buyuk-dugme">${t('ÇEVİR', 'SPIN')}</button>` },
+  kazı: { aciklama: t('3 aynı sembol 1x-50x', '3 matching symbols 1x-50x'), etiket: '50x', govde: () => h`<button class="buyuk-dugme">${t('KAZI', 'SCRATCH')}</button>` },
+  blackjack: { aciklama: t('Çift, böl, sigorta, teslim', 'Double, split, insurance, surrender'), etiket: '2,5x', govde: () => h`<button class="buyuk-dugme">${t('MASAYA OTUR', 'SIT DOWN')}</button>` },
+  hilo: { aciklama: t('Yüksek mi düşük mü, 1000x tavan', 'Higher or lower, 1000x cap'), etiket: '1000x', govde: () => h`<button class="buyuk-dugme">${t('KART AÇ', 'DRAW A CARD')}</button>` },
   rulet: {
-    aciklama: 'Avrupa ruleti, tek sıfır', etiket: '36x',
-    govde: (secim) => h`<label class="alan"><small>Nereye</small><select name="secim">${RULET_SECIMLERI.map(([d, e]) => h`<option value="${d}"${d === secim ? h` selected` : ''}>${e}</option>`)}</select></label><button class="buyuk-dugme">ÇEVİR</button>`,
+    aciklama: t('Avrupa ruleti, tek sıfır', 'European roulette, single zero'), etiket: '36x',
+    govde: (secim) => h`<label class="alan">${t(h`<small>Nereye</small>`, h`<small>Where</small>`)}<select name="secim">${RULET_SECIMLERI.map(([d, e]) => h`<option value="${d}"${d === secim ? h` selected` : ''}>${e}</option>`)}</select></label><button class="buyuk-dugme">${t('ÇEVİR', 'SPIN')}</button>`,
   },
-  bahis: { aciklama: 'Bilirsen 2x', govde: () => secenekler([['yazı', 'Yazı'], ['tura', 'Tura']]) },
+  bahis: { aciklama: t('Bilirsen 2x', 'Guess right for 2x'), govde: () => secenekler([t(['yazı', 'Yazı'], ['tura', 'Tura'], ['yazı', 'Heads'], ['tura', 'Tails'])]) },
   crash: {
-    aciklama: 'Hedefe varırsa hedefin katı', etiket: '1000x',
-    govde: (secim) => h`<label class="alan"><small>Hedef çarpan</small><input name="secim" value="${secim || '2'}" inputmode="decimal" autocomplete="off" required></label><button class="buyuk-dugme">🚀 UÇUR</button>`,
+    aciklama: t('Hedefe varırsa hedefin katı', 'Reach the target, win its multiple'), etiket: '1000x',
+    govde: (secim) => h`<label class="alan">${t(h`<small>Hedef çarpan</small>`, h`<small>Target multiplier</small>`)}<input name="secim" value="${secim || '2'}" inputmode="decimal" autocomplete="off" required></label><button class="buyuk-dugme">${t('🚀 UÇUR', '🚀 LAUNCH')}</button>`,
   },
-  plinko: { aciklama: 'Düşük 5x, orta 13x, yüksek 29x tavan', etiket: '29x', govde: () => secenekler([['düşük', 'Düşük'], ['orta', 'Orta'], ['yüksek', 'Yüksek', 'sicak']]) },
-  mayın: { aciklama: '12 kutu, 3 mayın, 211x tavan', etiket: '211x', govde: () => h`<button class="buyuk-dugme">TARLAYA GİR</button>` },
+  plinko: { aciklama: t('Düşük 5x, orta 13x, yüksek 29x tavan', 'Low 5x, medium 13x, high 29x cap'), etiket: '29x', govde: () => secenekler(t([['düşük', 'Düşük'], ['orta', 'Orta'], ['yüksek', 'Yüksek', 'sicak']], [['düşük', 'Low'], ['orta', 'Medium'], ['yüksek', 'High', 'sicak']])) },
+  mayın: { aciklama: t('12 kutu, 3 mayın, 211x tavan', '12 tiles, 3 mines, 211x cap'), etiket: '211x', govde: () => h`<button class="buyuk-dugme">${t('TARLAYA GİR', 'ENTER THE FIELD')}</button>` },
   kule: { aciklama: '8 kat, tepe 245x', etiket: '245x', govde: () => secenekler([['kolay', 'Kolay'], ['orta', 'Orta'], ['zor', 'Zor', 'sicak']]) },
 }
 
 export const KATEGORILER = [
-  { ad: 'Slot ve kazı', ikon: '🎰', oyunlar: ['şeker', 'yıldırım', 'zincir', 'slot', 'kazı'] },
-  { ad: 'Kart ve masa', ikon: '🃏', oyunlar: ['blackjack', 'hilo', 'rulet', 'bahis'] },
-  { ad: 'Çarpan oyunları', ikon: '🚀', oyunlar: ['crash', 'plinko', 'mayın', 'kule'] },
+  { ad: t('Slot ve kazı', 'Slots and scratch'), ikon: '🎰', oyunlar: ['şeker', 'yıldırım', 'zincir', 'slot', 'kazı'] },
+  { ad: t('Kart ve masa', 'Cards and tables'), ikon: '🃏', oyunlar: ['blackjack', 'hilo', 'rulet', 'bahis'] },
+  { ad: t('Çarpan oyunları', 'Multiplier games'), ikon: '🚀', oyunlar: ['crash', 'plinko', 'mayın', 'kule'] },
 ]
 
 export const oyunVar = (oyun) => Object.hasOwn(VITRIN, oyun)
@@ -106,30 +107,30 @@ export const panelOyunlari = () => KATEGORILER.flatMap((k) => k.oyunlar.map((id)
 export function yanMenu({ chat, cokGrup, secili = '' }) {
   const baglanti = (adres, anahtar, ikon, ad) =>
     h`<a href="${adres}"${secili === anahtar ? h` class="secili" aria-current="page"` : ''}><span aria-hidden="true">${ikon}</span>${ad}</a>`
-  return h`<nav class="yan" aria-label="Kumarhane menüsü">
+  return h`<nav class="yan" aria-label="${t('Kumarhane menüsü', 'Casino menu')}">
   <div class="yan-marka">🎰 KUMARHANE</div>
-  <a href="/s?grup=${encodeURIComponent(chat)}"><span aria-hidden="true">‹</span>Akışa dön</a>
+  <a href="/s?grup=${encodeURIComponent(chat)}"><span aria-hidden="true">‹${t(h`</span>Akışa dön`, h`</span>Back to feed`)}</a>
   ${baglanti(oyunLink(chat), 'lobi', '🏠', 'Lobi')}
   ${KATEGORILER.map((k) => h`<h3>${k.ikon} ${k.ad}</h3>${k.oyunlar.map((o) => baglanti(oyunLink(chat, o), o, OYUN_ADI[o].ikon, OYUN_ADI[o].ad))}`)}
   <h3>👤 Hesap</h3>
-  ${baglanti(hesapLink(chat, 'hesap'), 'hesap', '💎', 'Hesabım')}
-  ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', 'Banka ve kredi')}
+  ${baglanti(hesapLink(chat, 'hesap'), 'hesap', '💎', t('Hesabım', 'My account'))}
+  ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', t('Banka ve kredi', 'Bank and loans'))}
   ${baglanti(hesapLink(chat, 'emlak'), 'emlak', '🏘️', 'Emlak')}
-  <h3>🎁 Ödüller</h3>
+  <h3>${t('🎁 Ödüller', '🎁 Rewards')}</h3>
   ${baglanti(hesapLink(chat, 'kasa'), 'kasa', '🎁', 'Kasalar')}
-  ${baglanti(hesapLink(chat, 'cark'), 'cark', '🎡', 'Çark')}
+  ${baglanti(hesapLink(chat, 'cark'), 'cark', '🎡', t('Çark', 'Wheel'))}
   ${baglanti(hesapLink(chat, 'coinmarket'), 'coinmarket', '🛒', 'Coin Market')}
   <h3>📈 Borsa</h3>
-  ${baglanti(hesapLink(chat, 'coin'), 'coin', '🪙', 'Coin borsası')}
-  ${baglanti(hesapLink(chat, 'suly'), 'suly', '📈', 'Suly borsası')}
+  ${baglanti(hesapLink(chat, 'coin'), 'coin', '🪙', t('Coin borsası', 'Coin exchange'))}
+  ${baglanti(hesapLink(chat, 'suly'), 'suly', '📈', t('Suly borsası', 'Suly exchange'))}
   ${baglanti(hesapLink(chat, 'sulymarket'), 'sulymarket', '🕶️', 'SulyMarket')}
-  ${cokGrup ? h`<h3>Grup</h3><a href="/oyun"><span aria-hidden="true">🔁</span>Grubu değiştir</a>` : ''}
+  ${cokGrup ? h`${t(h`<h3>Grup</h3>`, h`<h3>Group</h3>`)}<a href="/oyun"><span aria-hidden="true">🔁${t(h`</span>Grubu değiştir`, h`</span>Switch group`)}</a>` : ''}
 </nav>
-<nav class="alt-menu" aria-label="Kısa menü">
+<nav class="alt-menu" aria-label="${t('Kısa menü', 'Quick menu')}">
   ${baglanti(oyunLink(chat), 'lobi', '🏠', 'Lobi')}
   ${baglanti(oyunLink(chat, 'slot'), 'slot', '🎰', 'Slot')}
   ${baglanti(hesapLink(chat, 'suly'), 'suly', '🟠', 'Suly')}
-  ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', 'Banka')}
+  ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', t('Banka', 'Bank'))}
   ${baglanti(hesapLink(chat, 'hesap'), 'hesap', '💎', 'Hesap')}
 </nav>`
 }
@@ -137,25 +138,25 @@ export function yanMenu({ chat, cokGrup, secili = '' }) {
 /** Bakiye başlığı. `dar`: oyun ve hesap sayfalarında tek satır. */
 export function kasa({ xp, grupAdi, dar = false }) {
   return h`<section class="kasa${dar ? ' dar' : ''}">
-  ${dar ? '' : h`<div class="neon">KUMARHANE</div><small>${grupAdi || 'Grup'}</small>`}
+  ${dar ? '' : h`<div class="neon">KUMARHANE</div><small>${t(grupAdi || 'Grup', grupAdi || 'Group')}</small>`}
   <div class="bakiye"><span class="jeton" aria-hidden="true">🪙</span><span class="bakiye-sayi" data-xp="${xp}">${sayi.format(xp)}</span> <small>XP</small></div>
-  ${dar ? '' : h`<span class="durum-cip">${xp < 500 ? '⚠️ Kumar için en az 500 XP' : '🟢 Masalar açık'}</span>`}
-  <button type="button" class="ses-dugme" hidden aria-label="Sesi aç ya da kapat">🔊</button>
+  ${dar ? '' : h`<span class="durum-cip">${xp < 500 ? t('⚠️ Kumar için en az 500 XP', '⚠️ Gambling needs at least 500 XP') : t('🟢 Masalar açık', '🟢 Tables open')}</span>`}
+  <button type="button" class="ses-dugme" hidden aria-label="${t('Sesi aç ya da kapat', 'Toggle sound')}">🔊</button>
 </section>`
 }
 
 /** `tek`: tek düğmeli oyun; bahis alanı ile düğme yan yana durur, telefonda kart kısalır. */
 /** `secim`: son oynanan seçim (crash hedefi, rulet); form onunla dolar, her elde yeniden yazılmasın. */
 function oyunKarti(chat, oyun, varsayilan, secim = '') {
-  const t = OYUN_ADI[oyun]
+  const td = OYUN_ADI[oyun]
   const { aciklama, etiket, govde } = VITRIN[oyun]
   const icerik = govde(secim, chat)
   const tek = icerik.metin.startsWith('<button') && oyun !== 'şeker' && oyun !== 'yıldırım'
   return h`<form class="masa-kart k-${oyun}${tek ? ' tek' : ''}" method="post" action="/oyun/oyna">
   ${gizli(chat)}<input type="hidden" name="oyun" value="${oyun}">
   <div class="masa-ust">
-    <span class="masa-ikon" aria-hidden="true">${t.ikon}</span>
-    <span class="masa-ad"><strong>${t.ad}</strong><small>${aciklama}</small></span>
+    <span class="masa-ikon" aria-hidden="true">${td.ikon}</span>
+    <span class="masa-ad"><strong>${td.ad}</strong><small>${aciklama}</small></span>
     ${etiket ? h`<span class="rozet">${etiket}</span>` : ''}
   </div>
   <label class="alan"><small>Bahis</small>
@@ -163,20 +164,20 @@ function oyunKarti(chat, oyun, varsayilan, secim = '') {
   <div class="cipler" hidden>
     <button type="button" data-cip="yari">½</button>
     <button type="button" data-cip="iki">2x</button>
-    <button type="button" data-cip="hepsi">Hepsi</button>
+    <button type="button" data-cip="hepsi">${t('Hepsi', 'All')}</button>
   </div>
   ${icerik}
 </form>`
 }
 
 const oyunKutusu = (chat, oyun) => {
-  const t = OYUN_ADI[oyun]
+  const td = OYUN_ADI[oyun]
   const { aciklama, etiket } = VITRIN[oyun]
   const bakim = komutKapali(chat, `panel:${oyun}`)
   return h`<a class="oyun-kutu k-${oyun}" href="${oyunLink(chat, oyun)}">
-  ${bakim ? h`<span class="rozet">🔧 Bakımda</span>` : etiket ? h`<span class="rozet">${etiket}</span>` : ''}
-  <span class="kutu-ikon" aria-hidden="true">${t.ikon}</span>
-  <strong>${t.ad}</strong>
+  ${bakim ? h`<span class="rozet">${t('🔧 Bakımda', '🔧 Maintenance')}</span>` : etiket ? h`<span class="rozet">${etiket}</span>` : ''}
+  <span class="kutu-ikon" aria-hidden="true">${td.ikon}</span>
+  <strong>${td.ad}</strong>
   <small>${aciklama}</small>
   <span class="oyna">OYNA</span>
 </a>`
@@ -194,7 +195,7 @@ const kirmiziKart = (k) => /[♥♦]/.test(k)
  */
 function kart(k, sira, kapali = false) {
   const sinif = `oyun-kart d${Math.min(sira + 1, 9)}${kapali ? ' kapali' : kirmiziKart(k) ? ' kirmizi' : ''}`
-  if (kapali) return h`<span class="${sinif}" aria-label="kapalı kart"><span class="yuz"></span><span class="sirt"></span></span>`
+  if (kapali) return h`<span class="${sinif}" aria-label="${t('kapalı kart', 'face-down card')}"><span class="yuz"></span><span class="sirt"></span></span>`
   const renkSimge = k.slice(-1)
   const deger = k.slice(0, -1)
   const kose = (alt) => h`<b class="kose${alt ? ' alt' : ''}">${deger}<i>${renkSimge}</i></b>`
@@ -204,30 +205,30 @@ function kart(k, sira, kapali = false) {
 
 function elCizimi(chat, el, bitti = false) {
   const form = (icerik) => (bitti ? icerik : h`<form method="post" action="/oyun/hamle">${gizli(chat)}<input type="hidden" name="oyun" value="${el.oyun}">${icerik}</form>`)
-  const sure = bitti ? '' : h`<p class="not orta">Bahis <strong>${sayi.format(el.bahis)} XP</strong> · ${Math.ceil(el.kalanMs / 60_000)} dk hamle yapmazsan el kendiliğinden kapanır</p>`
+  const sure = bitti ? '' : h`<p class="not orta">${t(h`Bahis <strong>${sayi.format(el.bahis)} XP</strong> · ${Math.ceil(el.kalanMs / 60_000)} dk hamle yapmazsan el kendiliğinden kapanır`, h`Bet <strong>${sayi.format(el.bahis)} XP</strong> · the hand closes itself if you make no move for ${Math.ceil(el.kalanMs / 60_000)} min`)}</p>`
   const uyari = el.uyari ? h`<p class="hata">${el.uyari}</p>` : ''
-  const cek = () => hamleDugmesi('çek', `💰 ÇEK · ${sayi.format(Math.floor(el.bahis * el.carpan))} XP`, 'cek')
+  const cek = () => hamleDugmesi('çek', t(`💰 ÇEK · ${sayi.format(Math.floor(el.bahis * el.carpan))} XP`, `💰 CASH OUT · ${sayi.format(Math.floor(el.bahis * el.carpan))} XP`), 'cek')
   const carpanRozeti = el.carpan ? h`<p class="canli-carpan">${virgul(el.carpan)}x</p>` : ''
 
   if (el.oyun === 'zincir') return zincirCizimi(chat, el, bitti, { sure, uyari })
 
   if (el.oyun === 'blackjack') {
     const cok = el.eller.length > 1
-    const elKutusu = (o, i) => h`<div class="el${o.aktif ? ' aktif' : ''}"><small>${cok ? `${i + 1}. el` : 'Sen'} · <strong>${o.deger}</strong>${cok || o.cift ? h` · ${sayi.format(o.bahis)} XP` : ''}${o.cift ? ' · ÇİFT' : ''}${o.teslim ? ' · TESLİM' : ''}</small>
+    const elKutusu = (o, i) => h`<div class="el${o.aktif ? ' aktif' : ''}"><small>${cok ? t(`${i + 1}. el`, `Hand ${i + 1}`) : t('Sen', 'You')} · <strong>${o.deger}</strong>${cok || o.cift ? h` · ${sayi.format(o.bahis)} XP` : ''}${o.cift ? t(' · ÇİFT', ' · DOUBLE') : ''}${o.teslim ? t(' · TESLİM', ' · SURRENDER') : ''}</small>
     <p class="kartlar">${o.kartlar.map((k, j) => kart(k, j * 2))}</p></div>`
     const dugmeler = el.sigortaSor
-      ? h`<p class="not orta">Krupiyenin açık kartı as. Sigorta ${sayi.format(el.sigortaTutari)} XP tutar, krupiye blackjack yaparsa 2'ye 1 öder.</p>
-<div class="secenekler">${hamleDugmesi('sigorta', '☂️ SİGORTA AL')}${hamleDugmesi('devam', 'SİGORTASIZ DEVAM', 'ikincil')}</div>`
+      ? h`<p class="not orta">${t(`Krupiyenin açık kartı as. Sigorta ${sayi.format(el.sigortaTutari)} XP tutar, krupiye blackjack yaparsa 2'ye 1 öder.`, `The dealer shows an ace. Insurance costs ${sayi.format(el.sigortaTutari)} XP and pays 2 to 1 if the dealer has blackjack.`)}</p>
+<div class="secenekler">${hamleDugmesi('sigorta', t('☂️ SİGORTA AL', '☂️ TAKE INSURANCE'))}${hamleDugmesi('devam', t('SİGORTASIZ DEVAM', 'NO INSURANCE'), 'ikincil')}</div>`
       : h`<div class="secenekler">${hamleDugmesi('kart', '🂠 KART')}${hamleDugmesi('dur', '✋ DUR', 'ikincil')}
-  ${el.cift ? hamleDugmesi('çift', '✖️2 ÇİFT', 'sicak') : ''}${el.bol ? hamleDugmesi('böl', '✂️ BÖL', 'sicak') : ''}${el.teslim ? hamleDugmesi('teslim', '🏳️ TESLİM', 'ikincil') : ''}</div>`
+  ${el.cift ? hamleDugmesi('çift', t('✖️2 ÇİFT', '✖️2 DOUBLE'), 'sicak') : ''}${el.bol ? hamleDugmesi('böl', t('✂️ BÖL', '✂️ SPLIT'), 'sicak') : ''}${el.teslim ? hamleDugmesi('teslim', t('🏳️ TESLİM', '🏳️ SURRENDER'), 'ikincil') : ''}</div>`
     return h`${sure}
 <div class="kece">
   <span class="kart-kutusu" aria-hidden="true"></span>
   <div class="el"><small>Krupiye${el.krupiyeDeger !== null ? h` · <strong>${el.krupiyeDeger}</strong>` : ''}</small>
     <p class="kartlar">${el.krupiye.map((k, i) => kart(k, i * 2 + 1, k === '🂠'))}</p></div>
   <svg class="masa-yazi" viewBox="0 0 300 50" aria-hidden="true"><path id="masa-yay" d="M30,10 Q150,44 270,10" fill="none"/>
-    <text><textPath href="#masa-yay" startOffset="50%" text-anchor="middle">BLACKJACK 3'E 2 ÖDER</textPath></text>
-    <text x="150" y="44" text-anchor="middle" class="kucuk">KRUPİYE 17'DE DURUR · SİGORTA 2'YE 1</text></svg>
+    <text><textPath href="#masa-yay" startOffset="50%" text-anchor="middle">${t('BLACKJACK 3\'E 2 ÖDER', 'BLACKJACK PAYS 3 TO 2')}</textPath></text>
+    <text x="150" y="44" text-anchor="middle" class="kucuk">${t('KRUPİYE 17\'DE DURUR · SİGORTA 2\'YE 1', 'DEALER STANDS ON 17 · INSURANCE 2 TO 1')}</text></svg>
   <div class="eller${cok ? ' cift-el' : ''}">${el.eller.map(elKutusu)}</div>
   ${el.sigorta ? h`<p class="not orta">☂️ Sigorta: ${sayi.format(el.sigorta)} XP</p>` : ''}
 </div>${uyari}
@@ -257,9 +258,9 @@ ${bitti ? '' : h`<div class="secenekler">${cek()}</div>`}`)}`
 <p class="kartlar buyuk">${kart(el.kart, 0)}</p>
 <p class="gecmis">${el.gecmis.map((k) => h`<span class="${kirmiziKart(k) ? 'kirmizi' : ''}">${k}</span>`)}</p>${uyari}
 ${bitti ? '' : form(h`<div class="secenekler">
-  ${hamleDugmesi('yüksek', el.yuksek ? `⬆️ YÜKSEK · ${virgul(el.yuksek)}x` : '⬆️ YÜKSEK', '', !el.yuksek)}
-  ${hamleDugmesi('düşük', el.dusuk ? `⬇️ DÜŞÜK · ${virgul(el.dusuk)}x` : '⬇️ DÜŞÜK', '', !el.dusuk)}
-  ${hamleDugmesi('geç', '⏭️ GEÇ', 'ikincil')}
+  ${hamleDugmesi('yüksek', el.yuksek ? t(`⬆️ YÜKSEK · ${virgul(el.yuksek)}x`, `⬆️ HIGHER · ${virgul(el.yuksek)}x`) : t('⬆️ YÜKSEK', '⬆️ HIGHER'), '', !el.yuksek)}
+  ${hamleDugmesi('düşük', el.dusuk ? t(`⬇️ DÜŞÜK · ${virgul(el.dusuk)}x`, `⬇️ LOWER · ${virgul(el.dusuk)}x`) : t('⬇️ DÜŞÜK', '⬇️ LOWER'), '', !el.dusuk)}
+  ${hamleDugmesi('geç', t('⏭️ GEÇ', '⏭️ SKIP'), 'ikincil')}
   ${cek()}
 </div>`)}`
 }
@@ -335,7 +336,7 @@ function tekCizim(oyun, s, sonuc) {
     return h`<div class="slot-makine"><div class="makaralar">${s.makaralar.map((m, i) => h`<div class="makara m${i + 1}">${serit(m)}</div>`)}</div></div>`
   }
   if (oyun === 'bahis') {
-    return h`<div class="para-alan"><div class="para ${s.sonuc === 'Yazı' ? 'yazi' : 'tura'}"><span class="on">YAZI</span><span class="arka">TURA</span></div></div>
+    return h`<div class="para-alan"><div class="para ${s.sonuc === 'Yazı' ? 'yazi' : 'tura'}">${t(h`<span class="on">YAZI</span><span class="arka">TURA</span>`, h`<span class="on">HEADS</span><span class="arka">TAILS</span>`)}</div></div>
 <p class="not orta gecikmeli">Sen ${s.secim} dedin · ${s.sonuc} geldi</p>`
   }
   if (oyun === 'rulet') {
@@ -350,21 +351,21 @@ function tekCizim(oyun, s, sonuc) {
 <div class="plinko">${PLINKO_RISK[s.risk].map((c, i) => h`<span class="${i === s.kutu ? 'secili' : ''}">${virgul(c)}x</span>`)}</div>`
   }
   return h`<div class="crash-alan${s.carpan ? ' basarili' : ' patladi'}"><span class="roket">🚀</span><strong class="crash-sayi">${virgul(s.nokta)}x</strong></div>
-<p class="not orta gecikmeli">Hedefin ${virgul(s.hedef)}x · ${s.carpan ? 'roket hedefi geçti' : 'roket hedefe varmadan patladı'}</p>`
+<p class="not orta gecikmeli">${t(`Hedefin ${virgul(s.hedef)}x · `, `Your target ${virgul(s.hedef)}x · `)}${s.carpan ? t('roket hedefi geçti', 'the rocket passed the target') : t('roket hedefe varmadan patladı', 'the rocket blew up before the target')}</p>`
 }
 
 const konfeti = () => h`<div class="konfeti" aria-hidden="true">${Array.from({ length: 24 }, () => h`<i></i>`)}</div>`
 
 function sonucKarti(chat, s) {
   if (!s) return ''
-  const t = oyunTanimi(s.oyun)
-  const baslik = t ? `${t.ikon} ${t.ad}` : 'Kumarhane'
+  const td = oyunTanimi(s.oyun)
+  const baslik = td ? `${td.ikon} ${td.ad}` : 'Kumarhane'
   if (s.hata) {
     return h`<section id="sonuc" class="sonuc kaybetti" role="alert" data-durum="hata"><h2>${baslik}</h2>${s.el ? elCizimi(chat, s.el, true) : ''}<p class="hata">${s.hata}</p></section>`
   }
   const durum = s.fark > 0 ? 'kazandi' : s.fark < 0 ? 'kaybetti' : 'berabere'
   const buyuk = s.fark > 0 && s.fark >= s.bahis * VURGUN_KAT
-  const ozet = s.fark > 0 ? `+${sayi.format(s.fark)} XP` : s.fark < 0 ? `${sayi.format(s.fark)} XP` : 'Paran geri döndü'
+  const ozet = s.fark > 0 ? `+${sayi.format(s.fark)} XP` : s.fark < 0 ? `${sayi.format(s.fark)} XP` : t('Paran geri döndü', 'You got your stake back')
   const carpan = s.bahis ? Math.round(((s.bahis + s.fark) / s.bahis) * 100) / 100 : 0
   return h`<section id="sonuc" class="sonuc ${durum}${buyuk ? ' buyuk' : ''}${s.el ? ' adimli' : ''}" role="status"
   data-oyun="${s.oyun}" data-durum="${durum}" data-carpan="${carpan}" data-nokta="${s.sonuc?.nokta ?? ''}">
@@ -373,12 +374,12 @@ function sonucKarti(chat, s) {
   ${s.el ? elCizimi(chat, s.el, true) : tekCizim(s.oyun, s.sonuc, s)}
   <div class="gecikmeli">
     ${s.sebep ? h`<p class="orta">${s.sebep}</p>` : ''}
-    ${buyuk ? h`<p class="pankart">BÜYÜK KAZANÇ</p>` : ''}
+    ${buyuk ? h`<p class="pankart">${t('BÜYÜK KAZANÇ', 'BIG WIN')}</p>` : ''}
     ${s.fark > 0 && !s.el && s.sonuc?.carpan ? h`<p class="kat">${virgul(s.sonuc.carpan)}x</p>` : ''}
     <p class="fark">${ozet}</p>
     <p class="not orta">${sayi.format(s.once)} → ${sayi.format(s.xp)} XP</p>
     ${buyuk ? h`<form class="vurgun-paylas" method="post" action="/s/vurgun"><input type="hidden" name="grup" value="${chat}">
-      <input name="metin" maxlength="300" placeholder="Bir şey ekle (isteğe bağlı)" autocomplete="off"><button class="dugme">📣 Akışta paylaş</button></form>` : ''}
+      <input name="metin" maxlength="300" placeholder="${t('Bir şey ekle (isteğe bağlı)', 'Add something (optional)')}" autocomplete="off"><button class="dugme">${t('📣 Akışta paylaş', '📣 Share to feed')}</button></form>` : ''}
   </div>
 </section>`
 }
@@ -389,34 +390,34 @@ function odemeTablosu(oyun) {
   if (oyun === 'yıldırım') return yildirimTablosu()
   if (oyun === 'zincir') return zincirTablosu()
   const satirlar = oyun === 'slot'
-    ? [...SEMBOLLER.map((x) => [`${x.s}${x.s}${x.s}`, x.uclu]), ['İkili', IKILI_CARPAN]]
+    ? [...SEMBOLLER.map((x) => [`${x.s}${x.s}${x.s}`, x.uclu]), t(['İkili', IKILI_CARPAN], ['Pair', IKILI_CARPAN])]
     : oyun === 'kazı' ? KAZI_ODULLERI.map((o) => [`${o.s}${o.s}${o.s}`, o.carpan]) : null
   if (!satirlar) return ''
-  return h`<section class="odeme-tablosu"><h3>ÖDEME TABLOSU</h3><ul>${satirlar.map(([ad, c]) => h`<li><span>${ad}</span><strong>${virgul(c)}x</strong></li>`)}</ul></section>`
+  return h`<section class="odeme-tablosu"><h3>${t('ÖDEME TABLOSU', 'PAYTABLE')}</h3><ul>${satirlar.map(([ad, c]) => h`<li><span>${ad}</span><strong>${virgul(c)}x</strong></li>`)}</ul></section>`
 }
 
 const acikElKarti = (chat, el) => {
-  const t = OYUN_ADI[el.oyun]
-  return h`<section id="acik-el" class="sonuc acik-el" data-oyun="${el.oyun}"><h2>${t.ikon} ${t.ad}</h2>${elCizimi(chat, el)}</section>`
+  const td = OYUN_ADI[el.oyun]
+  return h`<section id="acik-el" class="sonuc acik-el" data-oyun="${el.oyun}"><h2>${td.ikon} ${td.ad}</h2>${elCizimi(chat, el)}</section>`
 }
 
-const altNot = h`<p class="not orta alt-not">Panel ile WhatsApp aynı XP'yi kullanır. Gerçek para yoktur.</p>`
+const altNot = h`<p class="not orta alt-not">${t('Panel ile WhatsApp aynı XP\'yi kullanır. Gerçek para yoktur.', 'The panel and WhatsApp use the same XP. There is no real money.')}</p>`
 
 /** Kayan şerit dikişsiz dönsün diye liste iki kez yazılır; ikinci kopya ekran okuyucudan gizlidir. */
 function vurgunSeridi(vurgunlar) {
   if (!vurgunlar.length) return ''
   const parca = (v) => h`<span>${oyunTanimi(v.oyun)?.ikon ?? '🎲'} ${v.ad} · <strong>+${sayi.format(v.kazanc)} XP</strong></span>`
-  return h`<div class="akis" aria-label="Büyük vurgunlar"><div class="akis-serit">${vurgunlar.map(parca)}<span aria-hidden="true">🏆</span>${vurgunlar.map(parca)}<span aria-hidden="true">🏆</span></div></div>`
+  return h`<div class="akis" aria-label="${t('Büyük vurgunlar', 'Big wins')}"><div class="akis-serit">${vurgunlar.map(parca)}<span aria-hidden="true">🏆</span>${vurgunlar.map(parca)}<span aria-hidden="true">🏆</span></div></div>`
 }
 
 export function lobi({ chat, grupAdi, cokGrup, durum, vurgunlar = [] }) {
   const { xp, el, sonuc } = durum
-  const t = el && OYUN_ADI[el.oyun]
+  const td = el && OYUN_ADI[el.oyun]
   return kabuk('Kumarhane', h`
 ${kasa({ xp, grupAdi })}
 ${vurgunSeridi(vurgunlar)}
 ${sonucKarti(chat, sonuc)}
-${el ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${t.ikon} Açık ${t.ad} elin var · <strong>devam et ›</strong></a>` : ''}
+${el ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${t(h`${td.ikon} Açık ${td.ad} elin var · <strong>devam et ›</strong>`, h`${td.ikon} You have an open ${td.ad} hand · <strong>continue ›</strong>`)}</a>` : ''}
 ${KATEGORILER.map((k) => h`<h2 class="bolum">${k.ikon} ${k.ad}</h2>
 <section class="vitrin">${k.oyunlar.map((o) => oyunKutusu(chat, o))}</section>`)}
 ${altNot}`, { ust: '🎰 Kumarhane', kumarhane: true, yan: yanMenu({ chat, cokGrup, secili: 'lobi' }) })
@@ -425,13 +426,13 @@ ${altNot}`, { ust: '🎰 Kumarhane', kumarhane: true, yan: yanMenu({ chat, cokGr
 /** Tek oyunun sayfası. Başka oyunda açık el varsa bahis formu yerine o ele bağlantı çıkar. */
 export function oyunSayfasi({ chat, oyun, cokGrup, durum }) {
   const { xp, el, sonuc } = durum
-  const t = OYUN_ADI[oyun]
+  const td = OYUN_ADI[oyun]
   const baska = el && el.oyun !== oyun ? OYUN_ADI[el.oyun] : null
   const masa = baska
-    ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${baska.ikon} Önce açık ${baska.ad} elini bitir · <strong>ele dön ›</strong></a>`
+    ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${t(h`${baska.ikon} Önce açık ${baska.ad} elini bitir · <strong>ele dön ›</strong>`, h`${baska.ikon} Finish your open ${baska.ad} hand first · <strong>back to it ›</strong>`)}</a>`
     : el ? acikElKarti(chat, el)
       : h`<section class="oyunlar tekli">${oyunKarti(chat, oyun, String(sonuc?.taban ?? sonuc?.bahis ?? sonuc?.yazilan ?? ''), sonuc?.oyun === oyun ? sonuc.secim ?? '' : '')}</section>`
-  return kabuk(t.ad, h`
+  return kabuk(td.ad, h`
 ${kasa({ xp, dar: true })}
 ${(oyun === 'şeker' || oyun === 'yıldırım') && !(sonuc?.oyun === oyun && !sonuc.hata)
     ? h`${sonuc?.hata ? h`<p id="bildirim" class="bildirim olmadi" role="alert">⚠️ ${sonuc.hata}</p>` : ''}${oyun === 'şeker' ? bosMakine() : yildirimBos()}`
@@ -439,7 +440,7 @@ ${(oyun === 'şeker' || oyun === 'yıldırım') && !(sonuc?.oyun === oyun && !so
 ${masa}
 ${odemeTablosu(oyun)}
 ${oyun === 'rulet' ? h`<template id="rulet-sablon">${ruletCarki(null, 'donuyor')}</template>` : ''}
-${altNot}`, { ust: `${t.ikon} ${t.ad}`, kumarhane: true, yan: yanMenu({ chat, cokGrup, secili: oyun }) })
+${altNot}`, { ust: `${td.ikon} ${td.ad}`, kumarhane: true, yan: yanMenu({ chat, cokGrup, secili: oyun }) })
 }
 
 // --- Şeker Fırtınası ---
@@ -475,28 +476,28 @@ function makine(tahta, { veri = '', ust = '', alt = '' } = {}) {
   <div class="seker-cerceve">${tahta}<div class="seker-sahne" aria-hidden="true"></div></div>
   ${alt}
 </div>
-<button type="button" class="buyuk-dugme seker-hizli" hidden>🍬 ÇEVİR</button>`
+<button type="button" class="buyuk-dugme seker-hizli" hidden>${t('🍬 ÇEVİR', '🍬 SPIN')}</button>`
 }
 
 function sekerMakinesi(s, sonuc) {
   const son = s.bedava?.donusler.at(-1)?.adimlar.at(-1) ?? s.ana.adimlar.at(-1)
-  const tur = s.bedava ? `🌈 ${s.bedava.donusler.length} bedava dönüş` : s.bonus ? '🎁 Bonus' : ''
-  const ozet = h`<p class="not orta gecikmeli">${s.ana.adimlar.length - 1 ? `${s.ana.adimlar.length - 1} patlama` : 'Patlama yok'}${s.bedava ? ` · bedava dönüşlerden ${virgul(Math.round(s.bedava.kazanc * 100) / 100)}x` : ''}${s.tavan ? ` · ${sayi.format(AZAMI_KAT)}x tavanı` : ''}</p>`
+  const tur = s.bedava ? t(`🌈 ${s.bedava.donusler.length} bedava dönüş`, `🌈 ${s.bedava.donusler.length} free spins`) : s.bonus ? '🎁 Bonus' : ''
+  const ozet = h`<p class="not orta gecikmeli">${s.ana.adimlar.length - 1 ? t(`${s.ana.adimlar.length - 1} patlama`, `${s.ana.adimlar.length - 1} pops`) : t('Patlama yok', 'No pops')}${s.bedava ? t(` · bedava dönüşlerden ${virgul(Math.round(s.bedava.kazanc * 100) / 100)}x`, ` · ${virgul(Math.round(s.bedava.kazanc * 100) / 100)}x from free spins`) : ''}${s.tavan ? t(` · ${sayi.format(AZAMI_KAT)}x tavanı`, ` · ${sayi.format(AZAMI_KAT)}x cap`) : ''}</p>`
   return h`${makine(tahtaCiz(son.tahta), { veri: sekerVerisi(s, sonuc), ust: tur })}${ozet}`
 }
 
 /** Sayfa ilk açıldığında boş durmasın: rastgele bir tahta, sonuç yok. */
 export function bosMakine() {
-  return h`<section id="sonuc" class="sonuc bos" data-oyun="şeker" data-durum="bos"><h2>🍬 Şeker Fırtınası</h2>${makine(tahtaCiz(tahtaKur()))}</section>`
+  return h`<section id="sonuc" class="sonuc bos" data-oyun="şeker" data-durum="bos"><h2>${t('🍬 Şeker Fırtınası', '🍬 Sugar Storm')}</h2>${makine(tahtaCiz(tahtaKur()))}</section>`
 }
 
 function sekerTablosu() {
   const kat = (x) => `${virgul(x)}x`
-  return h`<section class="odeme-tablosu seker-tablo"><h3>ÖDEME TABLOSU</h3>
-<p class="not">Tahtanın herhangi bir yerinde aynı şekerden en az 8 tane olunca öder. Kazandıran şekerler patlar, üsttekiler düşer, yenileri yağar. Aynı çevirmedeki her yeni patlama kombo çarpanını büyütür: ${KOMBO.map((x) => `x${x}`).join(' → ')}.</p>
+  return h`<section class="odeme-tablosu seker-tablo"><h3>${t('ÖDEME TABLOSU', 'PAYTABLE')}</h3>
+<p class="not">${t(`Tahtanın herhangi bir yerinde aynı şekerden en az 8 tane olunca öder. Kazandıran şekerler patlar, üsttekiler düşer, yenileri yağar. Aynı çevirmedeki her yeni patlama kombo çarpanını büyütür: ${KOMBO.map((x) => `x${x}`).join(' → ')}.`, `Pays when at least 8 of the same sweet are anywhere on the board. Winning sweets pop, the ones above fall and new ones drop in. Every new pop in the same spin grows the combo multiplier: ${KOMBO.map((x) => `x${x}`).join(' → ')}.`)}</p>
 <ul>${[...SEKERLER].reverse().map((x) => h`<li><span>${x.s} ${x.ad}</span><strong>8+ ${kat(x.odeme[0])} · 10+ ${kat(x.odeme[1])} · 13+ ${kat(x.odeme[2])}</strong></li>`)}
-<li><span>${DAGINIK} Gökkuşağı</span><strong>${Object.entries(DAGINIK_ODEME).map(([n, k]) => `${n}: ${kat(k)}`).join(' · ')}</strong></li></ul>
-<p class="not">4, 5, 6 ${DAGINIK} → ${Object.values(BEDAVA_DONUS).join(', ')} bedava dönüş. Bedava dönüşlerde kombo dönüşler arasında sıfırlanmaz, ${EK_ESIK} ${DAGINIK} +${EK_DONUS} dönüş verir. 🎁 Bonus al: bahsin ${BONUS_FIYATI} katına doğrudan bedava dönüş. En çok ${sayi.format(AZAMI_KAT)}x.</p>
+<li><span>${t(`${DAGINIK} Gökkuşağı`, `${DAGINIK} Rainbow`)}</span><strong>${Object.entries(DAGINIK_ODEME).map(([n, k]) => `${n}: ${kat(k)}`).join(' · ')}</strong></li></ul>
+<p class="not">${t(`4, 5, 6 ${DAGINIK} → ${Object.values(BEDAVA_DONUS).join(', ')} bedava dönüş. Bedava dönüşlerde kombo dönüşler arasında sıfırlanmaz, ${EK_ESIK} ${DAGINIK} +${EK_DONUS} dönüş verir. 🎁 Bonus al: bahsin ${BONUS_FIYATI} katına doğrudan bedava dönüş. En çok ${sayi.format(AZAMI_KAT)}x.`, `4, 5, 6 ${DAGINIK} → ${Object.values(BEDAVA_DONUS).join(', ')} free spins. During free spins the combo does not reset between spins, ${EK_ESIK} ${DAGINIK} gives +${EK_DONUS} spins. 🎁 Buy bonus: go straight to free spins for ${BONUS_FIYATI}x the bet. Up to ${sayi.format(AZAMI_KAT)}x.`)}</p>
 </section>`
 }
 
@@ -516,33 +517,33 @@ function zincirCizimi(chat, el, bitti, { sure, uyari }) {
   <div class="zincir-ust">
     <span class="zincir-hamle"><small>HAMLE</small><b>${el.kalan}</b><i>/${el.paket}</i></span>
     <span class="zincir-kombo"><small>KOMBO</small><b>x1</b></span>
-    <span class="zincir-kazanc"><small>KAZANÇ</small><b>${sayi.format(el.xp)}</b></span>
+    <span class="zincir-kazanc">${t(h`<small>KAZANÇ</small>`, h`<small>WIN</small>`)}<b>${sayi.format(el.xp)}</b></span>
   </div>
   <div class="zincir-enerji" aria-hidden="true"><i></i></div>
   <div class="zincir-cerceve"><div class="zincir-tahta">${hucreler}</div><div class="zincir-sahne" aria-hidden="true"></div></div>
 </div>`
-  const ozet = h`<p class="not orta">Bahis ${sayi.format(el.taban)} XP · ${el.paket} hamle paketi ${sayi.format(el.bahis)} XP · giriş ${sayi.format(el.giris)} XP hazineye${el.enBuyuk > 1 ? ` · en uzun zincir ${el.enBuyuk} patlama` : ''}</p>`
+  const ozet = h`<p class="not orta">${t(`Bahis ${sayi.format(el.taban)} XP · ${el.paket} hamle paketi ${sayi.format(el.bahis)} XP · giriş ${sayi.format(el.giris)} XP hazineye`, `Bet ${sayi.format(el.taban)} XP · ${el.paket}-move pack ${sayi.format(el.bahis)} XP · entry ${sayi.format(el.giris)} XP to the treasury`)}${el.enBuyuk > 1 ? t(` · en uzun zincir ${el.enBuyuk} patlama`, ` · longest chain ${el.enBuyuk} pops`) : ''}</p>`
   if (bitti) return h`${makine}${ozet}`
   return h`${sure}<form method="post" action="/oyun/hamle">${gizli(chat)}<input type="hidden" name="oyun" value="zincir">${makine}${uyari}
-<div class="secenekler">${hamleDugmesi('bitir', `💰 BİTİR · ${sayi.format(el.xp)} XP`, 'cek zincir-bitir')}</div></form>${ozet}`
+<div class="secenekler">${hamleDugmesi('bitir', t(`💰 BİTİR · ${sayi.format(el.xp)} XP`, `💰 FINISH · ${sayi.format(el.xp)} XP`), 'cek zincir-bitir')}</div></form>${ozet}`
 }
 
 function zincirTablosu() {
   return h`<section class="odeme-tablosu zincir-tablo"><h3>NASIL OYNANIR</h3>
-<p class="not">Yan yana iki şekeri ya da meyveyi kaydır (ya da sırayla dokun). 3 ya da daha fazla aynısı yan yana gelince patlar, patlayan her şeker bahsin ${virgul(HUCRE_DEGERI)} katını öder. Üsttekiler düşer; aynı hamledeki her yeni patlama kombo çarpanını büyütür: ${ZINCIR_KOMBO.map((x) => `x${virgul(x)}`).join(' → ')}.</p>
+<p class="not">${t(`Yan yana iki şekeri ya da meyveyi kaydır (ya da sırayla dokun). 3 ya da daha fazla aynısı yan yana gelince patlar, patlayan her şeker bahsin ${virgul(HUCRE_DEGERI)} katını öder. Üsttekiler düşer; aynı hamledeki her yeni patlama kombo çarpanını büyütür: ${ZINCIR_KOMBO.map((x) => `x${virgul(x)}`).join(' → ')}.`, `Swipe two neighbouring sweets or fruits (or tap them in turn). 3 or more in a row pop, and each popped sweet pays ${virgul(HUCRE_DEGERI)}x the bet. The ones above fall; every new pop in the same move grows the combo multiplier: ${ZINCIR_KOMBO.map((x) => `x${virgul(x)}`).join(' → ')}.`)}</p>
 <ul>
-<li><span>3'lü</span><strong>Düz patlar, şeker başına öder</strong></li>
-<li><span>4'lü sıra</span><strong>✨ Parlak meyve: eşleşince satırı ya da sütunu temizler</strong></li>
-<li><span>L ya da T</span><strong>💥 Parlak bomba: eşleşince çevresini (3x3) patlatır</strong></li>
-<li><span>5'li ve üstü</span><strong>🌟 Süper parlak: eşleşince geniş çevresini (5x5) patlatır</strong></li>
-<li><span>İki süper</span><strong>9x9 dev patlama</strong></li>
-<li><span>Süper + bomba</span><strong>7x7 patlama</strong></li>
-<li><span>Süper + çizgili</span><strong>5 satır, 5 sütun</strong></li>
-<li><span>Bomba + bomba</span><strong>5x5 patlama</strong></li>
-<li><span>Bomba + çizgili</span><strong>3 satır, 3 sütun</strong></li>
-<li><span>Çizgili + çizgili</span><strong>Satır ve sütun</strong></li>
+<li><span>${t('3\'lü', '3 in a row')}</span><strong>${t('Düz patlar, şeker başına öder', 'Plain pop, pays per sweet')}</strong></li>
+<li><span>${t('4\'lü sıra', '4 in a row')}</span><strong>${t('✨ Parlak meyve: eşleşince satırı ya da sütunu temizler', '✨ Shiny fruit: clears its row or column when matched')}</strong></li>
+<li><span>${t('L ya da T', 'L or T')}</span><strong>${t('💥 Parlak bomba: eşleşince çevresini (3x3) patlatır', '💥 Shiny bomb: blasts its 3x3 area when matched')}</strong></li>
+<li><span>${t('5\'li ve üstü', '5 or more')}</span><strong>${t('🌟 Süper parlak: eşleşince geniş çevresini (5x5) patlatır', '🌟 Super shiny: blasts a wide 5x5 area when matched')}</strong></li>
+<li><span>${t('İki süper', 'Two supers')}</span><strong>${t('9x9 dev patlama', 'Giant 9x9 blast')}</strong></li>
+<li><span>${t('Süper + bomba', 'Super + bomb')}</span><strong>${t('7x7 patlama', '7x7 blast')}</strong></li>
+<li><span>${t('Süper + çizgili', 'Super + striped')}</span><strong>${t('5 satır, 5 sütun', '5 rows, 5 columns')}</strong></li>
+<li><span>${t('Bomba + bomba', 'Bomb + bomb')}</span><strong>${t('5x5 patlama', '5x5 blast')}</strong></li>
+<li><span>${t('Bomba + çizgili', 'Bomb + striped')}</span><strong>${t('3 satır, 3 sütun', '3 rows, 3 columns')}</strong></li>
+<li><span>${t('Çizgili + çizgili', 'Striped + striped')}</span><strong>${t('Satır ve sütun', 'Row and column')}</strong></li>
 </ul>
-<p class="not">Paketler: ${Object.entries(PAKETLER).map(([n, p]) => `${n} hamle bahsin ${virgul(p.kat)} katı`).join(', ')}. Giriş ücreti ayrıca alınır, hazineye gider, geri dönmez. Patlatmayan takas hamle harcamaz. Yapacak eşleşme kalmayınca bütün şekerler dökülür, yenileri yağar; yağarken eşleşenler kendiliğinden patlar ve öder. Bir süre hamle yapmazsan eşleşme yapılabilecek şekerler beyaz parlar. Bir el en çok bahsin ${ZINCIR_TAVAN} katını kazanır. 3 dakika hamle yapmazsan kalan hamleler yanar, o ana kadarki kazanç ödenir.</p>
+<p class="not">${t('Paketler: ', 'Packs: ')}${Object.entries(PAKETLER).map(([n, p]) => t(`${n} hamle bahsin ${virgul(p.kat)} katı`, `${n} moves cost ${virgul(p.kat)}x the bet`)).join(', ')}${t(`. Giriş ücreti ayrıca alınır, hazineye gider, geri dönmez. Patlatmayan takas hamle harcamaz. Yapacak eşleşme kalmayınca bütün şekerler dökülür, yenileri yağar; yağarken eşleşenler kendiliğinden patlar ve öder. Bir süre hamle yapmazsan eşleşme yapılabilecek şekerler beyaz parlar. Bir el en çok bahsin ${ZINCIR_TAVAN} katını kazanır. 3 dakika hamle yapmazsan kalan hamleler yanar, o ana kadarki kazanç ödenir.`, `. The entry fee is charged separately, goes to the treasury and is never refunded. A swap that pops nothing costs no move. When no match is left, all sweets tumble out and new ones rain down; matches while they fall pop and pay by themselves. If you wait a while, sweets you can match glow white. A hand wins at most ${ZINCIR_TAVAN}x the bet. If you make no move for 3 minutes the remaining moves are lost and the winnings so far are paid.`)}</p>
 </section>`
 }
 
@@ -585,29 +586,29 @@ function ykMakine(tahta, { veri = '', ust = '' } = {}) {
   <div class="yk-ust"><span class="yk-carpan">⚡ <b>x0</b></span><span class="yk-tur">${ust}</span><span class="yk-kazanc">0</span></div>
   <div class="yk-cerceve">${ykTahta(tahta)}<div class="yk-sahne" aria-hidden="true"></div></div>
 </div>
-<button type="button" class="buyuk-dugme yk-hizli" hidden>⚡ ÇEVİR</button>`
+<button type="button" class="buyuk-dugme yk-hizli" hidden>${t('⚡ ÇEVİR', '⚡ SPIN')}</button>`
 }
 
 function yildirimMakinesi(s, sonuc) {
   const son = s.bedava?.donusler.at(-1)?.adimlar.at(-1) ?? s.ana.adimlar.at(-1)
-  const tur = s.bedava ? `🌩️ ${s.bedava.donusler.length} bedava dönüş` : s.bonus ? '🎁 Bonus' : ''
+  const tur = s.bedava ? t(`🌩️ ${s.bedava.donusler.length} bedava dönüş`, `🌩️ ${s.bedava.donusler.length} free spins`) : s.bonus ? '🎁 Bonus' : ''
   const anaPatlama = s.ana.adimlar.length - 1
-  const ozet = h`<p class="not orta gecikmeli">${anaPatlama ? `${anaPatlama} patlama` : 'Patlama yok'}${s.ana.ham > 0 && s.ana.kure > 0 ? ` · ⚡ x${s.ana.kure}` : ''}${s.bedava ? ` · bedava dönüşlerden ${virgul(Math.round(s.bedava.kazanc * 100) / 100)}x` : ''}${s.tavan ? ` · ${sayi.format(YK.AZAMI_KAT)}x tavanı` : ''}</p>`
+  const ozet = h`<p class="not orta gecikmeli">${anaPatlama ? t(`${anaPatlama} patlama`, `${anaPatlama} pops`) : t('Patlama yok', 'No pops')}${s.ana.ham > 0 && s.ana.kure > 0 ? ` · ⚡ x${s.ana.kure}` : ''}${s.bedava ? t(` · bedava dönüşlerden ${virgul(Math.round(s.bedava.kazanc * 100) / 100)}x`, ` · ${virgul(Math.round(s.bedava.kazanc * 100) / 100)}x from free spins`) : ''}${s.tavan ? t(` · ${sayi.format(YK.AZAMI_KAT)}x tavanı`, ` · ${sayi.format(YK.AZAMI_KAT)}x cap`) : ''}</p>`
   return h`${ykMakine(son.tahta, { veri: yildirimVerisi(s, sonuc), ust: tur })}${ozet}`
 }
 
 /** Sayfa ilk açıldığında boş durmasın: rastgele bir tahta, sonuç yok. */
 export function yildirimBos() {
-  return h`<section id="sonuc" class="sonuc bos" data-oyun="yıldırım" data-durum="bos"><h2>⚡ Yıldırım Kalesi</h2>${ykMakine(YK.tahtaKur())}</section>`
+  return h`<section id="sonuc" class="sonuc bos" data-oyun="yıldırım" data-durum="bos"><h2>${t('⚡ Yıldırım Kalesi', '⚡ Thunder Castle')}</h2>${ykMakine(YK.tahtaKur())}</section>`
 }
 
 function yildirimTablosu() {
   const kat = (x) => `${virgul(x)}x`
   const kureler = YK.KURELER.map((k) => k.x)
-  return h`<section class="odeme-tablosu seker-tablo yk-tablo"><h3>ÖDEME TABLOSU</h3>
-<p class="not">Tahtanın herhangi bir yerinde aynı sembolden en az 8 tane olunca öder. Kazandıran semboller patlar, üsttekiler düşer, yenileri yağar. ⚡ Yıldırım küreleri patlamaz: dönüş kazandırdıysa tahtadaki kürelerin toplamı dönüşün kazancını çarpar (${kat(kureler[0])} - ${kat(kureler.at(-1))}).</p>
+  return h`<section class="odeme-tablosu seker-tablo yk-tablo"><h3>${t('ÖDEME TABLOSU', 'PAYTABLE')}</h3>
+<p class="not">${t(`Tahtanın herhangi bir yerinde aynı sembolden en az 8 tane olunca öder. Kazandıran semboller patlar, üsttekiler düşer, yenileri yağar. ⚡ Yıldırım küreleri patlamaz: dönüş kazandırdıysa tahtadaki kürelerin toplamı dönüşün kazancını çarpar (${kat(kureler[0])} - ${kat(kureler.at(-1))}).`, `Pays when at least 8 of the same symbol are anywhere on the board. Winning symbols pop, the ones above fall and new ones drop in. ⚡ Lightning orbs do not pop: if the spin wins, the sum of the orbs on the board multiplies its win (${kat(kureler[0])} - ${kat(kureler.at(-1))}).`)}</p>
 <ul>${[...YK.SEMBOLLER].reverse().map((x) => h`<li><span>${x.s} ${x.ad}</span><strong>8+ ${kat(x.odeme[0])} · 10+ ${kat(x.odeme[1])} · 12+ ${kat(x.odeme[2])}</strong></li>`)}
-<li><span>${YK.DAGINIK} Fırtına</span><strong>${Object.entries(YK.DAGINIK_ODEME).map(([n, k]) => `${n}: ${kat(k)}`).join(' · ')}</strong></li></ul>
-<p class="not">4+ ${YK.DAGINIK} → ${YK.BEDAVA_DONUS} bedava dönüş. Bedava dönüşlerde kazandıran dönüşün küreleri toplam çarpana eklenir, toplam çarpan her kazancı çarpar ve tur boyunca hiç sıfırlanmaz. ${YK.EK_ESIK} ${YK.DAGINIK} +${YK.EK_DONUS} dönüş verir. 🎁 Bonus al: bahsin ${YK.BONUS_FIYATI} katına doğrudan bedava dönüş. En çok ${sayi.format(YK.AZAMI_KAT)}x.</p>
+<li><span>${t(`${YK.DAGINIK} Fırtına`, `${YK.DAGINIK} Storm`)}</span><strong>${Object.entries(YK.DAGINIK_ODEME).map(([n, k]) => `${n}: ${kat(k)}`).join(' · ')}</strong></li></ul>
+<p class="not">${t(`4+ ${YK.DAGINIK} → ${YK.BEDAVA_DONUS} bedava dönüş. Bedava dönüşlerde kazandıran dönüşün küreleri toplam çarpana eklenir, toplam çarpan her kazancı çarpar ve tur boyunca hiç sıfırlanmaz. ${YK.EK_ESIK} ${YK.DAGINIK} +${YK.EK_DONUS} dönüş verir. 🎁 Bonus al: bahsin ${YK.BONUS_FIYATI} katına doğrudan bedava dönüş. En çok ${sayi.format(YK.AZAMI_KAT)}x.`, `4+ ${YK.DAGINIK} → ${YK.BEDAVA_DONUS} free spins. During free spins the orbs of a winning spin add to the total multiplier, which multiplies every win and never resets during the round. ${YK.EK_ESIK} ${YK.DAGINIK} gives +${YK.EK_DONUS} spins. 🎁 Buy bonus: go straight to free spins for ${YK.BONUS_FIYATI}x the bet. Up to ${sayi.format(YK.AZAMI_KAT)}x.`)}</p>
 </section>`
 }
