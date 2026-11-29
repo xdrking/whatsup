@@ -11,12 +11,16 @@ const urun = COIN_URUNLERI.find((u) => u.topluHaciz)
 export default {
   name: 'hacizall',
   aliases: [],
-  description: `${urun.fiyat} coin karşılığı herkesin parasına haciz koyar`,
-  usage: '.hacizall',
-  details: [
+  en: 'seizeall',
+  description: t(`${urun.fiyat} coin karşılığı herkesin parasına haciz koyar`, `Seize everyone\'s money for ${urun.fiyat} coins`),
+  usage: t('.hacizall', '.seizeall'),
+  details: t([
     `Herkesin bankasının %${HACIZ_BANKA_YUZDESI}'i ve cüzdanının %${HACIZ_CUZDAN_YUZDESI}'si senin cüzdanına geçer, ${urun.fiyat} coin düşer.`,
     'Soygun kalkanı korumaz, haciz sigortası korur. Botun kasasına dokunmaz. Alınacak para yoksa coin düşmez.',
-  ],
+  ], [
+    `${HACIZ_BANKA_YUZDESI}% of everyone's bank and ${HACIZ_CUZDAN_YUZDESI}% of their wallet go to your wallet, ${urun.fiyat} coins are spent.`,
+    'A robbery shield doesn\'t protect, seizure insurance does. The bot\'s treasury is untouched. If there is nothing to seize, no coins are spent.',
+  ]),
   category: 'ekonomi',
   cooldown: 30,
   ownerOnly: false,
@@ -30,19 +34,19 @@ export default {
 
       const kurbanlar = digerUyeler(metadata, sender).filter((jid) => !botHesabiMi(jid))
       const s = topluHaciz({ chatJid: from, userJid: sender, kurbanlar, urun })
-      if (!s) return await yaz('⚖️ İcra dairesi kapalı, sonra dene.')
-      if (s.yetersiz) return await yaz(`⚖️ ${urun.fiyat} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`)
-      if (s.hedefYok) return await yaz('⚖️ Haczedilecek para yok. Coinin harcanmadı.')
+      if (!s) return await yaz(t('⚖️ İcra dairesi kapalı, sonra dene.', '⚖️ The enforcement office is closed, try later.'))
+      if (s.yetersiz) return await yaz(t(`⚖️ ${urun.fiyat} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `⚖️ You need ${urun.fiyat} coins. You have: ${binlik(s.bakiye)}`))
+      if (s.hedefYok) return await yaz(t('⚖️ Haczedilecek para yok. Coinin harcanmadı.', '⚖️ There is no money to seize. Your coins were not spent.'))
 
       await yaz(
         [
-          `⚖️ *TOPLU HACİZ*  •  ${mentionOf(sender)}`,
+          t(`⚖️ *TOPLU HACİZ*  •  ${mentionOf(sender)}`, `⚖️ *MASS SEIZURE*  •  ${mentionOf(sender)}`),
           '',
           ...s.kurbanlar.map((k) => `💸 ${mentionOf(k.jid)} — ${binlik(k.miktar)} XP`),
-          ...s.sigortalilar.map((jid) => `☂️ ${mentionOf(jid)} sigortalı`),
+          ...s.sigortalilar.map((jid) => t(`☂️ ${mentionOf(jid)} sigortalı`, `☂️ ${mentionOf(jid)} is insured`)),
           '',
-          `💰 Toplam *${binlik(s.toplam)} XP*  •  XP'n: ${binlik(s.xp)}`,
-          `🪙 Kalan coin: ${binlik(s.bakiye)}`,
+          t(`💰 Toplam *${binlik(s.toplam)} XP*  •  XP'n: ${binlik(s.xp)}`, `💰 Total *${binlik(s.toplam)} XP*  •  Your XP: ${binlik(s.xp)}`),
+          t(`🪙 Kalan coin: ${binlik(s.bakiye)}`, `🪙 Coins left: ${binlik(s.bakiye)}`),
         ].join('\n'),
         [sender, ...s.kurbanlar.map((k) => k.jid), ...s.sigortalilar],
       )

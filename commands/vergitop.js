@@ -8,8 +8,9 @@ import { t } from '../lib/dil.js'
 export default {
   name: 'vergitop',
   aliases: ['vergisıralama', 'vergisiralama'],
-  description: 'En çok vergi ödeyenler',
-  usage: '.vergitop',
+  en: 'taxtop',
+  description: t('En çok vergi ödeyenler', 'Top taxpayers'),
+  usage: t('.vergitop', '.taxtop'),
   category: 'ekonomi',
   ownerOnly: false,
 
@@ -20,11 +21,11 @@ export default {
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
       const liste = vergiSiralama(from)
-      if (!liste.length) return await yaz('💸 Henüz kimse vergi ödemedi.')
+      if (!liste.length) return await yaz(t('💸 Henüz kimse vergi ödemedi.', '💸 Nobody has paid tax yet.'))
 
       await yaz(
         [
-          '💸 *En Çok Vergi Ödeyenler*',
+          t('💸 *En Çok Vergi Ödeyenler*', '💸 *Top Taxpayers*'),
           '',
           ...liste.map((r, i) => `${i + 1}. ${displayName(r.user_jid)} — ${binlik(r.toplam)} XP`),
         ].join('\n'),

@@ -10,12 +10,16 @@ import { t } from '../lib/dil.js'
 export default {
   name: 'hapis',
   aliases: ['hapishane', 'cezaevi'],
-  description: 'Hapistekileri ve kefaletlerini gösterir',
-  usage: '.hapis',
-  details: [
+  en: 'jail',
+  description: t('Hapistekileri ve kefaletlerini gösterir', 'Shows who is in jail and their bail'),
+  usage: t('.hapis', '.jail'),
+  details: t([
     `\`.soygun\`'da yakalanan ${HAPIS_SAATI} saat hapse girer. Hapisteyken soygun, kumar ve \`.çalış\` kapalıdır.`,
     'Süre dolunca kendiliğinden çıkılır, erken çıkmak için `.kefalet`.',
-  ],
+  ], [
+    `Anyone caught in \`.rob\` goes to jail for ${HAPIS_SAATI} hours. While in jail, robbery, gambling and \`.work\` are closed.`,
+    'You get out when time is up, use `.bail` to leave early.',
+  ]),
   category: 'toplum',
   ownerOnly: false,
 
@@ -26,13 +30,13 @@ export default {
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
       const liste = hapistekiler(from)
-      if (!liste.length) return await yaz('🚔 Hapishane boş.')
+      if (!liste.length) return await yaz(t('🚔 Hapishane boş.', '🚔 The jail is empty.'))
 
       await yaz(
         [
-          '🚔 *Hapishane*',
+          t('🚔 *Hapishane*', '🚔 *Jail*'),
           '',
-          ...liste.map((h) => `⛓️ ${mentionOf(h.user_jid)} — ${sureYaz(h.bitis - Date.now())}, kefalet ${binlik(h.kefalet)} XP`),
+          ...liste.map((h) => t(`⛓️ ${mentionOf(h.user_jid)} — ${sureYaz(h.bitis - Date.now())}, kefalet ${binlik(h.kefalet)} XP`, `⛓️ ${mentionOf(h.user_jid)} — ${sureYaz(h.bitis - Date.now())}, bail ${binlik(h.kefalet)} XP`)),
         ].join('\n'),
         liste.map((h) => h.user_jid),
       )

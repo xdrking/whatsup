@@ -16,15 +16,15 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const secim = trLower(body.trim())
   const cift = [state.starterJid, state.es]
 
-  if (['hayır', 'hayir', 'red', 'yok'].includes(secim)) {
+  if (['hayır', 'hayir', 'red', 'yok', 'no', 'nope'].includes(secim)) {
     state.finished = true
     endGame(from)
-    await yaz({ text: `💔 ${mentionOf(state.es)} reddetti.`, mentions: cift })
+    await yaz({ text: t(`💔 ${mentionOf(state.es)} reddetti.`, `💔 ${mentionOf(state.es)} said no.`), mentions: cift })
     return
   }
 
-  if (!['evet', 'kabul', 'tamam'].includes(secim)) {
-    const result = await yaz({ text: '💍 `evet` ya da `hayır` yaz.' })
+  if (!['evet', 'kabul', 'tamam', 'yes', 'accept', 'ok'].includes(secim)) {
+    const result = await yaz({ text: t('💍 `evet` ya da `hayır` yaz.', '💍 Type `yes` or `no`.') })
     setLastMessage(from, result?.key?.id)
     return
   }
@@ -34,16 +34,16 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   const s = evlen({ chatJid: from, a: state.starterJid, b: state.es })
   if (!s) {
-    await yaz({ text: '💍 Nikâh memuru gelmedi, sonra dene.' })
+    await yaz({ text: t('💍 Nikâh memuru gelmedi, sonra dene.', '💍 The registrar didn\'t show up, try later.') })
     return
   }
   if (s.evli) {
-    await yaz({ text: `💍 ${mentionOf(s.evli)} bu arada evlenmiş.`, mentions: [s.evli] })
+    await yaz({ text: t(`💍 ${mentionOf(s.evli)} bu arada evlenmiş.`, `💍 ${mentionOf(s.evli)} got married in the meantime.`), mentions: [s.evli] })
     return
   }
 
   await yaz({
-    text: `💒 *ERDİ MURADINA*\n\n${mentionOf(state.starterJid)} 💍 ${mentionOf(state.es)}\nÖmür boyu mutluluklar!`,
+    text: t(`💒 *ERDİ MURADINA*\n\n${mentionOf(state.starterJid)} 💍 ${mentionOf(state.es)}\nÖmür boyu mutluluklar!`, `💒 *JUST MARRIED*\n\n${mentionOf(state.starterJid)} 💍 ${mentionOf(state.es)}\nA lifetime of happiness!`),
     mentions: cift,
   })
 }
@@ -58,9 +58,9 @@ export async function start({ sock, msg, from, sender, es, uyum }) {
     timeoutMs: SURE_MS,
     finished: false,
     onAnswer: cevapAl,
-    summarize: () => ({ text: '🛑 Teklif geri çekildi.' }),
+    summarize: () => ({ text: t('🛑 Teklif geri çekildi.', '🛑 The proposal was withdrawn.') }),
     onTimeout: async () => {
-      await sock.sendMessage(from, { text: '⏱️ Teklif cevapsız kaldı 💔' })
+      await sock.sendMessage(from, { text: t('⏱️ Teklif cevapsız kaldı 💔', '⏱️ The proposal went unanswered 💔') })
     },
   })
 
@@ -73,12 +73,12 @@ export async function start({ sock, msg, from, sender, es, uyum }) {
     from,
     {
       text: [
-        '💍 *EVLENME TEKLİFİ*',
+        t('💍 *EVLENME TEKLİFİ*', '💍 *MARRIAGE PROPOSAL*'),
         '',
         `${mentionOf(sender)} ❤️ ${mentionOf(es)}`,
-        `💘 Uyum: %${uyum}`,
+        t(`💘 Uyum: %${uyum}`, `💘 Compatibility: ${uyum}%`),
         '',
-        `↩️ ${mentionOf(es)} bu mesaja \`evet\` ya da \`hayır\` yaz. ⏱️ 2 dk`,
+        t(`↩️ ${mentionOf(es)} bu mesaja \`evet\` ya da \`hayır\` yaz. ⏱️ 2 dk`, `↩️ ${mentionOf(es)}, reply \`yes\` or \`no\` to this message. ⏱️ 2 min`),
       ].join('\n'),
       mentions: [sender, es],
     },

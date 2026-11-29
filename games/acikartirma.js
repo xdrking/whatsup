@@ -11,17 +11,17 @@ function sonucMetni(state, baslik) {
   const { starterJid: satici, miktar, enYuksek } = state
 
   if (!enYuksek) {
-    return { text: [baslik, '', `Teklif gelmedi, ${binlik(miktar)} XP satılmadı.`].join('\n') }
+    return { text: [baslik, '', t(`Teklif gelmedi, ${binlik(miktar)} XP satılmadı.`, `No bids, ${binlik(miktar)} XP went unsold.`)].join('\n') }
   }
 
   return {
     text: [
       baslik,
       '',
-      `🏆 ${mentionOf(enYuksek.jid)} kazandı. Teklif: *${binlik(enYuksek.teklif)}*`,
+      t(`🏆 ${mentionOf(enYuksek.jid)} kazandı. Teklif: *${binlik(enYuksek.teklif)}*`, `🏆 ${mentionOf(enYuksek.jid)} won. Bid: *${binlik(enYuksek.teklif)}*`),
       '',
-      `➡️ ${mentionOf(satici)}, ${binlik(miktar)} XP'yi \`.devret @kişi ${miktar}\` ile göndermelisin.`,
-      'Bot XP aktarmaz, devri satıcı kendisi yapar.',
+      t(`➡️ ${mentionOf(satici)}, ${binlik(miktar)} XP'yi \`.devret @kişi ${miktar}\` ile göndermelisin.`, `➡️ ${mentionOf(satici)}, send the ${binlik(miktar)} XP with \`.transfer @user ${miktar}\`.`),
+      t('Bot XP aktarmaz, devri satıcı kendisi yapar.', 'The bot doesn\'t move XP, the seller makes the transfer.'),
     ].join('\n'),
     mentions: [enYuksek.jid, satici],
   }
@@ -34,18 +34,18 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const yaz = (content) => sock.sendMessage(from, content, { quoted: msg })
 
   if (parsed.sender === state.starterJid) {
-    await yaz({ text: '🔨 Kendi açık artırmana teklif veremezsin.' })
+    await yaz({ text: t('🔨 Kendi açık artırmana teklif veremezsin.', '🔨 You can\'t bid on your own auction.') })
     return
   }
 
   const teklif = /^\d+$/.test(body.trim()) ? Number(body.trim()) : 0
   if (!Number.isSafeInteger(teklif) || teklif <= 0) {
-    await yaz({ text: '🔨 Teklifini sayıyla yaz.' })
+    await yaz({ text: t('🔨 Teklifini sayıyla yaz.', '🔨 Write your bid as a number.') })
     return
   }
 
   if (state.enYuksek && teklif <= state.enYuksek.teklif) {
-    await yaz({ text: `🔨 En yüksek teklif ${binlik(state.enYuksek.teklif)}, daha fazlasını yaz.` })
+    await yaz({ text: t(`🔨 En yüksek teklif ${binlik(state.enYuksek.teklif)}, daha fazlasını yaz.`, `🔨 The highest bid is ${binlik(state.enYuksek.teklif)}, bid more.`) })
     return
   }
 
@@ -69,10 +69,10 @@ export async function start({ sock, msg, from, sender, miktar, sureSn, uyeler })
     enYuksek: null,
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => sonucMetni(s, '🛑 *AÇIK ARTIRMA ERKEN BİTTİ*'),
+    summarize: (s) => sonucMetni(s, t('🛑 *AÇIK ARTIRMA ERKEN BİTTİ*', '🛑 *AUCTION ENDED EARLY*')),
     onTimeout: async () => {
       state.finished = true
-      await sock.sendMessage(from, sonucMetni(state, '🔨 *AÇIK ARTIRMA BİTTİ*'))
+      await sock.sendMessage(from, sonucMetni(state, t('🔨 *AÇIK ARTIRMA BİTTİ*', '🔨 *AUCTION OVER*')))
     },
   })
 
@@ -86,12 +86,12 @@ export async function start({ sock, msg, from, sender, miktar, sureSn, uyeler })
     from,
     {
       text: [
-        '🔨 *AÇIK ARTIRMA*',
+        t('🔨 *AÇIK ARTIRMA*', '🔨 *AUCTION*'),
         '',
-        `💰 Satılık: *${binlik(miktar)} XP*  •  Satıcı: ${mentionOf(sender)}`,
-        `⏱️ Süre: *${sureSn} sn*`,
+        t(`💰 Satılık: *${binlik(miktar)} XP*  •  Satıcı: ${mentionOf(sender)}`, `💰 For sale: *${binlik(miktar)} XP*  •  Seller: ${mentionOf(sender)}`),
+        t(`⏱️ Süre: *${sureSn} sn*`, `⏱️ Duration: *${sureSn} s*`),
         '',
-        '↩️ Teklifini sayıyla bu mesaja yanıt olarak yaz. En yüksek sayı kazanır.',
+        t('↩️ Teklifini sayıyla bu mesaja yanıt olarak yaz. En yüksek sayı kazanır.', '↩️ Reply to this message with your bid as a number. The highest number wins.'),
         '',
         ...ilk.map(mentionOf),
       ].join('\n'),

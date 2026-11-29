@@ -86,7 +86,7 @@ function kapanisMetni(state, giris) {
       pokerKalk({ chatJid: state.chatJid, userJid: o.jid, giris: state.giris, kalan: state.giris, kaydet: false })
     }
     state.oyuncular = []
-    return `${giris}\nGirişler iade edildi.`
+    return t(`${giris}\nGirişler iade edildi.`, `${giris}\nBuy-ins were refunded.`)
   }
   eliIadeEt(state.masa)
   for (const o of state.masa.oyuncular) oyuncuCikar(state, o)
@@ -94,7 +94,7 @@ function kapanisMetni(state, giris) {
   const satirlar = [...state.masa.oyuncular]
     .sort((a, b) => b.sonuc - a.sonuc)
     .map((o) => `${o.sonuc >= 0 ? '🟢' : '🔴'} ${displayName(o.jid)}: ${isaretli(o.sonuc)} XP`)
-  return [giris, '', '🧾 *Masa sonucu*', ...satirlar].join('\n')
+  return [giris, '', t('🧾 *Masa sonucu*', '🧾 *Table result*'), ...satirlar].join('\n')
 }
 
 async function masaKapat(state, giris) {
@@ -106,28 +106,28 @@ async function masaKapat(state, giris) {
 function masaMetni(state, ust) {
   const { masa } = state
   const sokak = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River' }[masa.faz]
-  const pot = masa.oyuncular.reduce((t, o) => t + o.katki, 0)
+  const pot = masa.oyuncular.reduce((top, o) => top + o.katki, 0)
   const sira = masa.oyuncular[masa.sira]
   const borc = gorme(masa, sira)
 
   const liste = masa.oyuncular
     .filter((o) => o.elde)
     .map((o, i) => {
-      const isaret = o.cekildi ? ' ❌' : o.hepsi ? ' 🔥hepsi' : o === sira ? ' ◀️' : ''
+      const isaret = o.cekildi ? ' ❌' : o.hepsi ? t(' 🔥hepsi', ' 🔥all-in') : o === sira ? ' ◀️' : ''
       const dealer = masa.oyuncular.indexOf(o) === masa.dealer ? ' Ⓓ' : ''
-      return `${i + 1}. ${displayName(o.jid)}${dealer} · ${binlik(o.stack)}${o.tur ? ` (bu tur ${binlik(o.tur)})` : ''}${isaret}`
+      return `${i + 1}. ${displayName(o.jid)}${dealer} · ${binlik(o.stack)}${o.tur ? t(` (bu tur ${binlik(o.tur)})`, ` (this round ${binlik(o.tur)})`) : ''}${isaret}`
     })
 
   return [
     ...(ust ? [ust, ''] : []),
-    `🃏 *POKER* · El ${masa.el} · ${sokak} · Körler ${binlik(masa.kucuk)}/${binlik(masa.buyuk)}`,
-    `🂠 Masa: ${masa.board.length ? kartlarYaz(masa.board) : '—'}`,
+    t(`🃏 *POKER* · El ${masa.el} · ${sokak} · Körler ${binlik(masa.kucuk)}/${binlik(masa.buyuk)}`, `🃏 *POKER* · Hand ${masa.el} · ${sokak} · Blinds ${binlik(masa.kucuk)}/${binlik(masa.buyuk)}`),
+    t(`🂠 Masa: ${masa.board.length ? kartlarYaz(masa.board) : '—'}`, `🂠 Board: ${masa.board.length ? kartlarYaz(masa.board) : '—'}`),
     `💰 Pot: ${binlik(pot)}`,
     '',
     ...liste,
     '',
-    `▶️ Sıra: ${mentionOf(sira.jid)}${borc ? ` · görmek için ${binlik(borc)}` : ''}`,
-    `↩️ Bu mesaja: ${borc ? '`gör`' : '`pas`'} · \`artır <miktar>\` · \`hepsi\` · \`çekil\` (${HAMLE_MS / 1000} sn)`,
+    `▶️ ${t('Sıra', 'Turn')}: ${mentionOf(sira.jid)}${borc ? t(` · görmek için ${binlik(borc)}`, ` · ${binlik(borc)} to call`) : ''}`,
+    t(`↩️ Bu mesaja: ${borc ? '`gör`' : '`pas`'} · \`artır <miktar>\` · \`hepsi\` · \`çekil\` (${HAMLE_MS / 1000} sn)`, `↩️ Reply: ${borc ? '`call`' : '`check`'} · \`raise <amount>\` · \`allin\` · \`fold\` (${HAMLE_MS / 1000} s)`),
   ].join('\n')
 }
 
@@ -154,7 +154,7 @@ async function hamleIsle(state, o, tip, miktar, otomatik = false) {
   if (sonuc.hata) return sonuc
   clearTimeout(state.timer)
   if (!otomatik) o.zamanAsimi = 0
-  const ust = `${otomatik ? '⏱️ ' : ''}${displayName(o.jid)} ${sonuc.aciklama}${o.kalkti && tip === 'cekil' ? ' ve masadan kalkıyor' : ''}`
+  const ust = `${otomatik ? '⏱️ ' : ''}${displayName(o.jid)} ${sonuc.aciklama}${o.kalkti && tip === 'cekil' ? t(' ve masadan kalkıyor', ' and leaves the table') : ''}`
   if (state.masa.faz === 'bitti') await elSonu(state, ust)
   else await siraSor(state, ust)
   return sonuc
@@ -165,7 +165,7 @@ async function kartlariGonder(state) {
   for (const o of state.masa.oyuncular.filter((x) => x.elde)) {
     try {
       await state.sock.sendMessage(o.pn, {
-        text: `🃏 El ${state.masa.el}\nKartların: *${kartlarYaz(o.kartlar)}*\nÖnündeki çip: ${binlik(o.stack)}`,
+        text: t(`🃏 El ${state.masa.el}\nKartların: *${kartlarYaz(o.kartlar)}*\nÖnündeki çip: ${binlik(o.stack)}`, `🃏 Hand ${state.masa.el}\nYour cards: *${kartlarYaz(o.kartlar)}*\nYour chips: ${binlik(o.stack)}`),
       })
     } catch (err) {
       logger.error({ err, chatJid: state.chatJid }, 'Poker kartları özelden gönderilemedi')
@@ -177,32 +177,32 @@ async function kartlariGonder(state) {
 
 async function elOyna(state) {
   if (!masada(state)) return
-  if (!elBaslat(state.masa)) return masaKapat(state, '🃏 Masada oynayacak iki kişi kalmadı, masa kapandı.')
+  if (!elBaslat(state.masa)) return masaKapat(state, t('🃏 Masada oynayacak iki kişi kalmadı, masa kapandı.', '🃏 Fewer than two players left, the table closed.'))
 
   const ulasmayan = await kartlariGonder(state)
   if (!masada(state)) return
   if (ulasmayan.length) {
-    const metin = `Şu kişilere kartlarını özelden gönderemedim: ${ulasmayan.map((o) => mentionOf(o.jid)).join(' ')}`
+    const metin = t(`Şu kişilere kartlarını özelden gönderemedim: ${ulasmayan.map((o) => mentionOf(o.jid)).join(' ')}`, `I couldn\'t send cards privately to: ${ulasmayan.map((o) => mentionOf(o.jid)).join(' ')}`)
     // İlk elde kimse oynamadan kapanır; sonraki ellerde oyuncu özelden `.poker` yazıp kartını ister.
-    if (state.masa.el === 1) return masaKapat(state, `❌ ${metin}\nBota bir kez özelden yazıp tekrar deneyin.`)
-    await grubaYaz(state, `⚠️ ${metin}\nBana özelden \`.poker\` yazınca kartların gelir.`, ulasmayan.map((o) => o.jid))
+    if (state.masa.el === 1) return masaKapat(state, t(`❌ ${metin}\nBota bir kez özelden yazıp tekrar deneyin.`, `❌ ${metin}\nMessage the bot privately once and try again.`))
+    await grubaYaz(state, t(`⚠️ ${metin}\nBana özelden \`.poker\` yazınca kartların gelir.`, `⚠️ ${metin}\nDM me \`.poker\` and your cards will come.`), ulasmayan.map((o) => o.jid))
   }
 
-  if (state.masa.faz === 'bitti') return elSonu(state, '🔥 Körler herkesi hepsi yaptı.')
-  await siraSor(state, state.masa.el === 1 ? '🃏 Kartlar özelden dağıtıldı. Gelmediyse bana özelden `.poker` yaz.' : '')
+  if (state.masa.faz === 'bitti') return elSonu(state, t('🔥 Körler herkesi hepsi yaptı.', '🔥 The blinds put everyone all in.'))
+  await siraSor(state, state.masa.el === 1 ? t('🃏 Kartlar özelden dağıtıldı. Gelmediyse bana özelden `.poker` yaz.', '🃏 Cards were dealt privately. If yours did not arrive, DM me `.poker`.') : '')
 }
 
 async function elSonu(state, ust) {
   const { masa } = state
   const { sonuc } = masa
-  const satirlar = [ust, '', `🃏 *El ${masa.el} bitti*`]
+  const satirlar = [ust, '', t(`🃏 *El ${masa.el} bitti*`, `🃏 *Hand ${masa.el} is over*`)]
   if (sonuc.showdown) {
-    satirlar.push(`🂠 Masa: ${kartlarYaz(masa.board)}`, '')
+    satirlar.push(t(`🂠 Masa: ${kartlarYaz(masa.board)}`, `🂠 Board: ${kartlarYaz(masa.board)}`), '')
     for (const e of sonuc.eller) satirlar.push(`${displayName(e.oyuncu.jid)}: ${kartlarYaz(e.oyuncu.kartlar)} · ${e.ad}`)
   }
   satirlar.push('')
   sonuc.potlar.forEach((p, i) => {
-    const ad = sonuc.potlar.length > 1 ? (i === 0 ? 'Ana pot' : `Yan pot ${i}`) : 'Pot'
+    const ad = sonuc.potlar.length > 1 ? (i === 0 ? t('Ana pot', 'Main pot') : t(`Yan pot ${i}`, `Side pot ${i}`)) : 'Pot'
     satirlar.push(`🏆 ${ad} (${binlik(p.miktar)}): ${p.kazananlar.map((o) => displayName(o.jid)).join(', ')}`)
   })
 
@@ -210,7 +210,7 @@ async function elSonu(state, ust) {
   for (const o of masa.oyuncular) {
     if (o.cikti || (o.stack > 0 && !o.kalkti)) continue
     const bitti = o.stack === 0
-    cikanlar.push(bitti ? `💸 ${displayName(o.jid)} çipini bitirdi` : `🚶 ${displayName(o.jid)} masadan kalktı (${binlik(o.stack)})`)
+    cikanlar.push(bitti ? t(`💸 ${displayName(o.jid)} çipini bitirdi`, `💸 ${displayName(o.jid)} ran out of chips`) : t(`🚶 ${displayName(o.jid)} masadan kalktı (${binlik(o.stack)})`, `🚶 ${displayName(o.jid)} left the table (${binlik(o.stack)})`))
     oyuncuCikar(state, o)
   }
   if (cikanlar.length) satirlar.push('', ...cikanlar)
@@ -218,11 +218,11 @@ async function elSonu(state, ust) {
   if (masadakiler(masa).length < MIN_OYUNCU) {
     temizle(state)
     endGame(state.chatJid)
-    satirlar.push('', kapanisMetni(state, '🃏 Masada tek kişi kaldı, masa kapandı.'))
+    satirlar.push('', kapanisMetni(state, t('🃏 Masada tek kişi kaldı, masa kapandı.', '🃏 One player left, the table closed.')))
     return grubaYaz(state, satirlar.join('\n'))
   }
 
-  satirlar.push('', `⏭️ Sonraki el ${EL_ARASI_MS / 1000} sn sonra. Kalkmak için masa mesajına \`kalk\` yaz.`)
+  satirlar.push('', t(`⏭️ Sonraki el ${EL_ARASI_MS / 1000} sn sonra. Kalkmak için masa mesajına \`kalk\` yaz.`, `⏭️ Next hand in ${EL_ARASI_MS / 1000} s. Reply \`leave\` to the table message to leave.`))
   await grubaYaz(state, satirlar.join('\n'))
   zamanla(state, EL_ARASI_MS, () => elOyna(state))
 }
@@ -232,7 +232,7 @@ function girisAl(state, jid) {
   const engel = kumarEngeli(xp, kumarYasagi(state.chatJid, jid))
   if (engel) return engel
   const r = xpCek({ chatJid: state.chatJid, userJid: jid, miktar: state.giris })
-  if (!r || r.yetersiz) return `Masaya oturmak için ${binlik(state.giris)} XP gerekiyor, cüzdanında ${binlik(xp)} var.`
+  if (!r || r.yetersiz) return t(`Masaya oturmak için ${binlik(state.giris)} XP gerekiyor, cüzdanında ${binlik(xp)} var.`, `You need ${binlik(state.giris)} XP to sit, your wallet has ${binlik(xp)}.`)
   return null
 }
 
@@ -241,33 +241,33 @@ async function lobiCevap({ sock, msg, parsed, state, body }) {
   const k = katla(body)
   const ben = oyuncuBul(state.oyuncular, parsed)
 
-  if (k === 'katil') {
-    if (ben) return yaz('Zaten masadasın.')
-    if (state.oyuncular.length >= MAX_OYUNCU) return yaz(`Masa dolu (${MAX_OYUNCU} kişi).`)
+  if (k === 'katil' || k === 'join' || k === 'sit') {
+    if (ben) return yaz(t('Zaten masadasın.', 'You are already at the table.'))
+    if (state.oyuncular.length >= MAX_OYUNCU) return yaz(t(`Masa dolu (${MAX_OYUNCU} kişi).`, `The table is full (${MAX_OYUNCU} people).`))
     const engel = girisAl(state, parsed.sender)
     if (engel) return yaz(`❌ ${engel}`)
     state.oyuncular.push({ jid: parsed.sender, pn: parsed.senderPn || parsed.sender })
-    return yaz(`✅ ${mentionOf(parsed.sender)} masaya oturdu, ${binlik(state.giris)} XP çip aldı (${state.oyuncular.length} kişi).`, [parsed.sender])
+    return yaz(t(`✅ ${mentionOf(parsed.sender)} masaya oturdu, ${binlik(state.giris)} XP çip aldı (${state.oyuncular.length} kişi).`, `✅ ${mentionOf(parsed.sender)} sat down with ${binlik(state.giris)} XP in chips (${state.oyuncular.length} people).`), [parsed.sender])
   }
-  if (k === 'cik' || k === 'kalk') {
+  if (k === 'cik' || k === 'kalk' || k === 'leave' || k === 'quit') {
     if (!ben) return
-    if (ben.jid === state.starterJid) return yaz('Masayı kuran çıkamaz, `.oyunbitir` ile kapatabilirsin.')
+    if (ben.jid === state.starterJid) return yaz(t('Masayı kuran çıkamaz, `.oyunbitir` ile kapatabilirsin.', 'The host can\'t leave, close the table with `.endgame`.'))
     state.oyuncular.splice(state.oyuncular.indexOf(ben), 1)
     pokerKalk({ chatJid: state.chatJid, userJid: ben.jid, giris: state.giris, kalan: state.giris, kaydet: false })
-    return yaz(`👋 ${displayName(ben.jid)} masadan kalktı, girişi iade edildi (${state.oyuncular.length} kişi).`)
+    return yaz(t(`👋 ${displayName(ben.jid)} masadan kalktı, girişi iade edildi (${state.oyuncular.length} kişi).`, `👋 ${displayName(ben.jid)} left, buy-in refunded (${state.oyuncular.length} people).`))
   }
-  if (k === 'basla') {
-    if (parsed.sender !== state.starterJid) return yaz('Oyunu yalnızca masayı kuran başlatabilir.')
-    if (state.oyuncular.length < MIN_OYUNCU) return yaz(`En az ${MIN_OYUNCU} kişi gerekiyor, şu an ${state.oyuncular.length}.`)
+  if (k === 'basla' || k === 'start') {
+    if (parsed.sender !== state.starterJid) return yaz(t('Oyunu yalnızca masayı kuran başlatabilir.', 'Only the host can start the game.'))
+    if (state.oyuncular.length < MIN_OYUNCU) return yaz(t(`En az ${MIN_OYUNCU} kişi gerekiyor, şu an ${state.oyuncular.length}.`, `At least ${MIN_OYUNCU} people needed, now ${state.oyuncular.length}.`))
     return lobiBitir(state)
   }
-  return yaz('`katıl`, `çık` ya da `başla` yaz.')
+  return yaz(t('`katıl`, `çık` ya da `başla` yaz.', 'Type `join`, `leave` or `start`.'))
 }
 
 async function lobiBitir(state) {
   if (state.faz !== 'lobi') return
   if (state.oyuncular.length < MIN_OYUNCU) {
-    return masaKapat(state, `🃏 Yeterli oyuncu toplanmadı (en az ${MIN_OYUNCU}), masa açılmadı.`)
+    return masaKapat(state, t(`🃏 Yeterli oyuncu toplanmadı (en az ${MIN_OYUNCU}), masa açılmadı.`, `🃏 Not enough players (at least ${MIN_OYUNCU}), the table did not open.`))
   }
   state.faz = 'masa'
   state.masa = masaKur({ oyuncular: state.oyuncular, giris: state.giris })
@@ -282,18 +282,18 @@ async function masaCevap({ sock, msg, parsed, state, body }) {
 
   const [ilk, ...geri] = body.trim().split(/\s+/)
   const kelime = katla(ilk)
-  if (kelime === 'kalk') {
+  if (kelime === 'kalk' || kelime === 'leave') {
     if (ben.kalkti) return
     ben.kalkti = true
     if (masa.faz !== 'bitti' && masa.oyuncular[masa.sira] === ben) return hamleIsle(state, ben, 'cekil', 0)
-    if (masa.faz === 'bitti' || !ben.elde || ben.cekildi) return yaz('🚶 El bitince çipin cüzdanına döner.')
-    return yaz('🚶 Sıran gelince çekileceksin, el bitince çipin cüzdanına döner.')
+    if (masa.faz === 'bitti' || !ben.elde || ben.cekildi) return yaz(t('🚶 El bitince çipin cüzdanına döner.', '🚶 Your chips return to your wallet when the hand ends.'))
+    return yaz(t('🚶 Sıran gelince çekileceksin, el bitince çipin cüzdanına döner.', '🚶 You will fold on your turn, your chips return to your wallet when the hand ends.'))
   }
 
   const tip = HAMLELER[kelime]
   if (!tip) return
-  if (masa.faz === 'bitti') return yaz('Sonraki el birazdan başlıyor.')
-  if (masa.oyuncular[masa.sira] !== ben) return yaz(`Sıra sende değil, ${displayName(masa.oyuncular[masa.sira].jid)} bekleniyor.`)
+  if (masa.faz === 'bitti') return yaz(t('Sonraki el birazdan başlıyor.', 'The next hand starts soon.'))
+  if (masa.oyuncular[masa.sira] !== ben) return yaz(t(`Sıra sende değil, ${displayName(masa.oyuncular[masa.sira].jid)} bekleniyor.`, `Not your turn, waiting for ${displayName(masa.oyuncular[masa.sira].jid)}.`))
 
   const miktar = tip === 'artir' ? Number.parseInt(miktarlariCoz(geri).join(''), 10) : 0
   const sonuc = await hamleIsle(state, ben, tip, miktar)
@@ -307,12 +307,12 @@ async function cevapAl(args) {
 
 function lobiMetni(state) {
   return [
-    '🃏 *POKER MASASI* (Texas Hold\'em)', '',
-    `${mentionOf(state.starterJid)} masa kuruyor. Giriş: *${binlik(state.giris)} XP*`,
-    '↩️ Oturmak için *bu mesaja* `katıl`, kalkmak için `çık` yaz.',
-    `Kuran \`başla\` yazınca ya da ${LOBI_MS / 60_000} dk dolunca oyun başlar (${MIN_OYUNCU}-${MAX_OYUNCU} kişi).`,
-    'Para oyuncular arasındadır, kasa yoktur. Masa kapanınca önündeki çip cüzdanına döner.',
-    '⚠️ Kartlar özelden gelir. Bota hiç özelden yazmamış olana ulaşamayabilirim.',
+    t('🃏 *POKER MASASI* (Texas Hold\'em)', '🃏 *POKER TABLE* (Texas Hold\'em)'), '',
+    t(`${mentionOf(state.starterJid)} masa kuruyor. Giriş: *${binlik(state.giris)} XP*`, `${mentionOf(state.starterJid)} is opening a table. Buy-in: *${binlik(state.giris)} XP*`),
+    t('↩️ Oturmak için *bu mesaja* `katıl`, kalkmak için `çık` yaz.', '↩️ Reply `join` to *this message* to sit, `leave` to stand up.'),
+    t(`Kuran \`başla\` yazınca ya da ${LOBI_MS / 60_000} dk dolunca oyun başlar (${MIN_OYUNCU}-${MAX_OYUNCU} kişi).`, `The game starts when the host types \`start\` or after ${LOBI_MS / 60_000} min (${MIN_OYUNCU}-${MAX_OYUNCU} people).`),
+    t('Para oyuncular arasındadır, kasa yoktur. Masa kapanınca önündeki çip cüzdanına döner.', 'The money is between players, there is no house. When the table closes your chips return to your wallet.'),
+    t('⚠️ Kartlar özelden gelir. Bota hiç özelden yazmamış olana ulaşamayabilirim.', '⚠️ Cards come in private. I may not reach someone who has never messaged the bot privately.'),
   ].join('\n')
 }
 
@@ -326,15 +326,15 @@ export async function kartHatirlat({ sock, msg, parsed }) {
     }
     const ben = state.masa && oyuncuBul(state.masa.oyuncular, parsed)
     if (!ben || ben.cikti) continue
-    if (!ben.elde || state.masa.faz === 'bitti') return yaz(`🃏 Şu an elde değilsin. Önündeki çip: ${binlik(ben.stack)}`)
+    if (!ben.elde || state.masa.faz === 'bitti') return yaz(t(`🃏 Şu an elde değilsin. Önündeki çip: ${binlik(ben.stack)}`, `🃏 You are not in this hand. Your chips: ${binlik(ben.stack)}`))
     return yaz([
-      `🃏 El ${state.masa.el}`,
-      `Kartların: *${kartlarYaz(ben.kartlar)}*`,
+      t(`🃏 El ${state.masa.el}`, `🃏 Hand ${state.masa.el}`),
+      t(`Kartların: *${kartlarYaz(ben.kartlar)}*`, `Your cards: *${kartlarYaz(ben.kartlar)}*`),
       `Masa: ${state.masa.board.length ? kartlarYaz(state.masa.board) : '—'}`,
-      `Önündeki çip: ${binlik(ben.stack)}`,
+      t(`Önündeki çip: ${binlik(ben.stack)}`, `Your chips: ${binlik(ben.stack)}`),
     ].join('\n'))
   }
-  return yaz('Açık bir poker masasında değilsin. Masayı grupta `.poker <giriş>` ile kur.')
+  return yaz(t('Açık bir poker masasında değilsin. Masayı grupta `.poker <giriş>` ile kur.', 'You are not at an open poker table. Open one in the group with `.poker <buy-in>`.'))
 }
 
 /** `.poker <giriş>` gövdesi. Çağıran grubu, boş oyun yuvasını ve tutarı denetlemiştir. */
@@ -361,11 +361,11 @@ export async function start({ sock, msg, from, sender, senderPn, giris }) {
     },
     summarize: (s) => {
       temizle(s)
-      return { text: kapanisMetni(s, '🛑 Poker masası kapatıldı.') }
+      return { text: kapanisMetni(s, t('🛑 Poker masası kapatıldı.', '🛑 The poker table was closed.')) }
     },
     onTimeout: async () => {
       temizle(state)
-      await sock.sendMessage(from, { text: kapanisMetni(state, '⏱️ Poker masası uzun süre ilerlemedi, kapatıldı.') })
+      await sock.sendMessage(from, { text: kapanisMetni(state, t('⏱️ Poker masası uzun süre ilerlemedi, kapatıldı.', '⏱️ The poker table stalled for too long and was closed.')) })
     },
   })
   if (!state) {

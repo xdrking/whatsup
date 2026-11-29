@@ -8,8 +8,9 @@ import { t } from '../lib/dil.js'
 export default {
   name: 'coinver',
   aliases: ['coinekle'],
-  description: 'Bot sahibi: gruptaki kişiye özelden coin verir/alır',
-  usage: '.coinver <grup id> <numara ya da @lid id> <adet>',
+  en: 'givecoin',
+  description: t('Bot sahibi: gruptaki kişiye özelden coin verir/alır', 'Bot owner: give or take coins from a group member in private'),
+  usage: t('.coinver <grup id> <numara ya da @lid id> <adet>', '.givecoin <group id> <number or @lid id> <amount>'),
   category: 'ekonomi',
   // .xpver gibi: .help'te hiç görünmez, kullanımı yalnızca README'de.
   hidden: true,
@@ -32,7 +33,7 @@ export default {
       const adet = /^[+-]?\d+$/.test(adetArg || '') ? Number(adetArg) : NaN
 
       if (!grup || !numara || !Number.isSafeInteger(adet) || adet === 0) {
-        await yaz('Kullanım: `.coinver <grup id> <numara ya da @lid id> <adet>`\nÖrnek: `.coinver 120363012345678901@g.us 905551234567 5`')
+        await yaz(t('Kullanım: `.coinver <grup id> <numara ya da @lid id> <adet>`\nÖrnek: `.coinver 120363012345678901@g.us 905551234567 5`', 'Usage: `.givecoin <group id> <number or @lid id> <amount>`\nExample: `.givecoin 120363012345678901@g.us 905551234567 5`'))
         return
       }
 
@@ -41,27 +42,27 @@ export default {
         metadata = await groupMetadata(sock, grup)
       } catch (err) {
         logger.warn({ err, grup }, '.coinver: grup bilgisi alınamadı')
-        await yaz('❌ Grup bulunamadı. Id doğru mu, bot o grupta mı?')
+        await yaz(t('❌ Grup bulunamadı. Id doğru mu, bot o grupta mı?', '❌ Group not found. Is the id right, is the bot in that group?'))
         return
       }
 
       const kimlik = uyeKimligiBul(metadata, numara)
       if (!kimlik) {
-        await yaz(`❌ ${numara} bu grupta bulunamadı.\n(WhatsApp bazı gruplarda üyelerin numarasını göstermeyebilir.)`)
+        await yaz(t(`❌ ${numara} bu grupta bulunamadı.\n(WhatsApp bazı gruplarda üyelerin numarasını göstermeyebilir.)`, `❌ ${numara} was not found in this group.\n(WhatsApp may hide member numbers in some groups.)`))
         return
       }
 
       const sonuc = coinAyarla({ chatJid: grup, userJid: kimlik, adet })
       if (!sonuc) {
-        await yaz('❌ Veritabanına yazılamadı.')
+        await yaz(t('❌ Veritabanına yazılamadı.', '❌ Could not write to the database.'))
         return
       }
 
       const fark = sonuc.bakiye - sonuc.once
       await yaz([
         `✅ *${metadata.subject || grup}*`,
-        `👤 ${lookupName(kimlik) || numara}: ${fark >= 0 ? '+' : ''}${fark} coin`,
-        `🪙 Coin: ${sonuc.once} → ${sonuc.bakiye}`,
+        t(`👤 ${lookupName(kimlik) || numara}: ${fark >= 0 ? '+' : ''}${fark} coin`, `👤 ${lookupName(kimlik) || numara}: ${fark >= 0 ? '+' : ''}${fark} coins`),
+        t(`🪙 Coin: ${sonuc.once} → ${sonuc.bakiye}`, `🪙 Coins: ${sonuc.once} → ${sonuc.bakiye}`),
       ].join('\n'))
     } catch (err) {
       logger.error({ err }, '.coinver başarısız')

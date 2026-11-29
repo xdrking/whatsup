@@ -11,14 +11,20 @@ const MAX_SN = 600
 export default {
   name: 'açıkartırma',
   aliases: ['açıkarttırma', 'acikartirma', 'acikarttirma', 'mezat'],
-  description: 'Kendi XP\'ni açık artırmaya çıkar, en yüksek teklifi bot bildirir',
-  usage: '.açıkartırma <xp> <saniye>',
-  details: [
+  en: 'auction',
+  description: t('Kendi XP\'ni açık artırmaya çıkar, en yüksek teklifi bot bildirir', 'Put your own XP up for auction, the bot announces the highest bid'),
+  usage: t('.açıkartırma <xp> <saniye>', '.auction <xp> <seconds>'),
+  details: t([
     'Örnek: `.açıkartırma 500 60` — 500 XP için 60 saniyelik açık artırma başlar, herkes etiketlenir.',
     'Teklifler botun ilk mesajına sayıyla yanıt olarak yazılır, en yüksek sayı kazanır.',
     'Bot XP aktarmaz ve teklifi tahsil etmez: süre bitince kazananı yazar, satıcı `.devret` ile gönderir.',
     `Yalnızca sahip olduğun XP'yi satabilirsin. Süre ${MIN_SN}-${MAX_SN} sn.`,
-  ],
+  ], [
+    'Example: `.auction 500 60` starts a 60-second auction for 500 XP, everyone is tagged.',
+    'Bids are written as a number in reply to the bot\'s first message, the highest number wins.',
+    'The bot doesn\'t move XP or collect the bid: when time is up it names the winner, the seller sends with `.transfer`.',
+    `You can only sell XP you own. Duration ${MIN_SN}-${MAX_SN} s.`,
+  ]),
   category: 'ekonomi',
   // Her çağrı tüm gruba bildirim düşürür.
   cooldown: 60,
@@ -35,9 +41,9 @@ export default {
     const sureSn = /^\d+$/.test(sureArg || '') ? Number(sureArg) : 0
 
     if (!Number.isSafeInteger(miktar) || miktar <= 0 || !sureSn) {
-      return yaz('Kullanım: `.açıkartırma <xp> <saniye>`\nÖrnek: `.açıkartırma 500 60`')
+      return yaz(t('Kullanım: `.açıkartırma <xp> <saniye>`\nÖrnek: `.açıkartırma 500 60`', 'Usage: `.auction <xp> <seconds>`\nExample: `.auction 500 60`'))
     }
-    if (sureSn < MIN_SN || sureSn > MAX_SN) return yaz(`⏱️ Süre ${MIN_SN}-${MAX_SN} saniye olmalı.`)
+    if (sureSn < MIN_SN || sureSn > MAX_SN) return yaz(t(`⏱️ Süre ${MIN_SN}-${MAX_SN} saniye olmalı.`, `⏱️ Duration must be ${MIN_SN}-${MAX_SN} seconds.`))
 
     // Sahip XP'yi sonradan `.xpver` ile verebilir; başkaları yalnızca kendi XP'sini satar.
     const xp = getStats(from, sender).xp
