@@ -1,28 +1,32 @@
 import { trLower } from '../lib/turkishWords.js'
 import { makamRehberi } from '../lib/devlet.js'
+import { EN, t } from '../lib/dil.js'
+import { komutAdi } from './index.js'
 
 // .help başlıkları ve sırası. Komut dosyasındaki `category` alanı buradaki kodlardan
 // biri olmalı. `adlar`, `.help <kategori>` yazımlarıdır.
+// İngilizce bölüm adları her iki dilde de çalışır (Faz 97).
 const KATEGORILER = [
-  { kod: 'medya', baslik: '🖼️ *Medya*', adlar: ['medya'] },
-  { kod: 'eğlence', baslik: '🎉 *Eğlence*', adlar: ['eğlence', 'eglence'] },
-  { kod: 'grup', baslik: '👥 *Grup*', adlar: ['grup'] },
-  { kod: 'istatistik', baslik: '📊 *İstatistik*', adlar: ['istatistik'] },
-  { kod: 'araç', baslik: '🛠️ *Araçlar*', adlar: ['araç', 'arac', 'araçlar', 'araclar'] },
-  { kod: 'oyun', baslik: '🎮 *Oyunlar*', adlar: ['oyun', 'oyunlar'] },
-  { kod: 'kumar', baslik: '🎰 *Kumar*', adlar: ['kumar'] },
-  { kod: 'ekonomi', baslik: '💰 *Ekonomi*', adlar: ['ekonomi'] },
-  { kod: 'toplum', baslik: '🏘️ *Toplum*', adlar: ['toplum'] },
+  { kod: 'medya', baslik: t('🖼️ *Medya*', '🖼️ *Media*'), adlar: ['medya', 'media'] },
+  { kod: 'eğlence', baslik: t('🎉 *Eğlence*', '🎉 *Fun*'), adlar: ['eğlence', 'eglence', 'fun'] },
+  { kod: 'grup', baslik: t('👥 *Grup*', '👥 *Group*'), adlar: ['grup', 'group'] },
+  { kod: 'istatistik', baslik: t('📊 *İstatistik*', '📊 *Stats*'), adlar: ['istatistik', 'stats', 'statistics'] },
+  { kod: 'araç', baslik: t('🛠️ *Araçlar*', '🛠️ *Tools*'), adlar: ['araç', 'arac', 'araçlar', 'araclar', 'tools', 'tool'] },
+  { kod: 'oyun', baslik: t('🎮 *Oyunlar*', '🎮 *Games*'), adlar: ['oyun', 'oyunlar', 'games', 'game'] },
+  { kod: 'kumar', baslik: t('🎰 *Kumar*', '🎰 *Gambling*'), adlar: ['kumar', 'gambling', 'casino'] },
+  { kod: 'ekonomi', baslik: t('💰 *Ekonomi*', '💰 *Economy*'), adlar: ['ekonomi', 'economy'] },
+  { kod: 'toplum', baslik: t('🏘️ *Toplum*', '🏘️ *Society*'), adlar: ['toplum', 'society'] },
 ]
 const TUM_LISTE = new Set(['tümü', 'tumu', 'hepsi', 'all'])
 
-const adSirasi = (a, b) => a.name.localeCompare(b.name, 'tr')
+const adSirasi = (a, b) => komutAdi(a).localeCompare(komutAdi(b), EN ? 'en' : 'tr')
 
 export default {
   name: 'help',
-  aliases: ['yardim', 'yardım', 'menu', 'komutlar'],
-  description: 'Komut menüsünü, bir bölümü ya da tek komutun ayrıntısını gösterir',
-  usage: '.help  —  .help oyun  —  .help sticker  —  .help başkan  —  .help tümü',
+  en: 'help',
+  aliases: ['yardim', 'yardım', 'menu', 'komutlar', 'commands'],
+  description: t('Komut menüsünü, bir bölümü ya da tek komutun ayrıntısını gösterir', 'Shows the command menu, a section or one command in detail'),
+  usage: t('.help  —  .help oyun  —  .help sticker  —  .help başkan  —  .help tümü', '.help  —  .help games  —  .help sticker  —  .help president  —  .help all'),
   category: 'araç',
   ownerOnly: false,
 
@@ -36,7 +40,7 @@ export default {
     const visible = [...new Set(commands.values())].filter((c) => !gizli(c))
 
     const yaz = (text) => sock.sendMessage(from, { text }, { quoted: msg })
-    const satir = (c) => `• \`${prefix}${c.name}\` — ${c.description}${c.ownerOnly ? ' _(sadece sahip)_' : ''}`
+    const satir = (c) => `• \`${prefix}${komutAdi(c)}\` — ${c.description}${c.ownerOnly ? t(' _(sadece sahip)_', ' _(owner only)_') : ''}`
     const uyeleri = (kod) => visible.filter((c) => c.category === kod).toSorted(adSirasi)
 
     // Kategorisi unutulmuş komut listeden kaybolmasın: sona "Diğer" olarak düşer.
@@ -44,7 +48,7 @@ export default {
     const digerleri = visible.filter((c) => !bilinen.has(c.category)).toSorted(adSirasi)
     const bolumler = [
       ...KATEGORILER.map((k) => ({ ...k, komutlar: uyeleri(k.kod) })),
-      { baslik: '📦 *Diğer*', adlar: [], komutlar: digerleri },
+      { baslik: t('📦 *Diğer*', '📦 *Other*'), adlar: [], komutlar: digerleri },
     ].filter((b) => b.komutlar.length)
 
     const istek = trLower(args[0] || '')
@@ -57,8 +61,8 @@ export default {
     // `.help grup` kategoridir, aynı adlı komut `.help .grup` ile açılır.
     const bolum = bolumler.find((b) => b.adlar.includes(istek))
     if (bolum) {
-      const ayniAd = commands.get(istek)?.name === istek ? [`\`${prefix}${istek}\` komutu için: \`${prefix}help ${prefix}${istek}\``] : []
-      await yaz([bolum.baslik, '', ...bolum.komutlar.map(satir), '', ...ayniAd, `Ayrıntı: \`${prefix}help <komut>\``].join('\n'))
+      const ayniAd = commands.get(istek) && komutAdi(commands.get(istek)) === istek ? [t(`\`${prefix}${istek}\` komutu için: \`${prefix}help ${prefix}${istek}\``, `For the \`${prefix}${istek}\` command: \`${prefix}help ${prefix}${istek}\``)] : []
+      await yaz([bolum.baslik, '', ...bolum.komutlar.map(satir), '', ...ayniAd, t(`Ayrıntı: \`${prefix}help <komut>\``, `Details: \`${prefix}help <command>\``)].join('\n'))
       return
     }
 
@@ -76,31 +80,32 @@ export default {
       // Rehberi olan gizli komut (.darbe) yalnızca sahibe ve özelden açılır: grupta herkes görürdü.
       const sahibeOzel = command?.hidden && command.details?.length && isOwner && parsed?.isGroup === false
       if (!command || (gizli(command) && !sahibeOzel)) {
-        await yaz(`\`${wanted}\` diye bir komut yok. Listeyi görmek için \`${prefix}help\`.`)
+        await yaz(t(`\`${wanted}\` diye bir komut yok. Listeyi görmek için \`${prefix}help\`.`, `There is no \`${wanted}\` command. Type \`${prefix}help\` for the list.`))
         return
       }
 
-      const digerAdlar = (command.aliases || []).map((a) => `${prefix}${a}`).join(', ')
+      const ad = komutAdi(command)
+      const digerAdlar = [command.name, command.en, ...(command.aliases || [])].filter((a) => a && a !== ad).map((a) => `${prefix}${a}`).join(', ')
 
       await yaz([
-        `*${prefix}${command.name}*`,
+        `*${prefix}${ad}*`,
         command.description,
         '',
-        `Kullanım: \`${command.usage}\``,
+        `${t('Kullanım', 'Usage')}: \`${command.usage}\``,
         // Karmaşık komutlar örnekli açıklama taşır; basit komutlarda yoktur.
         ...(command.details?.length ? ['', ...command.details] : []),
-        ...(digerAdlar ? ['', `Diğer adları: ${digerAdlar}`] : []),
+        ...(digerAdlar ? ['', `${t('Diğer adları', 'Other names')}: ${digerAdlar}`] : []),
       ].join('\n'))
       return
     }
 
     await yaz([
-      `🤖 *${botName}* — ${visible.length} komut`,
-      ...bolumler.flatMap((b) => ['', `${b.baslik} (${b.komutlar.length})`, b.komutlar.map((c) => `${prefix}${c.name}`).join('  ')]),
+      `🤖 *${botName}* — ${visible.length} ${t('komut', 'commands')}`,
+      ...bolumler.flatMap((b) => ['', `${b.baslik} (${b.komutlar.length})`, b.komutlar.map((c) => `${prefix}${komutAdi(c)}`).join('  ')]),
       '',
-      `📖 Bir bölüm: \`${prefix}help oyun\``,
-      `🔎 Bir komut: \`${prefix}help sticker\``,
-      `📜 Açıklamalı liste: \`${prefix}help tümü\``,
+      t(`📖 Bir bölüm: \`${prefix}help oyun\``, `📖 A section: \`${prefix}help games\``),
+      t(`🔎 Bir komut: \`${prefix}help sticker\``, `🔎 A command: \`${prefix}help sticker\``),
+      t(`📜 Açıklamalı liste: \`${prefix}help tümü\``, `📜 Full list: \`${prefix}help all\``),
     ].join('\n'))
   },
 }

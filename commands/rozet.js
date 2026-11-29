@@ -1,8 +1,9 @@
 import { ROZETLER } from '../lib/rozet.js'
 import { getBusiestHour, getDailyStreak, getStats, seviye } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 
 export default {
   name: 'rozet',

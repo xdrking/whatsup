@@ -5,6 +5,7 @@ import { botHesabiMi } from '../lib/stats.js'
 import { displayName, fetchAvatar, resolveTargets } from '../lib/target.js'
 import { grupWrapped, kisiWrapped, OYUN_ADI } from '../lib/wrapped.js'
 import { wrappedKarti } from '../lib/wrappedKart.js'
+import { YEREL } from '../lib/dil.js'
 
 const GRUP_ADLARI = new Set(['grup', 'group', 'herkes'])
 
@@ -23,14 +24,14 @@ const BIRIMLER = [[1e18, 'kentilyon'], [1e15, 'katrilyon'], [1e12, 'trilyon'], [
 export function kisaSayi(n) {
   const mutlak = Math.abs(n)
   for (const [esik, ad] of BIRIMLER) {
-    if (mutlak >= esik) return `${(n / esik).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${ad}`
+    if (mutlak >= esik) return `${(n / esik).toLocaleString(YEREL, { maximumFractionDigits: 1 })} ${ad}`
   }
   return binlik(n)
 }
 
 const isaretli = (n) => `${n > 0 ? '+' : ''}${kisaSayi(n)}`
 const saatYaz = (s) => (s === null ? '—' : `${String(s).padStart(2, '0')}:00`)
-const yuzde = (oran) => `%${(oran * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+const yuzde = (oran) => `%${(oran * 100).toLocaleString(YEREL, { maximumFractionDigits: 1 })}`
 const oyunAdi = (kod) => OYUN_ADI[kod] ?? kod
 const aralik = (ilk) => (ilk ? `${tarihYaz(ilk)} → bugün` : 'İlk kayıttan bugüne')
 const DIP = 'Toplamlar botun ilk gününden, günlük veriler panel kaydından beri.'

@@ -1,12 +1,13 @@
 import logger from '../lib/logger.js'
 import { getJson } from '../lib/http.js'
+import { YEREL } from '../lib/dil.js'
 
 // Aladhan: ücretsiz, API key yok. method=13 Diyanet İşleri Başkanlığı hesabıdır.
 const VAKIT_URL = 'https://api.aladhan.com/v1/timingsByAddress'
 const DIYANET = '13'
 
 // Aladhan tarihi İngilizce verir ("31 Oct 2026"); gösterimde Türkçe kullanılır.
-const tarihBicimi = new Intl.DateTimeFormat('tr-TR', {
+const tarihBicimi = new Intl.DateTimeFormat(YEREL, {
   day: 'numeric',
   month: 'long',
   year: 'numeric',

@@ -1,5 +1,6 @@
 import logger from '../lib/logger.js'
 import { getJson } from '../lib/http.js'
+import { YEREL } from '../lib/dil.js'
 
 // AFAD'ın açık deprem servisi: API key istemez. Tarihler UTC verilir ve UTC döner.
 const AFAD_URL = 'https://deprem.afad.gov.tr/apiv2/event/filter'
@@ -10,7 +11,7 @@ const VARSAYILAN_MIN = 2.5
 const GUN_VARSAYILAN = 1
 const GUN_BUYUKLUK_ILE = 7
 
-const saatBicimi = new Intl.DateTimeFormat('tr-TR', {
+const saatBicimi = new Intl.DateTimeFormat(YEREL, {
   timeZone: 'Europe/Istanbul',
   day: '2-digit',
   month: '2-digit',

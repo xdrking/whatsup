@@ -4,8 +4,9 @@ import { oyunOlcegi, REFERANS_KUR } from '../lib/coin.js'
 import { sezonDurumu } from '../lib/stats.js'
 import { displayName, mentionOf } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 const MADALYA = ['🥇', '🥈', '🥉']
 
 export default {

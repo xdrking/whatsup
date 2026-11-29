@@ -1,6 +1,7 @@
 import { isAdmin, requireGroupMetadata } from '../lib/group.js'
+import { YEREL } from '../lib/dil.js'
 
-const tarih = new Intl.DateTimeFormat('tr-TR', {
+const tarih = new Intl.DateTimeFormat(YEREL, {
   dateStyle: 'medium',
   timeStyle: 'short',
   timeZone: 'Europe/Istanbul',

@@ -7,11 +7,12 @@ import { trLower } from '../lib/turkishWords.js'
 import { MIN_YATIRIM, riskCoz, YATIRIM_SAATI } from '../lib/yatirim.js'
 import { sureYaz } from './cark.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
 const KAPALI = '📊 Yatırım şu an kapalı, sonra dene.'
 
 function riskSatiri(risk) {
-  return RISKLER[risk].sonuclar.map(([y, a]) => `%${a} ihtimalle ×${(y / 100).toLocaleString('tr-TR')}`).join(', ')
+  return RISKLER[risk].sonuclar.map(([y, a]) => `%${a} ihtimalle ×${(y / 100).toLocaleString(YEREL)}`).join(', ')
 }
 
 export default {
@@ -49,7 +50,7 @@ export default {
         }
         const fark = s.odeme - s.miktar
         return await yaz([
-          `📊 ${RISKLER[s.risk].ad} yatırımın sonuçlandı: ×${(s.carpan / 100).toLocaleString('tr-TR')}`,
+          `📊 ${RISKLER[s.risk].ad} yatırımın sonuçlandı: ×${(s.carpan / 100).toLocaleString(YEREL)}`,
           `${fark >= 0 ? '📈 Kâr' : '📉 Zarar'}: ${binlik(Math.abs(fark))} XP`,
           `💰 Gelen: ${binlik(s.odeme)} XP  •  👛 Cüzdan: ${binlik(s.xp)} XP`,
         ].join('\n'))

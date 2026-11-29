@@ -1,8 +1,9 @@
 import { formatAgo } from '../lib/activity.js'
 import { botHesabiMi, getBusiestHour, getStats, seviye } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 
 function ikiHane(value) {
   return String(value).padStart(2, '0')

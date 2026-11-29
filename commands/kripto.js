@@ -4,8 +4,9 @@ import { binlik, xpButcesi } from '../lib/sayi.js'
 import { getStats, kriptoAl, kriptoDurumu, kriptoSat } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
-const dolar = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const dolar = new Intl.NumberFormat(YEREL, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const KAPALI = '🟠 Kripto piyasası şu an kapalı, sonra dene.'
 const FIYAT_YOK = '🟠 Bitcoin fiyatı şu an alınamıyor, alım satım yapılamaz. Biraz sonra dene.'
 

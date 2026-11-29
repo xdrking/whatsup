@@ -7,8 +7,9 @@ import { mentionOf, resolveTargets } from '../lib/target.js'
 import { getGame } from '../games/gameManager.js'
 import { start } from '../games/evlilik.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
-const tarihBicimi = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'long' })
+const tarihBicimi = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', dateStyle: 'long' })
 
 export default {
   name: 'evlen',

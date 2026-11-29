@@ -4,8 +4,9 @@ import { MIN_ODUL, ODUL_KESINTI_YUZDESI } from '../lib/soygun.js'
 import { odulKoy, odulListesi } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 
 export default {
   name: 'ödül',

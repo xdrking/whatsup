@@ -1,8 +1,9 @@
 import { CalcError, calculate } from '../lib/calc.js'
+import { YEREL } from '../lib/dil.js'
 
 const MAX_UZUNLUK = 100
 
-const sayi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 10 })
+const sayi = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 10 })
 
 export default {
   name: 'hesap',

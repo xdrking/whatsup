@@ -5,8 +5,9 @@ import { mulkBul } from '../lib/mulk.js'
 import { btcFiyati, SULY, sulyCoz, sulyYaz } from '../lib/kripto.js'
 import { bankaDurumu, botHesabiMi, hacizEt, kriptoHaciz, mulkHaciz } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 const KAPALI = '⚖️ Haciz şu an yapılamıyor.'
 
 export default {

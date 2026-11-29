@@ -10,9 +10,10 @@ import { miktarCoz } from '../lib/kumar.js'
 import { krediCek, krediDurumu, krediOde } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import { sureYaz } from './cark.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
-const kat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 })
+const sayi = new Intl.NumberFormat(YEREL)
+const kat = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 1 })
 const KAPALI = '💳 Kredi servisi şu an kapalı, sonra dene.'
 const KULLANIM = '💳 Kullanım: `.kredi çek <ürün no> <miktar|max> [vade saat]`  (ör. `.kredi çek 5 10m 6`)'
 

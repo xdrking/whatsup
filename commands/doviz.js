@@ -1,5 +1,6 @@
 import logger from '../lib/logger.js'
 import { getJson } from '../lib/http.js'
+import { YEREL } from '../lib/dil.js'
 
 // Frankfurter: Avrupa Merkez Bankası'nın günlük referans kurları, API key yok.
 // Anlık piyasa kuru değildir; iş günlerinde bir kez güncellenir.
@@ -19,7 +20,7 @@ const ESANLAM = {
   sterlin: 'GBP', pound: 'GBP', gbp: 'GBP', frank: 'CHF', chf: 'CHF', yen: 'JPY', jpy: 'JPY',
 }
 
-const tl = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const tl = new Intl.NumberFormat(YEREL, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 
 /** Her para birimi için 1 birimin TL karşılığı. Kurlar EUR tabanlı gelir, TL'ye çevrilir. */
 async function tlKurlari() {

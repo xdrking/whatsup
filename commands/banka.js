@@ -7,9 +7,10 @@ import { sureYaz } from './cark.js'
 import { bankaCek, bankaDurumu, bankaYatir, faizDurumu } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
-const ondalik = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 })
+const sayi = new Intl.NumberFormat(YEREL)
+const ondalik = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 2 })
 
 export default {
   name: 'banka',

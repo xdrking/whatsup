@@ -9,8 +9,9 @@ import { piyasaOlayi } from '../lib/olay.js'
 import { trLower } from '../lib/turkishWords.js'
 import { vitrinUrunu } from '../lib/vitrin.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 
 export default {
   name: 'market',

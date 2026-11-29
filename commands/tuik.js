@@ -6,8 +6,9 @@ import { binlik } from '../lib/sayi.js'
 import { ekonomiDurumu } from '../lib/stats.js'
 import { displayName } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
-const yuzde = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 })
+const yuzde = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 1 })
 
 function enflasyon(simdi, onceki) {
   return onceki?.arz ? ((simdi - onceki.arz) / onceki.arz) * 100 : null
@@ -35,7 +36,7 @@ export function uyariSatirlari(e) {
   return lines
 }
 
-const dolar = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
+const dolar = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 0 })
 
 /** Suly'nin son işlem fiyatı, XP karşılığı ve üyelerin elindeki toplamı. Fiyat hiç çekilmediyse satır yok. */
 export function sulySatirlari(suly) {

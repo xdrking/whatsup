@@ -4,11 +4,12 @@ import { susturulanUyeler, uyeSerbest, uyeSustur } from '../lib/uyeSustur.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { YEREL } from '../lib/dil.js'
 
 const KULLANIM = 'Kullanım: `.sustur @kişi [dakika]`  •  `.sustur kaldır @kişi`  •  `.sustur liste`'
 
 function saatYaz(ms) {
-  return new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(ms)
+  return new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(ms)
 }
 
 export default {

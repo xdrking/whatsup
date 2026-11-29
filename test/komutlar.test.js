@@ -19,7 +19,7 @@ test('bütün komut dosyaları yüklendi, ad çakışması yok', async () => {
   )
   assert.equal(tekil.length, dosyalar.length)
 
-  const adlar = tekil.flatMap((c) => [c.name, ...(c.aliases || [])].map((a) => a.toLowerCase()))
+  const adlar = tekil.flatMap((c) => [...new Set([c.name, ...(c.en ? [c.en] : []), ...(c.aliases || [])].map((a) => a.toLowerCase()))])
   assert.equal(new Set(adlar).size, adlar.length, 'bir ad ya da alias iki komutta kullanılmış')
 })
 
@@ -75,6 +75,19 @@ test('data/*.json havuzları boş olmayan string dizisi', async () => {
     const veri = JSON.parse(await readFile(new URL(f, klasor), 'utf8'))
     assert.ok(Array.isArray(veri) && veri.length, f)
     assert.ok(veri.every((s) => typeof s === 'string' && s.trim()), f)
+  }
+})
+
+test('data/en/*.json İngilizce havuzlar: her biri bir Türkçe havuzun karşılığı, {user} korunur', async () => {
+  const tr = new URL('../data/', import.meta.url)
+  const en = new URL('../data/en/', import.meta.url)
+  const turkce = new Set((await readdir(tr)).filter((x) => x.endsWith('.json')))
+  for (const f of (await readdir(en)).filter((x) => x.endsWith('.json'))) {
+    assert.ok(turkce.has(f), `data/en/${f}: Türkçe karşılığı yok`)
+    const veri = JSON.parse(await readFile(new URL(f, en), 'utf8'))
+    assert.ok(Array.isArray(veri) && veri.length && veri.every((s) => typeof s === 'string' && s.trim()), f)
+    const hedefli = JSON.parse(await readFile(new URL(f, tr), 'utf8')).every((s) => s.includes('{user}'))
+    if (hedefli) assert.ok(veri.every((s) => s.includes('{user}')), `data/en/${f}: {user} eksik`)
   }
 })
 

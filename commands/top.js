@@ -1,8 +1,9 @@
 import { requireGroup } from '../lib/group.js'
 import { getLeaderboard, seviye } from '../lib/stats.js'
 import { displayName } from '../lib/target.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 const MADALYA = ['🥇', '🥈', '🥉']
 const VARSAYILAN_LIMIT = 10
 const MAX_LIMIT = 25

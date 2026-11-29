@@ -2,6 +2,10 @@ import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import logger from '../lib/logger.js'
+import { EN } from '../lib/dil.js'
+
+/** Komutun gösterilen adı: İngilizce kurulumda `en` alanı (varsa), yoksa `name` (Faz 97). */
+export const komutAdi = (c) => (EN && c.en ? c.en : c.name)
 
 const COMMANDS_DIR = path.dirname(fileURLToPath(import.meta.url))
 
@@ -29,7 +33,8 @@ export async function loadCommands() {
         continue
       }
 
-      for (const key of [command.name, ...(command.aliases || [])]) {
+      // `en` İngilizce asıl addır, iki dilde de çalışır; .help İngilizce kurulumda onu gösterir.
+      for (const key of [command.name, ...(command.en ? [command.en] : []), ...(command.aliases || [])]) {
         const alias = String(key).toLowerCase()
         if (commands.has(alias)) {
           logger.warn({ file, alias }, 'Komut adı çakışıyor, bu ad atlandı')

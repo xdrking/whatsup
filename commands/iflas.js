@@ -2,8 +2,9 @@ import logger from '../lib/logger.js'
 import { requireGroup } from '../lib/group.js'
 import { IFLAS_KREDI_YASAK_SAATI, IFLAS_YASAK_SAATI } from '../lib/kredi.js'
 import { iflasEt } from '../lib/stats.js'
+import { YEREL } from '../lib/dil.js'
 
-const sayi = new Intl.NumberFormat('tr-TR')
+const sayi = new Intl.NumberFormat(YEREL)
 
 export default {
   name: 'iflas',
