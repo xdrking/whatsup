@@ -4,6 +4,7 @@ import logger from '../lib/logger.js'
 import { oyunOdulu, oyunTutari } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame, touchGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const XP_TAHMIN = 50
 const SURE_MS = 10 * 60_000
@@ -17,7 +18,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const ham = body.trim()
 
   if (!/^\d+$/.test(ham) || Number(ham) < 1 || Number(ham) > UST_SINIR) {
-    const result = await yaz({ text: `🔢 1 ile ${UST_SINIR} arasında bir sayı yaz.` })
+    const result = await yaz({ text: t(`🔢 1 ile ${UST_SINIR} arasında bir sayı yaz.`, `🔢 Type a number between 1 and ${UST_SINIR}.`) })
     setLastMessage(from, result?.key?.id)
     return
   }
@@ -32,10 +33,10 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await yaz({
       text: [
-        '🎉 *DOĞRU!*',
+        t('🎉 *DOĞRU!*', '🎉 *CORRECT!*'),
         '',
-        `🏆 ${mentionOf(parsed.sender)} bildi: *${state.sayi}*`,
-        `🎯 ${state.deneme} tahminde bulundu.`,
+        t(`🏆 ${mentionOf(parsed.sender)} bildi: *${state.sayi}*`, `🏆 ${mentionOf(parsed.sender)} got it: *${state.sayi}*`),
+        t(`🎯 ${state.deneme} tahminde bulundu.`, `🎯 Found in ${state.deneme} guesses.`),
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
       mentions: [parsed.sender],
@@ -44,7 +45,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   touchGame(from)
-  const result = await yaz({ text: tahmin < state.sayi ? `⬆️ ${tahmin}'den yukarı` : `⬇️ ${tahmin}'den aşağı` })
+  const result = await yaz({ text: tahmin < state.sayi ? t(`⬆️ ${tahmin}'den yukarı`, `⬆️ Higher than ${tahmin}`) : t(`⬇️ ${tahmin}'den aşağı`, `⬇️ Lower than ${tahmin}`) })
   setLastMessage(from, result?.key?.id)
 }
 
@@ -59,9 +60,9 @@ export async function start({ sock, msg, from, sender }) {
     deneme: 0,
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => ({ text: `🛑 Oyun elle bitirildi. Sayı *${s.sayi}* idi.` }),
+    summarize: (s) => ({ text: t(`🛑 Oyun elle bitirildi. Sayı *${s.sayi}* idi.`, `🛑 The game was ended manually. The number was *${s.sayi}*.`) }),
     onTimeout: async () => {
-      await sock.sendMessage(from, { text: `⏱️ 10 dakikadır tahmin gelmedi. Sayı *${state.sayi}* idi.` })
+      await sock.sendMessage(from, { text: t(`⏱️ 10 dakikadır tahmin gelmedi. Sayı *${state.sayi}* idi.`, `⏱️ No guesses for 10 minutes. The number was *${state.sayi}*.`) })
     },
   })
 
@@ -71,10 +72,10 @@ export async function start({ sock, msg, from, sender }) {
     from,
     {
       text: [
-        '🔢 *SAYI TAHMİNİ*',
+        t('🔢 *SAYI TAHMİNİ*', '🔢 *GUESS THE NUMBER*'),
         '',
-        `1 ile ${UST_SINIR} arasında bir sayı tuttum.`,
-        `↩️ Botun son mesajına sayı yaz. İlk bilen +${binlik(oyunTutari(from, XP_TAHMIN))} XP alır.`,
+        t(`1 ile ${UST_SINIR} arasında bir sayı tuttum.`, `I picked a number between 1 and ${UST_SINIR}.`),
+        t(`↩️ Botun son mesajına sayı yaz. İlk bilen +${binlik(oyunTutari(from, XP_TAHMIN))} XP alır.`, `↩️ Reply to the bot\'s latest message with a number. The first to get it gets +${binlik(oyunTutari(from, XP_TAHMIN))} XP.`),
       ].join('\n'),
     },
     { quoted: msg },

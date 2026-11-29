@@ -1,0 +1,228 @@
+[
+  {
+    "emoji": "🦁👑",
+    "type": "Movie",
+    "answer": "The Lion King",
+    "aliases": [
+      "Lion King"
+    ]
+  },
+  {
+    "emoji": "🚢🧊💔",
+    "type": "Movie",
+    "answer": "Titanic"
+  },
+  {
+    "emoji": "🕷️🧑",
+    "type": "Movie",
+    "answer": "Spider-Man",
+    "aliases": [
+      "Spiderman"
+    ]
+  },
+  {
+    "emoji": "🦖🏝️",
+    "type": "Movie",
+    "answer": "Jurassic Park"
+  },
+  {
+    "emoji": "👻🚫",
+    "type": "Movie",
+    "answer": "Ghostbusters"
+  },
+  {
+    "emoji": "🧙‍♂️💍🌋",
+    "type": "Movie",
+    "answer": "The Lord of the Rings",
+    "aliases": [
+      "Lord of the Rings",
+      "LOTR"
+    ]
+  },
+  {
+    "emoji": "⚡👓🧙",
+    "type": "Movie",
+    "answer": "Harry Potter"
+  },
+  {
+    "emoji": "🐠🔍",
+    "type": "Movie",
+    "answer": "Finding Nemo",
+    "aliases": [
+      "Nemo"
+    ]
+  },
+  {
+    "emoji": "❄️👸⛄",
+    "type": "Movie",
+    "answer": "Frozen"
+  },
+  {
+    "emoji": "🦇🧔",
+    "type": "Movie",
+    "answer": "Batman"
+  },
+  {
+    "emoji": "👽📞🏠",
+    "type": "Movie",
+    "answer": "E.T."
+  },
+  {
+    "emoji": "🦈🏊",
+    "type": "Movie",
+    "answer": "Jaws"
+  },
+  {
+    "emoji": "🤠🧸🚀",
+    "type": "Movie",
+    "answer": "Toy Story"
+  },
+  {
+    "emoji": "🧟🌍",
+    "type": "Movie",
+    "answer": "World War Z"
+  },
+  {
+    "emoji": "🐀👨‍🍳",
+    "type": "Movie",
+    "answer": "Ratatouille"
+  },
+  {
+    "emoji": "🏴‍☠️🦜⚓",
+    "type": "Movie",
+    "answer": "Pirates of the Caribbean"
+  },
+  {
+    "emoji": "🦍🏙️",
+    "type": "Movie",
+    "answer": "King Kong"
+  },
+  {
+    "emoji": "🐼🥋",
+    "type": "Movie",
+    "answer": "Kung Fu Panda"
+  },
+  {
+    "emoji": "🎈🏠👴",
+    "type": "Movie",
+    "answer": "Up"
+  },
+  {
+    "emoji": "🤖❤️🌱",
+    "type": "Movie",
+    "answer": "WALL-E",
+    "aliases": [
+      "Wall-E",
+      "Walle"
+    ]
+  },
+  {
+    "emoji": "🐉👑🔥",
+    "type": "Series",
+    "answer": "Game of Thrones",
+    "aliases": [
+      "GoT"
+    ]
+  },
+  {
+    "emoji": "🧪💰🚐",
+    "type": "Series",
+    "answer": "Breaking Bad"
+  },
+  {
+    "emoji": "👦🚲👾🔦",
+    "type": "Series",
+    "answer": "Stranger Things"
+  },
+  {
+    "emoji": "☕👫🛋️",
+    "type": "Series",
+    "answer": "Friends"
+  },
+  {
+    "emoji": "🧟‍♂️🚶",
+    "type": "Series",
+    "answer": "The Walking Dead",
+    "aliases": [
+      "Walking Dead"
+    ]
+  },
+  {
+    "emoji": "🦑🎮💵",
+    "type": "Series",
+    "answer": "Squid Game"
+  },
+  {
+    "emoji": "👑🇬🇧",
+    "type": "Series",
+    "answer": "The Crown"
+  },
+  {
+    "emoji": "🏥🩺❤️",
+    "type": "Series",
+    "answer": "Grey's Anatomy",
+    "aliases": [
+      "Greys Anatomy"
+    ]
+  },
+  {
+    "emoji": "🏢📄😐",
+    "type": "Series",
+    "answer": "The Office"
+  },
+  {
+    "emoji": "💎💍",
+    "type": "Song",
+    "answer": "Diamonds"
+  },
+  {
+    "emoji": "☔🎤",
+    "type": "Song",
+    "answer": "Umbrella"
+  },
+  {
+    "emoji": "🌙🚶",
+    "type": "Song",
+    "answer": "Billie Jean"
+  },
+  {
+    "emoji": "👋🌍",
+    "type": "Song",
+    "answer": "Hello"
+  },
+  {
+    "emoji": "🔥🔥",
+    "type": "Song",
+    "answer": "Firework"
+  },
+  {
+    "emoji": "🌧️💜",
+    "type": "Song",
+    "answer": "Purple Rain"
+  },
+  {
+    "emoji": "🚗🏁",
+    "type": "Song",
+    "answer": "Life is a Highway"
+  },
+  {
+    "emoji": "🍑🎵",
+    "type": "Song",
+    "answer": "Peaches"
+  },
+  {
+    "emoji": "🕺🍑",
+    "type": "Song",
+    "answer": "Uptown Funk"
+  },
+  {
+    "emoji": "😢🌧️",
+    "type": "Song",
+    "answer": "Someone Like You"
+  },
+  {
+    "emoji": "🐯👁️",
+    "type": "Song",
+    "answer": "Eye of the Tiger"
+  }
+]

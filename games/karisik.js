@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { binlik } from '../lib/sayi.js'
 import { randomInt } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -7,14 +8,14 @@ import { mentionOf } from '../lib/target.js'
 import { trUpper } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
 import { katla } from './kimim.js'
-import { t } from '../lib/dil.js'
+import { t, veriYolu } from '../lib/dil.js'
 
 const XP_KARISIK = 50
 const SURE_MS = 5 * 60_000
 const IPUCU_ARALIGI = 3
 const MIN_HARF = 4
 
-const VERI = new URL('./kelimeler.json', import.meta.url)
+const VERI = veriYolu(fileURLToPath(new URL('.', import.meta.url)), 'kelimeler.json')
 
 /** Harfleri karıştırır; kelimenin kendisi çıkmaz (tüm harfleri aynı kelime hariç). */
 export function harfleriKaristir(kelime, rnd = randomInt) {
@@ -42,9 +43,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await yaz({
       text: [
-        '🎉 *DOĞRU!*',
+        t('🎉 *DOĞRU!*', '🎉 *CORRECT!*'),
         '',
-        `🏆 ${mentionOf(parsed.sender)} bildi: *${trUpper(state.kelime)}*`,
+        t(`🏆 ${mentionOf(parsed.sender)} bildi: *${trUpper(state.kelime)}*`, `🏆 ${mentionOf(parsed.sender)} got it: *${trUpper(state.kelime)}*`),
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
       mentions: [parsed.sender],
@@ -53,10 +54,10 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   state.yanlis += 1
-  const lines = [`❌ ${mentionOf(parsed.sender)} yanlış.`]
+  const lines = [t(`❌ ${mentionOf(parsed.sender)} yanlış.`, `❌ ${mentionOf(parsed.sender)} wrong.`)]
   const acik = Math.min(Math.floor(state.yanlis / IPUCU_ARALIGI), state.kelime.length - 1)
   if (state.yanlis % IPUCU_ARALIGI === 0) {
-    lines.push(`💡 Başlangıç: *${trUpper(state.kelime.slice(0, acik))}…*`)
+    lines.push(t(`💡 Başlangıç: *${trUpper(state.kelime.slice(0, acik))}…*`, `💡 Starts with: *${trUpper(state.kelime.slice(0, acik))}…*`))
   }
 
   const result = await yaz({ text: lines.join('\n'), mentions: [parsed.sender] })
@@ -72,7 +73,7 @@ export async function start({ sock, msg, from, sender }) {
     havuz = JSON.parse(await readFile(VERI, 'utf8')).filter((k) => [...k].length >= MIN_HARF)
   } catch (err) {
     logger.error({ err }, 'games/kelimeler.json okunamadı')
-    return yaz('🔀 Oyun şu an kullanılamıyor.')
+    return yaz(t('🔀 Oyun şu an kullanılamıyor.', '🔀 The game is not available right now.'))
   }
 
   const kelime = havuz[randomInt(havuz.length)]
@@ -86,9 +87,9 @@ export async function start({ sock, msg, from, sender }) {
     yanlis: 0,
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => ({ text: `🛑 Oyun elle bitirildi. Kelime: *${trUpper(s.kelime)}*` }),
+    summarize: (s) => ({ text: t(`🛑 Oyun elle bitirildi. Kelime: *${trUpper(s.kelime)}*`, `🛑 The game was ended manually. The word was *${trUpper(s.kelime)}*`) }),
     onTimeout: async () => {
-      await sock.sendMessage(from, { text: `⏱️ 5 dakika doldu. Kelime: *${trUpper(state.kelime)}*` })
+      await sock.sendMessage(from, { text: t(`⏱️ 5 dakika doldu. Kelime: *${trUpper(state.kelime)}*`, `⏱️ 5 minutes are up. The word was *${trUpper(state.kelime)}*`) })
     },
   })
 
@@ -96,11 +97,11 @@ export async function start({ sock, msg, from, sender }) {
   if (!state) return yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
 
   const result = await yaz([
-    '🔀 *KARIŞIK KELİME*',
+    t('🔀 *KARIŞIK KELİME*', '🔀 *SCRAMBLED WORD*'),
     '',
     `*${trUpper(harfleriKaristir(kelime)).split('').join(' ')}*`,
     '',
-    `↩️ Doğru kelimeyi botun son mesajına yaz. İlk bilen +${binlik(oyunTutari(from, XP_KARISIK))} XP alır. ⏱️ 5 dk`,
+    t(`↩️ Doğru kelimeyi botun son mesajına yaz. İlk bilen +${binlik(oyunTutari(from, XP_KARISIK))} XP alır. ⏱️ 5 dk`, `↩️ Reply to the bot\'s latest message with the right word. The first to get it gets +${binlik(oyunTutari(from, XP_KARISIK))} XP. ⏱️ 5 min`),
   ].join('\n'))
 
   const id = result?.key?.id

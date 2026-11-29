@@ -1,0 +1,402 @@
+[
+  {
+    "kelime": "Car",
+    "yasak": [
+      "wheel",
+      "drive",
+      "road",
+      "engine",
+      "fuel"
+    ]
+  },
+  {
+    "kelime": "Sea",
+    "yasak": [
+      "water",
+      "blue",
+      "wave",
+      "swim",
+      "beach"
+    ]
+  },
+  {
+    "kelime": "Phone",
+    "yasak": [
+      "call",
+      "mobile",
+      "screen",
+      "text",
+      "apple"
+    ]
+  },
+  {
+    "kelime": "Pizza",
+    "yasak": [
+      "cheese",
+      "italy",
+      "slice",
+      "dough",
+      "oven"
+    ]
+  },
+  {
+    "kelime": "Teacher",
+    "yasak": [
+      "school",
+      "student",
+      "class",
+      "lesson",
+      "exam"
+    ]
+  },
+  {
+    "kelime": "Football",
+    "yasak": [
+      "ball",
+      "goal",
+      "team",
+      "player",
+      "match"
+    ]
+  },
+  {
+    "kelime": "Moon",
+    "yasak": [
+      "night",
+      "sky",
+      "space",
+      "star",
+      "earth"
+    ]
+  },
+  {
+    "kelime": "Coffee",
+    "yasak": [
+      "drink",
+      "cup",
+      "morning",
+      "caffeine",
+      "black"
+    ]
+  },
+  {
+    "kelime": "Doctor",
+    "yasak": [
+      "hospital",
+      "sick",
+      "nurse",
+      "medicine",
+      "patient"
+    ]
+  },
+  {
+    "kelime": "Birthday",
+    "yasak": [
+      "cake",
+      "party",
+      "candles",
+      "gift",
+      "age"
+    ]
+  },
+  {
+    "kelime": "Winter",
+    "yasak": [
+      "cold",
+      "snow",
+      "season",
+      "december",
+      "ice"
+    ]
+  },
+  {
+    "kelime": "Cat",
+    "yasak": [
+      "pet",
+      "meow",
+      "dog",
+      "fur",
+      "mouse"
+    ]
+  },
+  {
+    "kelime": "Book",
+    "yasak": [
+      "read",
+      "page",
+      "author",
+      "library",
+      "story"
+    ]
+  },
+  {
+    "kelime": "Rain",
+    "yasak": [
+      "water",
+      "umbrella",
+      "cloud",
+      "wet",
+      "weather"
+    ]
+  },
+  {
+    "kelime": "Guitar",
+    "yasak": [
+      "music",
+      "strings",
+      "play",
+      "instrument",
+      "band"
+    ]
+  },
+  {
+    "kelime": "Airport",
+    "yasak": [
+      "plane",
+      "fly",
+      "ticket",
+      "travel",
+      "gate"
+    ]
+  },
+  {
+    "kelime": "Chocolate",
+    "yasak": [
+      "sweet",
+      "brown",
+      "cocoa",
+      "candy",
+      "bar"
+    ]
+  },
+  {
+    "kelime": "Internet",
+    "yasak": [
+      "web",
+      "online",
+      "wifi",
+      "computer",
+      "google"
+    ]
+  },
+  {
+    "kelime": "Wedding",
+    "yasak": [
+      "marry",
+      "bride",
+      "ring",
+      "dress",
+      "groom"
+    ]
+  },
+  {
+    "kelime": "Hospital",
+    "yasak": [
+      "doctor",
+      "sick",
+      "nurse",
+      "bed",
+      "emergency"
+    ]
+  },
+  {
+    "kelime": "Fire",
+    "yasak": [
+      "hot",
+      "flame",
+      "burn",
+      "smoke",
+      "red"
+    ]
+  },
+  {
+    "kelime": "Money",
+    "yasak": [
+      "cash",
+      "bank",
+      "pay",
+      "rich",
+      "dollar"
+    ]
+  },
+  {
+    "kelime": "Kitchen",
+    "yasak": [
+      "cook",
+      "food",
+      "oven",
+      "fridge",
+      "room"
+    ]
+  },
+  {
+    "kelime": "Summer",
+    "yasak": [
+      "hot",
+      "sun",
+      "holiday",
+      "beach",
+      "season"
+    ]
+  },
+  {
+    "kelime": "Police",
+    "yasak": [
+      "crime",
+      "officer",
+      "arrest",
+      "law",
+      "siren"
+    ]
+  },
+  {
+    "kelime": "Bread",
+    "yasak": [
+      "bake",
+      "flour",
+      "toast",
+      "slice",
+      "sandwich"
+    ]
+  },
+  {
+    "kelime": "Shoe",
+    "yasak": [
+      "foot",
+      "wear",
+      "walk",
+      "sock",
+      "sneaker"
+    ]
+  },
+  {
+    "kelime": "Train",
+    "yasak": [
+      "rail",
+      "station",
+      "ticket",
+      "track",
+      "travel"
+    ]
+  },
+  {
+    "kelime": "Movie",
+    "yasak": [
+      "film",
+      "cinema",
+      "watch",
+      "actor",
+      "popcorn"
+    ]
+  },
+  {
+    "kelime": "Dog",
+    "yasak": [
+      "pet",
+      "bark",
+      "cat",
+      "puppy",
+      "walk"
+    ]
+  },
+  {
+    "kelime": "Mirror",
+    "yasak": [
+      "reflection",
+      "glass",
+      "look",
+      "face",
+      "bathroom"
+    ]
+  },
+  {
+    "kelime": "Ice cream",
+    "yasak": [
+      "cold",
+      "sweet",
+      "cone",
+      "vanilla",
+      "summer"
+    ]
+  },
+  {
+    "kelime": "Snow",
+    "yasak": [
+      "white",
+      "cold",
+      "winter",
+      "flake",
+      "snowman"
+    ]
+  },
+  {
+    "kelime": "Clock",
+    "yasak": [
+      "time",
+      "hour",
+      "watch",
+      "minute",
+      "wall"
+    ]
+  },
+  {
+    "kelime": "Pillow",
+    "yasak": [
+      "sleep",
+      "bed",
+      "head",
+      "soft",
+      "night"
+    ]
+  },
+  {
+    "kelime": "Zoo",
+    "yasak": [
+      "animal",
+      "lion",
+      "cage",
+      "visit",
+      "monkey"
+    ]
+  },
+  {
+    "kelime": "Rainbow",
+    "yasak": [
+      "colors",
+      "sky",
+      "rain",
+      "arc",
+      "sun"
+    ]
+  },
+  {
+    "kelime": "Pirate",
+    "yasak": [
+      "ship",
+      "sea",
+      "treasure",
+      "parrot",
+      "captain"
+    ]
+  },
+  {
+    "kelime": "Camera",
+    "yasak": [
+      "photo",
+      "picture",
+      "lens",
+      "shoot",
+      "selfie"
+    ]
+  },
+  {
+    "kelime": "Hamburger",
+    "yasak": [
+      "bun",
+      "meat",
+      "fast food",
+      "cheese",
+      "fries"
+    ]
+  }
+]

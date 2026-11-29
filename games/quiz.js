@@ -6,9 +6,10 @@ import logger from '../lib/logger.js'
 import { oyunOdulu, oyunTutari } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t, veriYolu } from '../lib/dil.js'
 
 const GAMES_DIR = path.dirname(fileURLToPath(import.meta.url))
-const VERI_DOSYASI = path.join(GAMES_DIR, 'quiz.json')
+const VERI_DOSYASI = veriYolu(GAMES_DIR, 'quiz.json')
 
 const XP_QUIZ = 50
 
@@ -21,7 +22,7 @@ const HARFLER = ['A', 'B', 'C', 'D']
 const MAX_GECMIS = 20
 const gecmis = new Map()
 
-const veriHatasi = '🧠 Quiz şu an kullanılamıyor.'
+const veriHatasi = t('🧠 Quiz şu an kullanılamıyor.', '🧠 The quiz is not available right now.')
 
 let sorular = null
 
@@ -137,10 +138,10 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   let text
   if (secilen === -1) {
-    text = `🤔 ${mentionOf(parsed.sender)} şıklardan birini yaz (A, B, C, D).`
+    text = t(`🤔 ${mentionOf(parsed.sender)} şıklardan birini yaz (A, B, C, D).`, `🤔 ${mentionOf(parsed.sender)} type one of the options (A, B, C, D).`)
   } else if (state.denediler.has(parsed.sender)) {
     // Kişi başı tek hak: şıkları sırayla deneyerek kazanılmasın.
-    text = `🚫 ${mentionOf(parsed.sender)} bu soruda hakkını kullandın.`
+    text = t(`🚫 ${mentionOf(parsed.sender)} bu soruda hakkını kullandın.`, `🚫 ${mentionOf(parsed.sender)} you already used your try on this question.`)
   } else if (state.soru.options[secilen] === state.soru.answer) {
     state.finished = true
     endGame(from)
@@ -149,9 +150,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await cevapla(sock, msg, from, {
       text: [
-        '🎉 *DOĞRU!*',
+        t('🎉 *DOĞRU!*', '🎉 *CORRECT!*'),
         '',
-        `🏆 ${mentionOf(parsed.sender)} bildi!`,
+        t(`🏆 ${mentionOf(parsed.sender)} bildi!`, `🏆 ${mentionOf(parsed.sender)} got it!`),
         `✅ ${dogruSecenek(state.soru)}`,
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
@@ -160,7 +161,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
     return
   } else {
     state.denediler.add(parsed.sender)
-    text = `❌ ${mentionOf(parsed.sender)} yanlış, bu soruda hakkın bitti.`
+    text = t(`❌ ${mentionOf(parsed.sender)} yanlış, bu soruda hakkın bitti.`, `❌ ${mentionOf(parsed.sender)} wrong, no more tries on this question.`)
   }
 
   const result = await cevapla(sock, msg, from, { text, mentions: [parsed.sender] })
@@ -169,7 +170,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
 function bitisMetni(state, sebep) {
   return {
-    text: ['🧠 *QUIZ BİTTİ*', '', sebep, `✅ Cevap: ${dogruSecenek(state.soru)}`].join('\n'),
+    text: [t('🧠 *QUIZ BİTTİ*', '🧠 *QUIZ OVER*'), '', sebep, t(`✅ Cevap: ${dogruSecenek(state.soru)}`, `✅ Answer: ${dogruSecenek(state.soru)}`)].join('\n'),
   }
 }
 
@@ -192,9 +193,9 @@ export async function start({ sock, msg, from, sender }) {
     denediler: new Set(),
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => bitisMetni(s, '🛑 Oyun elle bitirildi.'),
+    summarize: (s) => bitisMetni(s, t('🛑 Oyun elle bitirildi.', '🛑 The game was ended manually.')),
     onTimeout: async () => {
-      await sock.sendMessage(from, bitisMetni(state, '⏱️ 10 dakika içinde kimse bilemedi.'))
+      await sock.sendMessage(from, bitisMetni(state, t('⏱️ 10 dakika içinde kimse bilemedi.', '⏱️ Nobody got it in 10 minutes.')))
     },
   })
 
@@ -206,8 +207,8 @@ export async function start({ sock, msg, from, sender }) {
       '',
       ...soruMetni(state.soru),
       '',
-      '↩️ Cevap için bu mesaja harfle yanıt ver. Herkesin tek hakkı var.',
-      `⭐ İlk bilen +${binlik(oyunTutari(from, XP_QUIZ))} XP alır.`,
+      t('↩️ Cevap için bu mesaja harfle yanıt ver. Herkesin tek hakkı var.', '↩️ Reply to this message with a letter. Everyone gets one try.'),
+      t(`⭐ İlk bilen +${binlik(oyunTutari(from, XP_QUIZ))} XP alır.`, `⭐ The first correct answer gets +${binlik(oyunTutari(from, XP_QUIZ))} XP.`),
     ].join('\n'),
   })
 
@@ -215,7 +216,7 @@ export async function start({ sock, msg, from, sender }) {
   if (!id) {
     endGame(from)
     logger.error({ from }, 'Oyun mesajının id\'si alınamadı, quiz iptal edildi')
-    await cevapla(sock, msg, from, { text: 'Oyun başlatılamadı, tekrar dener misin?' })
+    await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }
 

@@ -1,0 +1,525 @@
+[
+  {
+    "name": "Albert Einstein",
+    "aliases": [
+      "Einstein"
+    ],
+    "hints": [
+      "I am a scientist.",
+      "I was born in Germany in 1879.",
+      "I worked at a patent office as a young man.",
+      "My most famous equation has only three letters.",
+      "I won the Nobel Prize in Physics in 1921."
+    ]
+  },
+  {
+    "name": "Leonardo da Vinci",
+    "aliases": [
+      "Da Vinci",
+      "Leonardo"
+    ],
+    "hints": [
+      "I lived in Italy during the Renaissance.",
+      "I was a painter, inventor and engineer.",
+      "I wrote my notes in mirror writing.",
+      "I sketched flying machines centuries before planes.",
+      "I painted the Mona Lisa."
+    ]
+  },
+  {
+    "name": "William Shakespeare",
+    "aliases": [
+      "Shakespeare"
+    ],
+    "hints": [
+      "I am a writer from England.",
+      "I lived in the 16th and 17th centuries.",
+      "I wrote many plays and sonnets.",
+      "My theater was called the Globe.",
+      "I wrote Romeo and Juliet."
+    ]
+  },
+  {
+    "name": "Marie Curie",
+    "aliases": [
+      "Curie"
+    ],
+    "hints": [
+      "I am a scientist.",
+      "I was born in Poland.",
+      "I worked in Paris for most of my life.",
+      "I studied radioactivity.",
+      "I was the first person to win two Nobel Prizes in different sciences."
+    ]
+  },
+  {
+    "name": "Michael Jackson",
+    "aliases": [
+      "MJ"
+    ],
+    "hints": [
+      "I am a musician.",
+      "I started singing as a child with my brothers.",
+      "My dance moves are famous worldwide.",
+      "I am known for the moonwalk.",
+      "I am called the King of Pop."
+    ]
+  },
+  {
+    "name": "Lionel Messi",
+    "aliases": [
+      "Messi"
+    ],
+    "hints": [
+      "I am an athlete.",
+      "I was born in Argentina.",
+      "I played for Barcelona for most of my career.",
+      "I have won the Ballon d'Or many times.",
+      "I won the World Cup in 2022."
+    ]
+  },
+  {
+    "name": "Cristiano Ronaldo",
+    "aliases": [
+      "Ronaldo",
+      "CR7"
+    ],
+    "hints": [
+      "I am a football player.",
+      "I was born on the island of Madeira.",
+      "I played for Manchester United, Real Madrid and Juventus.",
+      "My celebration shout is world famous.",
+      "My initials and shirt number are famous: CR7."
+    ]
+  },
+  {
+    "name": "Elon Musk",
+    "aliases": [
+      "Musk"
+    ],
+    "hints": [
+      "I am a businessman.",
+      "I was born in South Africa.",
+      "I lead an electric car company.",
+      "My rocket company wants to go to Mars.",
+      "I bought Twitter and renamed it X."
+    ]
+  },
+  {
+    "name": "Taylor Swift",
+    "aliases": [
+      "Swift"
+    ],
+    "hints": [
+      "I am a singer and songwriter.",
+      "I started my career in country music.",
+      "Many of my songs are about past relationships.",
+      "My fans are called Swifties.",
+      "My Eras Tour broke records."
+    ]
+  },
+  {
+    "name": "Harry Potter",
+    "aliases": [
+      "Harry"
+    ],
+    "hints": [
+      "I am a fictional character.",
+      "I grew up living under the stairs.",
+      "I have a scar shaped like a lightning bolt.",
+      "My best friends are Ron and Hermione.",
+      "I am a wizard who went to Hogwarts."
+    ]
+  },
+  {
+    "name": "Sherlock Holmes",
+    "aliases": [
+      "Sherlock",
+      "Holmes"
+    ],
+    "hints": [
+      "I am a fictional character.",
+      "I live in London.",
+      "My address is 221B Baker Street.",
+      "My friend Dr. Watson writes about my cases.",
+      "I am the world's most famous detective."
+    ]
+  },
+  {
+    "name": "Mickey Mouse",
+    "aliases": [
+      "Mickey"
+    ],
+    "hints": [
+      "I am a cartoon character.",
+      "I first appeared in 1928.",
+      "I wear red shorts and white gloves.",
+      "My girlfriend is Minnie.",
+      "I am the mascot of Disney."
+    ]
+  },
+  {
+    "name": "Batman",
+    "aliases": [
+      "Bruce Wayne"
+    ],
+    "hints": [
+      "I am a superhero.",
+      "I have no superpowers.",
+      "I live in Gotham City.",
+      "My butler is called Alfred.",
+      "My secret identity is Bruce Wayne."
+    ]
+  },
+  {
+    "name": "Spider-Man",
+    "aliases": [
+      "Spiderman",
+      "Peter Parker"
+    ],
+    "hints": [
+      "I am a superhero.",
+      "I live in New York.",
+      "I was bitten by a special animal.",
+      "With great power comes great responsibility.",
+      "My secret identity is Peter Parker."
+    ]
+  },
+  {
+    "name": "Mario",
+    "aliases": [
+      "Super Mario"
+    ],
+    "hints": [
+      "I am a video game character.",
+      "I am a plumber.",
+      "I wear a red cap and overalls.",
+      "My brother is Luigi.",
+      "I keep rescuing Princess Peach."
+    ]
+  },
+  {
+    "name": "Pikachu",
+    "aliases": [
+      "Pikachu"
+    ],
+    "hints": [
+      "I am a video game and cartoon character.",
+      "I am yellow.",
+      "I have red cheeks.",
+      "I use electric attacks.",
+      "I am the most famous Pokémon."
+    ]
+  },
+  {
+    "name": "Napoleon Bonaparte",
+    "aliases": [
+      "Napoleon"
+    ],
+    "hints": [
+      "I am a historical figure.",
+      "I was born on the island of Corsica.",
+      "I became Emperor of France.",
+      "I lost a famous battle at Waterloo.",
+      "People often joke about my height."
+    ]
+  },
+  {
+    "name": "Cleopatra",
+    "aliases": [
+      "Kleopatra"
+    ],
+    "hints": [
+      "I am a historical figure.",
+      "I ruled a great ancient country.",
+      "I was the last active ruler of my kingdom.",
+      "I had relationships with Julius Caesar and Mark Antony.",
+      "I was a queen of Egypt."
+    ]
+  },
+  {
+    "name": "Isaac Newton",
+    "aliases": [
+      "Newton"
+    ],
+    "hints": [
+      "I am a scientist.",
+      "I was born in England in 1642.",
+      "I wrote about the laws of motion.",
+      "I also studied light and colors.",
+      "A falling apple is part of my story."
+    ]
+  },
+  {
+    "name": "Mozart",
+    "aliases": [
+      "Wolfgang Amadeus Mozart"
+    ],
+    "hints": [
+      "I am a composer.",
+      "I was born in Salzburg.",
+      "I started composing as a small child.",
+      "I wrote The Magic Flute.",
+      "My full name includes Wolfgang Amadeus."
+    ]
+  },
+  {
+    "name": "Elsa",
+    "aliases": [
+      "Queen Elsa"
+    ],
+    "hints": [
+      "I am an animated character.",
+      "I am a princess, later a queen.",
+      "My sister is Anna.",
+      "I have ice powers.",
+      "I sing Let It Go."
+    ]
+  },
+  {
+    "name": "Shrek",
+    "hints": [
+      "I am an animated character.",
+      "I live in a swamp.",
+      "My best friend is a talking donkey.",
+      "I married Princess Fiona.",
+      "I am a green ogre."
+    ]
+  },
+  {
+    "name": "SpongeBob SquarePants",
+    "aliases": [
+      "SpongeBob",
+      "Spongebob"
+    ],
+    "hints": [
+      "I am a cartoon character.",
+      "I live under the sea.",
+      "I live in a pineapple.",
+      "I work at the Krusty Krab.",
+      "My best friend is Patrick Star."
+    ]
+  },
+  {
+    "name": "Darth Vader",
+    "aliases": [
+      "Vader",
+      "Anakin"
+    ],
+    "hints": [
+      "I am a movie character.",
+      "I wear a black mask and helmet.",
+      "I breathe very loudly.",
+      "I used to be called Anakin Skywalker.",
+      "I said: I am your father."
+    ]
+  },
+  {
+    "name": "Barack Obama",
+    "aliases": [
+      "Obama"
+    ],
+    "hints": [
+      "I am a politician.",
+      "I was born in Hawaii.",
+      "I was a senator from Illinois.",
+      "My campaign slogan was Yes We Can.",
+      "I was the 44th President of the United States."
+    ]
+  },
+  {
+    "name": "Queen Elizabeth II",
+    "aliases": [
+      "Elizabeth II",
+      "Queen Elizabeth"
+    ],
+    "hints": [
+      "I am a historical figure.",
+      "I was the queen of the United Kingdom.",
+      "I loved corgis.",
+      "I reigned for more than 70 years.",
+      "My son became King Charles III."
+    ]
+  },
+  {
+    "name": "Steve Jobs",
+    "aliases": [
+      "Jobs"
+    ],
+    "hints": [
+      "I am a businessman.",
+      "I co-founded a company in a garage.",
+      "I usually wore a black turtleneck.",
+      "I introduced the iPhone in 2007.",
+      "I co-founded Apple."
+    ]
+  },
+  {
+    "name": "Bill Gates",
+    "aliases": [
+      "Gates"
+    ],
+    "hints": [
+      "I am a businessman.",
+      "I dropped out of Harvard.",
+      "I co-founded a software company in 1975.",
+      "I run a large charity foundation with my ex-wife.",
+      "I co-founded Microsoft."
+    ]
+  },
+  {
+    "name": "Usain Bolt",
+    "aliases": [
+      "Bolt"
+    ],
+    "hints": [
+      "I am an athlete.",
+      "I am from Jamaica.",
+      "My pose looks like a lightning bolt.",
+      "I won many Olympic gold medals.",
+      "I hold the 100 meters world record."
+    ]
+  },
+  {
+    "name": "Serena Williams",
+    "aliases": [
+      "Serena"
+    ],
+    "hints": [
+      "I am an athlete.",
+      "I am from the United States.",
+      "My sister is also a famous player.",
+      "I won 23 Grand Slam singles titles.",
+      "I am a tennis legend."
+    ]
+  },
+  {
+    "name": "Frida Kahlo",
+    "aliases": [
+      "Frida"
+    ],
+    "hints": [
+      "I am an artist.",
+      "I am from Mexico.",
+      "I painted many self-portraits.",
+      "My eyebrows are famous.",
+      "My house in Mexico City is called the Blue House."
+    ]
+  },
+  {
+    "name": "Vincent van Gogh",
+    "aliases": [
+      "Van Gogh"
+    ],
+    "hints": [
+      "I am a painter.",
+      "I was born in the Netherlands.",
+      "I sold very few paintings while alive.",
+      "I painted The Starry Night.",
+      "Part of my ear story is famous."
+    ]
+  },
+  {
+    "name": "Gandalf",
+    "hints": [
+      "I am a fictional character.",
+      "I am a wizard.",
+      "I carry a staff and wear a grey hat.",
+      "I said: You shall not pass!",
+      "I appear in The Lord of the Rings."
+    ]
+  },
+  {
+    "name": "James Bond",
+    "aliases": [
+      "Bond",
+      "007"
+    ],
+    "hints": [
+      "I am a fictional character.",
+      "I am a British spy.",
+      "My code number is 007.",
+      "I like my martini shaken, not stirred.",
+      "My boss is called M."
+    ]
+  },
+  {
+    "name": "Homer Simpson",
+    "aliases": [
+      "Homer"
+    ],
+    "hints": [
+      "I am a cartoon character.",
+      "I live in Springfield.",
+      "I work at a nuclear power plant.",
+      "I love donuts and beer.",
+      "I often say: D'oh!"
+    ]
+  },
+  {
+    "name": "Pelé",
+    "aliases": [
+      "Pele"
+    ],
+    "hints": [
+      "I am an athlete.",
+      "I am from Brazil.",
+      "I won the World Cup three times.",
+      "I played most of my career for Santos.",
+      "I am one of the greatest football players ever."
+    ]
+  },
+  {
+    "name": "Muhammad Ali",
+    "aliases": [
+      "Ali",
+      "Cassius Clay"
+    ],
+    "hints": [
+      "I am an athlete.",
+      "I was born as Cassius Clay.",
+      "I won an Olympic gold medal in 1960.",
+      "I said: Float like a butterfly, sting like a bee.",
+      "I was a heavyweight boxing champion."
+    ]
+  },
+  {
+    "name": "Walt Disney",
+    "aliases": [
+      "Disney"
+    ],
+    "hints": [
+      "I am a businessman and animator.",
+      "I was born in Chicago.",
+      "I created a famous mouse.",
+      "I opened a theme park in 1955.",
+      "My company makes animated movies."
+    ]
+  },
+  {
+    "name": "Neil Armstrong",
+    "aliases": [
+      "Armstrong"
+    ],
+    "hints": [
+      "I am a historical figure.",
+      "I was an astronaut.",
+      "I flew on Apollo 11.",
+      "I said: That's one small step for man.",
+      "I was the first person to walk on the Moon."
+    ]
+  },
+  {
+    "name": "Beyoncé",
+    "aliases": [
+      "Beyonce"
+    ],
+    "hints": [
+      "I am a singer.",
+      "I was in Destiny's Child.",
+      "I am married to Jay-Z.",
+      "My fans are called the BeyHive.",
+      "I sang Crazy in Love."
+    ]
+  }
+]

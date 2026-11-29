@@ -8,8 +8,10 @@ import { oyunOdulu, oyunTutari } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
 import { katla } from './kimim.js'
+import { trUpper } from '../lib/turkishWords.js'
+import { t, veriYolu } from '../lib/dil.js'
 
-const VERI_DOSYASI = path.join(path.dirname(fileURLToPath(import.meta.url)), 'tabu.json')
+const VERI_DOSYASI = veriYolu(path.dirname(fileURLToPath(import.meta.url)), 'tabu.json')
 const SURE_MS = 3 * 60_000
 const PAS_HAKKI = 2
 // Anlatan da ödül alır, yoksa iyi anlatmak için sebep olmazdı. Bilenden az: kelimeyi özelden
@@ -52,9 +54,9 @@ export function yasakliBul(ipucu, kart) {
 export const tahminDogru = (tahmin, kelime) => katla(tahmin).split(' ').includes(katla(kelime))
 
 const kartMetni = (kart, baslik) =>
-  [baslik, '', `🎯 Kelime: *${kart.kelime.toLocaleUpperCase('tr')}*`, `🚫 Yasak: ${kart.yasak.join(', ')}`,
-    '', 'İpuçlarını gruptaki tabu mesajına yanıt olarak yaz. Bu sözcükleri ve eklerini kullanırsan oyun biter.',
-    `Kartı geçmek için aynı mesaja \`pas\` yaz (${PAS_HAKKI} hak).`].join('\n')
+  [baslik, '', `🎯 ${t('Kelime', 'Word')}: *${trUpper(kart.kelime)}*`, `🚫 ${t('Yasak', 'Taboo')}: ${kart.yasak.join(', ')}`,
+    '', t('İpuçlarını gruptaki tabu mesajına yanıt olarak yaz. Bu sözcükleri ve eklerini kullanırsan oyun biter.', 'Write your clues as replies to the taboo message in the group. Using these words (or forms of them) ends the game.'),
+    t(`Kartı geçmek için aynı mesaja \`pas\` yaz (${PAS_HAKKI} hak).`, `Reply \`pass\` to the same message to skip the card (${PAS_HAKKI} skips).`)].join('\n')
 
 function yeniKart(state) {
   const kalan = kartlar.filter((k) => !state.kullanilan.has(k.kelime))
@@ -70,12 +72,12 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const yaz = (content) => sock.sendMessage(from, content, { quoted: msg })
 
   if (parsed.sender === state.starterJid) {
-    if (katla(body) === 'pas') {
-      if (state.pas >= PAS_HAKKI) return yaz({ text: '🙅 Pas hakkın bitti.' })
+    if (['pas', 'pass'].includes(katla(body))) {
+      if (state.pas >= PAS_HAKKI) return yaz({ text: t('🙅 Pas hakkın bitti.', '🙅 No skips left.') })
       state.pas += 1
       state.kart = yeniKart(state)
-      await sock.sendMessage(state.dmJid, { text: kartMetni(state.kart, '🔄 *Yeni kart*') })
-      return yaz({ text: `🔄 Kart geçildi, yeni kelime özelden gitti (${PAS_HAKKI - state.pas} pas kaldı).` })
+      await sock.sendMessage(state.dmJid, { text: kartMetni(state.kart, t('🔄 *Yeni kart*', '🔄 *New card*')) })
+      return yaz({ text: t(`🔄 Kart geçildi, yeni kelime özelden gitti (${PAS_HAKKI - state.pas} pas kaldı).`, `🔄 Card skipped, the new word was sent in private (${PAS_HAKKI - state.pas} skips left).`) })
     }
 
     const yakalanan = yasakliBul(body, state.kart)
@@ -83,7 +85,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
     state.finished = true
     endGame(from)
     return yaz({
-      text: `🚨 *TABU!* ${mentionOf(state.starterJid)} yasaklı sözcüğü kullandı: _${yakalanan}_\nKelime *${state.kart.kelime}* idi.`,
+      text: t(`🚨 *TABU!* ${mentionOf(state.starterJid)} yasaklı sözcüğü kullandı: _${yakalanan}_\nKelime *${state.kart.kelime}* idi.`, `🚨 *TABOO!* ${mentionOf(state.starterJid)} used a taboo word: _${yakalanan}_\nThe word was *${state.kart.kelime}*.`),
       mentions: [state.starterJid],
     })
   }
@@ -96,9 +98,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const anlatan = oyunOdulu({ chatJid: from, userJid: state.starterJid, amount: XP_ANLATAN })
   await yaz({
     text: [
-      '🎉 *BİLDİ!*', '',
-      `🏆 ${mentionOf(parsed.sender)} kelimeyi buldu: *${state.kart.kelime}*`,
-      `⭐ Bilen +${binlik(bilen)} XP  •  🗣️ ${mentionOf(state.starterJid)} +${binlik(anlatan)} XP`,
+      t('🎉 *BİLDİ!*', '🎉 *GOT IT!*'), '',
+      t(`🏆 ${mentionOf(parsed.sender)} kelimeyi buldu: *${state.kart.kelime}*`, `🏆 ${mentionOf(parsed.sender)} found the word: *${state.kart.kelime}*`),
+      t(`⭐ Bilen +${binlik(bilen)} XP  •  🗣️ ${mentionOf(state.starterJid)} +${binlik(anlatan)} XP`, `⭐ Guesser +${binlik(bilen)} XP  •  🗣️ ${mentionOf(state.starterJid)} +${binlik(anlatan)} XP`),
     ].join('\n'),
     mentions: [parsed.sender, state.starterJid],
   })
@@ -114,11 +116,11 @@ export async function start({ sock, msg, from, sender, senderPn }) {
     await kartlariYukle()
   } catch (err) {
     logger.error({ err }, 'games/tabu.json okunamadı')
-    await sock.sendMessage(from, { text: '❌ Tabu kartları okunamadı.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('❌ Tabu kartları okunamadı.', '❌ Could not read the taboo cards.') }, { quoted: msg })
     return
   }
   if (!kartlar.length) {
-    await sock.sendMessage(from, { text: '❌ Hiç tabu kartı yok.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('❌ Hiç tabu kartı yok.', '❌ There are no taboo cards.') }, { quoted: msg })
     return
   }
 
@@ -132,20 +134,20 @@ export async function start({ sock, msg, from, sender, senderPn }) {
     pas: 0,
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => ({ text: `🛑 Tabu elle bitirildi. Kelime *${s.kart.kelime}* idi.` }),
+    summarize: (s) => ({ text: t(`🛑 Tabu elle bitirildi. Kelime *${s.kart.kelime}* idi.`, `🛑 Taboo was ended manually. The word was *${s.kart.kelime}*.`) }),
     onTimeout: async () => {
-      await sock.sendMessage(from, { text: `⏱️ Süre doldu, kimse bilemedi. Kelime *${state.kart.kelime}* idi.` })
+      await sock.sendMessage(from, { text: t(`⏱️ Süre doldu, kimse bilemedi. Kelime *${state.kart.kelime}* idi.`, `⏱️ Time is up, nobody got it. The word was *${state.kart.kelime}*.`) })
     },
   })
   if (!state) return
   state.kart = yeniKart(state)
 
   try {
-    await sock.sendMessage(state.dmJid, { text: kartMetni(state.kart, '🤫 *Tabu kartın*') })
+    await sock.sendMessage(state.dmJid, { text: kartMetni(state.kart, t('🤫 *Tabu kartın*', '🤫 *Your taboo card*')) })
   } catch (err) {
     logger.error({ err, from }, 'Tabu kartı özelden gönderilemedi')
     endGame(from)
-    await sock.sendMessage(from, { text: '❌ Kartı özelden gönderemedim. Bota bir kez özelden yazıp tekrar dene.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('❌ Kartı özelden gönderemedim. Bota bir kez özelden yazıp tekrar dene.', '❌ I could not send you the card in private. Message the bot privately once and try again.') }, { quoted: msg })
     return
   }
 
@@ -153,10 +155,10 @@ export async function start({ sock, msg, from, sender, senderPn }) {
     from,
     {
       text: [
-        '🗣️ *TABU*', '',
-        `${mentionOf(sender)} bir kelime anlatacak, kartı özelden gitti.`,
-        '↩️ Anlatan ipuçlarını, diğerleri tahminlerini *bu mesaja yanıt olarak* yazar.',
-        `⏱️ 3 dakika. İlk bilen +${binlik(oyunTutari(from, XP_BILEN))} XP, anlatan +${binlik(oyunTutari(from, XP_ANLATAN))} XP.`,
+        t('🗣️ *TABU*', '🗣️ *TABOO*'), '',
+        t(`${mentionOf(sender)} bir kelime anlatacak, kartı özelden gitti.`, `${mentionOf(sender)} will describe a word, the card was sent in private.`),
+        t('↩️ Anlatan ipuçlarını, diğerleri tahminlerini *bu mesaja yanıt olarak* yazar.', '↩️ The describer writes clues and everyone else writes guesses *as replies to this message*.'),
+        t(`⏱️ 3 dakika. İlk bilen +${binlik(oyunTutari(from, XP_BILEN))} XP, anlatan +${binlik(oyunTutari(from, XP_ANLATAN))} XP.`, `⏱️ 3 minutes. The first to guess gets +${binlik(oyunTutari(from, XP_BILEN))} XP, the describer +${binlik(oyunTutari(from, XP_ANLATAN))} XP.`),
       ].join('\n'),
       mentions: [sender],
     },

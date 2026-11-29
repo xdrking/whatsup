@@ -34,8 +34,7 @@ export async function loadCommands() {
       }
 
       // `en` İngilizce asıl addır, iki dilde de çalışır; .help İngilizce kurulumda onu gösterir.
-      for (const key of [command.name, ...(command.en ? [command.en] : []), ...(command.aliases || [])]) {
-        const alias = String(key).toLowerCase()
+      for (const alias of new Set([command.name, ...(command.en ? [command.en] : []), ...(command.aliases || [])].map((k) => String(k).toLowerCase()))) {
         if (commands.has(alias)) {
           logger.warn({ file, alias }, 'Komut adı çakışıyor, bu ad atlandı')
           continue

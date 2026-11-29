@@ -6,15 +6,16 @@ import { oyunOdulu } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import {
   WordServiceError,
-  isValidTurkishWord,
+  kelimeGecerli,
   lastLetter,
   trLower,
   trUpper,
 } from '../lib/turkishWords.js'
 import { endGame, getGame, setLastMessage, startGame, touchGame } from './gameManager.js'
+import { t, veriYolu } from '../lib/dil.js'
 
 const GAMES_DIR = path.dirname(fileURLToPath(import.meta.url))
-const HAVUZ_DOSYASI = path.join(GAMES_DIR, 'kelimeler.json')
+const HAVUZ_DOSYASI = veriYolu(GAMES_DIR, 'kelimeler.json')
 
 const XP_KELIME = 30
 
@@ -22,7 +23,7 @@ const XP_KELIME = 30
 // ve noktalama kabul edilmez: cevap tek bir kelime olmalı.
 const KELIME_BICIMI = /^[a-zâçğıîöşüû]+$/
 
-const havuzHatasi = 'Kelime havuzu okunamadı; `games/kelimeler.json` eksik, bozuk ya da boş olabilir.'
+const havuzHatasi = t('Kelime havuzu okunamadı; `games/kelimeler.json` eksik, bozuk ya da boş olabilir.', 'Could not read the word pool; `games/kelimeler.json` may be missing, broken or empty.')
 
 let havuz = null
 
@@ -59,15 +60,15 @@ function enIyiOyuncu(scores) {
   return best
 }
 
-function bitisMetni(state, sebep, baslik = '😔 Üzgünüm dostum...') {
-  const lines = [baslik, '', 'Kelime oyunu durduruldu.', sebep]
+function bitisMetni(state, sebep, baslik = t('😔 Üzgünüm dostum...', '😔 Sorry friends...')) {
+  const lines = [baslik, '', t('Kelime oyunu durduruldu.', 'The word game has stopped.'), sebep]
   const mentions = []
 
-  lines.push(`🔗 Toplam kelime: ${state.total}`)
+  lines.push(t(`🔗 Toplam kelime: ${state.total}`, `🔗 Total words: ${state.total}`))
 
   const best = enIyiOyuncu(state.scores)
   if (best) {
-    lines.push(`🏆 En çok kelime bulan: ${mentionOf(best.jid)} (${best.adet})`)
+    lines.push(t(`🏆 En çok kelime bulan: ${mentionOf(best.jid)} (${best.adet})`, `🏆 Most words: ${mentionOf(best.jid)} (${best.adet})`))
     mentions.push(best.jid)
   }
 
@@ -87,19 +88,19 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const kelime = trLower(body)
 
   if (!KELIME_BICIMI.test(kelime) || kelime.length < 2) {
-    await cevapla(sock, msg, from, { text: '❌ Tek bir kelime yaz.' })
+    await cevapla(sock, msg, from, { text: t('❌ Tek bir kelime yaz.', '❌ Type a single word.') })
     return
   }
 
   if (!kelime.startsWith(state.requiredLetter)) {
     await cevapla(sock, msg, from, {
-      text: `❌ ${trUpper(kelime)}, ${trUpper(state.requiredLetter)} harfiyle başlamalı.`,
+      text: t(`❌ ${trUpper(kelime)}, ${trUpper(state.requiredLetter)} harfiyle başlamalı.`, `❌ ${trUpper(kelime)} must start with ${trUpper(state.requiredLetter)}.`),
     })
     return
   }
 
   if (state.used.has(kelime)) {
-    await cevapla(sock, msg, from, { text: '❌ Bu kelime daha önce kullanıldı.' })
+    await cevapla(sock, msg, from, { text: t('❌ Bu kelime daha önce kullanıldı.', '❌ That word was already used.') })
     return
   }
 
@@ -110,13 +111,13 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   let gecerli
   try {
-    gecerli = await isValidTurkishWord(kelime)
+    gecerli = await kelimeGecerli(kelime)
   } catch (err) {
     if (!(err instanceof WordServiceError)) throw err
 
     logger.warn({ err: err.message, kelime }, 'Kelime doğrulanamadı, oyun durumu korunuyor')
     await cevapla(sock, msg, from, {
-      text: '⚠️ Kelime doğrulama servisine şu anda ulaşılamıyor. Lütfen tekrar deneyin.',
+      text: t('⚠️ Kelime doğrulama servisine şu anda ulaşılamıyor. Lütfen tekrar deneyin.', '⚠️ The dictionary service is not reachable right now. Please try again.'),
     })
     return
   }
@@ -131,7 +132,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   if (!gecerli) {
-    await cevapla(sock, msg, from, { text: `❌ ${trUpper(kelime)} TDK sözlüğünde yok.` })
+    await cevapla(sock, msg, from, { text: t(`❌ ${trUpper(kelime)} TDK sözlüğünde yok.`, `❌ ${trUpper(kelime)} is not in the dictionary.`) })
     return
   }
 
@@ -146,7 +147,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const result = await cevapla(sock, msg, from, {
     text: [
       `✅ ${mentionOf(parsed.sender)} — ${trUpper(kelime)}`,
-      `🔤 Sıradaki harf: ${trUpper(state.requiredLetter)}`,
+      t(`🔤 Sıradaki harf: ${trUpper(state.requiredLetter)}`, `🔤 Next letter: ${trUpper(state.requiredLetter)}`),
     ].join('\n'),
     mentions: [parsed.sender],
   })
@@ -180,9 +181,9 @@ export async function start({ sock, msg, from, sender }) {
     scores: new Map(),
     total: 0,
     onAnswer: cevapAl,
-    summarize: (s) => bitisMetni(s, '🛑 Oyun elle bitirildi.', '🏁 *OYUN BİTTİ*'),
+    summarize: (s) => bitisMetni(s, t('🛑 Oyun elle bitirildi.', '🛑 The game was ended manually.'), t('🏁 *OYUN BİTTİ*', '🏁 *GAME OVER*')),
     onTimeout: async () => {
-      const bitti = bitisMetni(state, '⏱️ 1 saat boyunca kimse geçerli bir cevap vermedi.')
+      const bitti = bitisMetni(state, t('⏱️ 1 saat boyunca kimse geçerli bir cevap vermedi.', '⏱️ Nobody gave a valid answer for 1 hour.'))
       await sock.sendMessage(from, bitti)
     },
   })
@@ -191,14 +192,14 @@ export async function start({ sock, msg, from, sender }) {
 
   const result = await cevapla(sock, msg, from, {
     text: [
-      '🔤 *KELİME OYUNU BAŞLADI!*',
+      t('🔤 *KELİME OYUNU BAŞLADI!*', '🔤 *WORD CHAIN STARTED!*'),
       '',
-      `İlk kelime: *${trUpper(ilk)}*`,
+      t(`İlk kelime: *${trUpper(ilk)}*`, `First word: *${trUpper(ilk)}*`),
       '',
-      `🔠 Sıradaki kelime ${trUpper(harf)} harfiyle başlamalı.`,
+      t(`🔠 Sıradaki kelime ${trUpper(harf)} harfiyle başlamalı.`, `🔠 The next word must start with ${trUpper(harf)}.`),
       '',
-      '↩️ Cevap vermek için bu mesaja yanıt ver.',
-      '⏱️ 1 saat boyunca cevap gelmezse oyun otomatik olarak sona erer.',
+      t('↩️ Cevap vermek için bu mesaja yanıt ver.', '↩️ Reply to this message to answer.'),
+      t('⏱️ 1 saat boyunca cevap gelmezse oyun otomatik olarak sona erer.', '⏱️ If nobody answers for 1 hour, the game ends automatically.'),
     ].join('\n'),
   })
 
@@ -208,7 +209,7 @@ export async function start({ sock, msg, from, sender }) {
     // yarım bırakmak yerine baştan kapatılır.
     endGame(from)
     logger.error({ from }, 'Oyun mesajının id\'si alınamadı, kelime oyunu iptal edildi')
-    await cevapla(sock, msg, from, { text: 'Oyun başlatılamadı, tekrar dener misin?' })
+    await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }
 

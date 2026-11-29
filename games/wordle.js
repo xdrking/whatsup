@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { binlik } from '../lib/sayi.js'
 import { botGonderisi } from '../lib/sosyal.js'
 import { displayName, mentionOf } from '../lib/target.js'
@@ -6,7 +7,8 @@ import logger from '../lib/logger.js'
 import { fnv1a } from '../lib/hash.js'
 import { istanbulDay } from '../lib/dataset.js'
 import { oyunOdulu, oyunTutari, wordleDurumu, wordleKaydet } from '../lib/stats.js'
-import { isValidTurkishWord, trLower, trUpper, WordServiceError } from '../lib/turkishWords.js'
+import { kelimeGecerli, trLower, trUpper, WordServiceError } from '../lib/turkishWords.js'
+import { t, veriYolu } from '../lib/dil.js'
 
 export const HARF = 5
 /** Kişi başı günlük tahmin. Tahta ortak olduğu için tek kişi bütün tahminleri yapamasın diye sınırlıdır. */
@@ -14,8 +16,8 @@ export const HAK = 3
 /** Taban ödül, gruptaki toplam tahmin sayısına göre; XP'ye `oyunOdulu` kurla çevirir. */
 export const ODULLER = [100, 80, 60, 50, 40, 30]
 
-const VERI = new URL('./kelimeler.json', import.meta.url)
-const TR_HARF = /^[abcçdefgğhıijklmnoöprsştuüvyz]+$/
+const VERI = veriYolu(fileURLToPath(new URL('.', import.meta.url)), 'kelimeler.json')
+const TR_HARF = /^[abcçdefgğhıijklmnoöpqrsştuüvwxyz]+$/
 
 /** Grup tahtası yalnızca bellektedir, bot yeniden başlarsa eski satırlar görünmez; hak ve çözüm veritabanındadır. */
 const tahtalar = new Map()
@@ -40,19 +42,19 @@ export function gununKelimesi(liste, gun) {
  * hedefte bir tane "a" varken tahmindeki iki "a"nın ikisi de sarı olmaz.
  */
 export function degerlendir(tahmin, hedef) {
-  const t = [...tahmin]
+  const harfler = [...tahmin]
   const h = [...hedef]
-  const sonuc = Array(t.length).fill('⬛')
+  const sonuc = Array(harfler.length).fill('⬛')
   const kalan = new Map()
 
-  for (let i = 0; i < t.length; i += 1) {
-    if (t[i] === h[i]) sonuc[i] = '🟩'
+  for (let i = 0; i < harfler.length; i += 1) {
+    if (harfler[i] === h[i]) sonuc[i] = '🟩'
     else kalan.set(h[i], (kalan.get(h[i]) ?? 0) + 1)
   }
-  for (let i = 0; i < t.length; i += 1) {
-    if (sonuc[i] === '🟩' || !kalan.get(t[i])) continue
+  for (let i = 0; i < harfler.length; i += 1) {
+    if (sonuc[i] === '🟩' || !kalan.get(harfler[i])) continue
     sonuc[i] = '🟨'
-    kalan.set(t[i], kalan.get(t[i]) - 1)
+    kalan.set(harfler[i], kalan.get(harfler[i]) - 1)
   }
   return sonuc.join('')
 }
@@ -62,8 +64,8 @@ const harfSatiri = (kelime) => [...trUpper(kelime)].join(' ')
 export const oduluHesapla = (toplam) => ODULLER[Math.min(toplam, ODULLER.length) - 1]
 
 function tahtaAl(from, gun) {
-  const t = tahtalar.get(from)
-  if (t?.gun === gun) return t
+  const tahta = tahtalar.get(from)
+  if (tahta?.gun === gun) return tahta
   const yeni = { gun, satirlar: [] }
   tahtalar.set(from, yeni)
   return yeni
@@ -83,7 +85,7 @@ export async function wordleOyna({ from, sender, tahmin, now = new Date() }) {
 
   const baslik = `🟩 *WORDLE*  •  ${gun}`
   const kapali = (cozen) => ({
-    text: `✅ Bugünkü kelimeyi ${mentionOf(cozen)} bildi: *${trUpper(hedef)}*. Yeni kelime yarın.`,
+    text: t(`✅ Bugünkü kelimeyi ${mentionOf(cozen)} bildi: *${trUpper(hedef)}*. Yeni kelime yarın.`, `✅ ${mentionOf(cozen)} solved today\'s word: *${trUpper(hedef)}*. New word tomorrow.`),
     mentions: [cozen],
   })
 
@@ -93,46 +95,46 @@ export async function wordleOyna({ from, sender, tahmin, now = new Date() }) {
     const lines = [baslik, '']
     if (tahta.satirlar.length) lines.push(...tahta.satirlar, '')
     lines.push(
-      `${HARF} harfli Türkçe kelimeyi grupça bulun, ilk bilen kazanır: \`.wordle kelime\``,
-      '🟩 doğru yer  🟨 kelimede var, yeri yanlış  ⬛ yok',
-      `Senin kalan hakkın: ${Math.max(0, HAK - durum.deneme)}  •  Şu an bilene ${binlik(oyunTutari(from, oduluHesapla(durum.toplam + 1)))} XP`,
+      t(`${HARF} harfli Türkçe kelimeyi grupça bulun, ilk bilen kazanır: \`.wordle kelime\``, `Find the ${HARF}-letter word together, the first to solve it wins: \`.wordle word\``),
+      t('🟩 doğru yer  🟨 kelimede var, yeri yanlış  ⬛ yok', '🟩 right spot  🟨 in the word, wrong spot  ⬛ not in the word'),
+      t(`Senin kalan hakkın: ${Math.max(0, HAK - durum.deneme)}  •  Şu an bilene ${binlik(oyunTutari(from, oduluHesapla(durum.toplam + 1)))} XP`, `Your guesses left: ${Math.max(0, HAK - durum.deneme)}  •  Solving now pays ${binlik(oyunTutari(from, oduluHesapla(durum.toplam + 1)))} XP`),
     )
     return { text: lines.join('\n') }
   }
 
-  if (durum.deneme >= HAK) return { text: `❌ Bugünkü ${HAK} hakkını kullandın. Diğerleri bulabilir, yeni kelime yarın.` }
+  if (durum.deneme >= HAK) return { text: t(`❌ Bugünkü ${HAK} hakkını kullandın. Diğerleri bulabilir, yeni kelime yarın.`, `❌ You used your ${HAK} guesses for today. Others can still solve it, new word tomorrow.`) }
 
   const kelime = trLower(tahmin)
   if ([...kelime].length !== HARF || !TR_HARF.test(kelime)) {
-    return { text: `🟩 Tahmin ${HARF} harfli tek bir Türkçe kelime olmalı.` }
+    return { text: t(`🟩 Tahmin ${HARF} harfli tek bir Türkçe kelime olmalı.`, `🟩 Your guess must be a single ${HARF}-letter word.`) }
   }
 
   // Sözlük denetimi şart: yoksa "aeıou" gibi harf avı tahminleri yapılırdı. Ağ en sona bırakılır.
   if (kelime !== hedef && !liste.includes(kelime)) {
     try {
-      if (!(await isValidTurkishWord(kelime))) return { text: `🟩 *${trUpper(kelime)}* sözlükte yok, hakkın yanmadı.` }
+      if (!(await kelimeGecerli(kelime))) return { text: t(`🟩 *${trUpper(kelime)}* sözlükte yok, hakkın yanmadı.`, `🟩 *${trUpper(kelime)}* is not in the dictionary, no guess used.`) }
     } catch (err) {
       if (!(err instanceof WordServiceError)) throw err
       logger.warn({ err, from }, 'Wordle kelimesi doğrulanamadı')
-      return { text: '🟩 Sözlük servisine ulaşılamıyor, hakkın yanmadı. Birazdan tekrar dene.' }
+      return { text: t('🟩 Sözlük servisine ulaşılamıyor, hakkın yanmadı. Birazdan tekrar dene.', '🟩 The dictionary is not reachable, no guess used. Try again shortly.') }
     }
   }
 
   const dogru = kelime === hedef
   const kayit = wordleKaydet({ chatJid: from, userJid: sender, gun, dogru, hak: HAK })
-  if (!kayit) return { text: '🟩 Wordle şu an kapalı, sonra dene.' }
+  if (!kayit) return { text: t('🟩 Wordle şu an kapalı, sonra dene.', '🟩 Wordle is closed right now, try later.') }
   if (kayit.kapandi) return kapali(kayit.kapandi)
-  if (kayit.hakYok) return { text: `❌ Bugünkü ${HAK} hakkını kullandın.` }
+  if (kayit.hakYok) return { text: t(`❌ Bugünkü ${HAK} hakkını kullandın.`, `❌ You used your ${HAK} guesses for today.`) }
 
   tahta.satirlar.push(`${degerlendir(kelime, hedef)}  ${harfSatiri(kelime)}  (${displayName(sender)})`)
   const lines = [baslik, '', ...tahta.satirlar, '']
 
   if (dogru) {
     const kazanc = oyunOdulu({ chatJid: from, userJid: sender, amount: oduluHesapla(kayit.toplam) })
-    botGonderisi(from, `🟩 Bugünün wordle'ını ${displayName(sender)} buldu. Grup ${kayit.toplam} tahminde çözdü.`)
-    lines.push(`🎉 ${mentionOf(sender)} bildi! Grup ${kayit.toplam} tahminde buldu. ⭐ +${binlik(kazanc)} XP`, 'Yeni kelime yarın.')
+    botGonderisi(from, t(`🟩 Bugünün wordle'ını ${displayName(sender)} buldu. Grup ${kayit.toplam} tahminde çözdü.`, `🟩 ${displayName(sender)} solved today\'s wordle. The group needed ${kayit.toplam} guesses.`))
+    lines.push(t(`🎉 ${mentionOf(sender)} bildi! Grup ${kayit.toplam} tahminde buldu. ⭐ +${binlik(kazanc)} XP`, `🎉 ${mentionOf(sender)} solved it! The group needed ${kayit.toplam} guesses. ⭐ +${binlik(kazanc)} XP`), t('Yeni kelime yarın.', 'New word tomorrow.'))
     return { text: lines.join('\n'), mentions: [sender] }
   }
-  lines.push(`Senin kalan hakkın: ${HAK - kayit.deneme}`)
+  lines.push(t(`Senin kalan hakkın: ${HAK - kayit.deneme}`, `Your guesses left: ${HAK - kayit.deneme}`))
   return { text: lines.join('\n') }
 }

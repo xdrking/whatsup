@@ -6,9 +6,10 @@ import logger from '../lib/logger.js'
 import { oyunOdulu } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t, veriYolu } from '../lib/dil.js'
 
 const GAMES_DIR = path.dirname(fileURLToPath(import.meta.url))
-const VERI_DOSYASI = path.join(GAMES_DIR, 'kimim.json')
+const VERI_DOSYASI = veriYolu(GAMES_DIR, 'kimim.json')
 
 const XP_KIMIM = 100
 
@@ -19,7 +20,7 @@ const IPUCU_ARALIGI = 3
 const MAX_GECMIS = 20
 const gecmis = new Map()
 
-const veriHatasi = '🎭 Kimim oyunu şu an kullanılamıyor.'
+const veriHatasi = t('🎭 Kimim oyunu şu an kullanılamıyor.', '🎭 The who-am-I game is not available right now.')
 
 let karakterler = null
 
@@ -93,20 +94,20 @@ export function katla(text) {
  * ("Ronaldo", "Tayyip Erdoğan"); yalnızca tam eşleşmeyle kabul edilir.
  */
 export function tahminDogruMu(guess, name, aliases = []) {
-  const t = katla(guess)
-  if (!t) return false
+  const tahmin = katla(guess)
+  if (!tahmin) return false
 
   const tam = katla(name)
-  if (t === tam) return true
-  if (aliases.some((alias) => katla(alias) === t)) return true
+  if (tahmin === tam) return true
+  if (aliases.some((alias) => katla(alias) === tahmin)) return true
 
   const parcalar = tam.split(' ')
   if (parcalar.length < 2) return false
 
   const son = parcalar[parcalar.length - 1]
-  if (son.length >= 4 && t === son) return true
+  if (son.length >= 4 && tahmin === son) return true
 
-  return t === `${parcalar[0]} ${son}`
+  return tahmin === `${parcalar[0]} ${son}`
 }
 
 function karakterSec(chatJid) {
@@ -125,17 +126,17 @@ function karakterSec(chatJid) {
 }
 
 function ipucuSatirlari(state) {
-  return [`💡 *İPUCU ${state.hintIndex + 1}:*`, `"${state.character.hints[state.hintIndex]}"`]
+  return [t(`💡 *İPUCU ${state.hintIndex + 1}:*`, `💡 *HINT ${state.hintIndex + 1}:*`), `"${state.character.hints[state.hintIndex]}"`]
 }
 
-function bitisMetni(state, sebep, baslik = '😔 Üzgünüm dostum...') {
+function bitisMetni(state, sebep, baslik = t('😔 Üzgünüm dostum...', '😔 Sorry friends...')) {
   return {
     text: [
       baslik,
       '',
-      'Kimim oyunu durduruldu.',
+      t('Kimim oyunu durduruldu.', 'The who-am-I game has stopped.'),
       sebep,
-      `🎭 Cevap: ${state.character.name}`,
+      t(`🎭 Cevap: ${state.character.name}`, `🎭 Answer: ${state.character.name}`),
     ].join('\n'),
   }
 }
@@ -159,10 +160,10 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await cevapla(sock, msg, from, {
       text: [
-        '🎉 *DOĞRU!*',
+        t('🎉 *DOĞRU!*', '🎉 *CORRECT!*'),
         '',
-        `🏆 ${mentionOf(parsed.sender)} doğru bildi!`,
-        `🎭 Cevap: ${state.character.name}`,
+        t(`🏆 ${mentionOf(parsed.sender)} doğru bildi!`, `🏆 ${mentionOf(parsed.sender)} got it right!`),
+        t(`🎭 Cevap: ${state.character.name}`, `🎭 Answer: ${state.character.name}`),
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
       mentions: [parsed.sender],
@@ -172,7 +173,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   state.wrongCount += 1
 
-  const lines = [`❌ ${mentionOf(parsed.sender)} yanlış tahmin.`]
+  const lines = [t(`❌ ${mentionOf(parsed.sender)} yanlış tahmin.`, `❌ ${mentionOf(parsed.sender)} wrong guess.`)]
 
   const yeniIpucu =
     state.wrongCount % IPUCU_ARALIGI === 0 && state.hintIndex < state.character.hints.length - 1
@@ -213,9 +214,9 @@ export async function start({ sock, msg, from, sender }) {
     wrongCount: 0,
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => bitisMetni(s, '🛑 Oyun elle bitirildi.', '🏁 *OYUN BİTTİ*'),
+    summarize: (s) => bitisMetni(s, t('🛑 Oyun elle bitirildi.', '🛑 The game was ended manually.'), t('🏁 *OYUN BİTTİ*', '🏁 *GAME OVER*')),
     onTimeout: async () => {
-      await sock.sendMessage(from, bitisMetni(state, '⏱️ 1 saat boyunca kimse doğru cevabı bulamadı.'))
+      await sock.sendMessage(from, bitisMetni(state, t('⏱️ 1 saat boyunca kimse doğru cevabı bulamadı.', '⏱️ Nobody found the right answer in 1 hour.')))
     },
   })
 
@@ -223,14 +224,14 @@ export async function start({ sock, msg, from, sender }) {
 
   const result = await cevapla(sock, msg, from, {
     text: [
-      '🎭 *KİMİM?*',
+      t('🎭 *KİMİM?*', '🎭 *WHO AM I?*'),
       '',
-      'Bir karakter seçtim.',
+      t('Bir karakter seçtim.', 'I picked a character.'),
       '',
       ...ipucuSatirlari(state),
       '',
-      '↩️ Tahmin yapmak için bu mesaja yanıt ver.',
-      '⏱️ 1 saat boyunca doğru cevap gelmezse oyun sona erer.',
+      t('↩️ Tahmin yapmak için bu mesaja yanıt ver.', '↩️ Reply to this message to guess.'),
+      t('⏱️ 1 saat boyunca doğru cevap gelmezse oyun sona erer.', '⏱️ If nobody gets it in 1 hour, the game ends.'),
     ].join('\n'),
   })
 
@@ -238,7 +239,7 @@ export async function start({ sock, msg, from, sender }) {
   if (!id) {
     endGame(from)
     logger.error({ from }, 'Oyun mesajının id\'si alınamadı, kimim oyunu iptal edildi')
-    await cevapla(sock, msg, from, { text: 'Oyun başlatılamadı, tekrar dener misin?' })
+    await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }
 

@@ -5,6 +5,7 @@ import logger from '../lib/logger.js'
 import { oyunOdulu, oyunTutari } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const XP_SAYI = 100
 const SURE_MS = 5 * 60_000
@@ -50,20 +51,20 @@ export function bulmacaUret(rnd = randomInt) {
 export function islemDenetle(metin, sayilar) {
   const ifade = metin.trim()
   if (!/^[\d\s+\-−*×xX/÷:()]+$/.test(ifade) || !/[+\-−*×xX/÷:]/.test(ifade)) {
-    return { gecerli: false, hata: 'Yalnızca sayı, + - * / ve parantez kullan.' }
+    return { gecerli: false, hata: t('Yalnızca sayı, + - * / ve parantez kullan.', 'Use only numbers, + - * / and parentheses.') }
   }
 
   const kalan = [...sayilar]
   for (const s of ifade.match(/\d+/g) || []) {
     const i = kalan.indexOf(Number(s))
-    if (i === -1) return { gecerli: false, hata: `${s} sayısını kullanamazsın ya da fazla kullandın.` }
+    if (i === -1) return { gecerli: false, hata: t(`${s} sayısını kullanamazsın ya da fazla kullandın.`, `You can\'t use ${s}, or you used it too many times.`) }
     kalan.splice(i, 1)
   }
 
   try {
     return { gecerli: true, sonuc: calculate(ifade) }
   } catch (err) {
-    if (err instanceof CalcError) return { gecerli: false, hata: 'İşlemi çözemedim.' }
+    if (err instanceof CalcError) return { gecerli: false, hata: t('İşlemi çözemedim.', 'I could not work out the calculation.') }
     throw err
   }
 }
@@ -82,9 +83,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await yaz({
       text: [
-        '🎉 *DOĞRU!*',
+        t('🎉 *DOĞRU!*', '🎉 *CORRECT!*'),
         '',
-        `🏆 ${mentionOf(parsed.sender)} buldu: ${body.trim()} = *${state.hedef}*`,
+        t(`🏆 ${mentionOf(parsed.sender)} buldu: ${body.trim()} = *${state.hedef}*`, `🏆 ${mentionOf(parsed.sender)} found it: ${body.trim()} = *${state.hedef}*`),
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
       mentions: [parsed.sender],
@@ -93,7 +94,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   const text = denetim.gecerli
-    ? `❌ Sonuç ${denetim.sonuc}, hedef ${state.hedef}.`
+    ? t(`❌ Sonuç ${denetim.sonuc}, hedef ${state.hedef}.`, `❌ The result is ${denetim.sonuc}, the target is ${state.hedef}.`)
     : `❌ ${denetim.hata}`
   const result = await yaz({ text })
   setLastMessage(from, result?.key?.id)
@@ -112,9 +113,9 @@ export async function start({ sock, msg, from, sender }) {
     hedef,
     finished: false,
     onAnswer: cevapAl,
-    summarize: () => ({ text: '🛑 Oyun elle bitirildi.' }),
+    summarize: () => ({ text: t('🛑 Oyun elle bitirildi.', '🛑 The game was ended manually.') }),
     onTimeout: async () => {
-      await sock.sendMessage(from, { text: `⏱️ 5 dakika doldu. Hedef *${hedef}* bulunamadı.` })
+      await sock.sendMessage(from, { text: t(`⏱️ 5 dakika doldu. Hedef *${hedef}* bulunamadı.`, `⏱️ 5 minutes are up. Nobody reached *${hedef}*.`) })
     },
   })
 
@@ -124,13 +125,13 @@ export async function start({ sock, msg, from, sender }) {
     from,
     {
       text: [
-        '🧮 *SAYI OYUNU*',
+        t('🧮 *SAYI OYUNU*', '🧮 *NUMBERS GAME*'),
         '',
-        `🔢 Sayılar: *${sayilar.join('  ')}*`,
-        `🎯 Hedef: *${hedef}*`,
+        t(`🔢 Sayılar: *${sayilar.join('  ')}*`, `🔢 Numbers: *${sayilar.join('  ')}*`),
+        t(`🎯 Hedef: *${hedef}*`, `🎯 Target: *${hedef}*`),
         '',
-        '↩️ İşlemi botun son mesajına yaz. Örnek: `(25 + 5) * 3`',
-        `Her sayı bir kez, hepsini kullanmak şart değil. İlk bulan +${binlik(oyunTutari(from, XP_SAYI))} XP alır. ⏱️ 5 dk`,
+        t('↩️ İşlemi botun son mesajına yaz. Örnek: `(25 + 5) * 3`', '↩️ Reply to the bot\'s latest message with your calculation. Example: `(25 + 5) * 3`'),
+        t(`Her sayı bir kez, hepsini kullanmak şart değil. İlk bulan +${binlik(oyunTutari(from, XP_SAYI))} XP alır. ⏱️ 5 dk`, `Each number once, you don\'t have to use all. The first to find it gets +${binlik(oyunTutari(from, XP_SAYI))} XP. ⏱️ 5 min`),
       ].join('\n'),
     },
     { quoted: msg },

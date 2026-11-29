@@ -7,9 +7,10 @@ import { oyunOdulu } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
 import { katla } from './kimim.js'
+import { EN, t, veriYolu } from '../lib/dil.js'
 
 const GAMES_DIR = path.dirname(fileURLToPath(import.meta.url))
-const VERI_DOSYASI = path.join(GAMES_DIR, 'emoji.json')
+const VERI_DOSYASI = veriYolu(GAMES_DIR, 'emoji.json')
 
 const XP_EMOJI = 50
 const SURE_MS = 10 * 60_000
@@ -64,9 +65,9 @@ async function bulmacalariYukle() {
  * "Kurtlar Vadisi" için "vadisi" kabul edilmez. Türkçe karakter ve noktalama önemsiz.
  */
 export function emojiTahminDogruMu(guess, answer, aliases = []) {
-  const t = katla(guess)
-  if (!t) return false
-  return [answer, ...aliases].some((cevap) => katla(cevap) === t)
+  const tahmin = katla(guess)
+  if (!tahmin) return false
+  return [answer, ...aliases].some((cevap) => katla(cevap) === tahmin)
 }
 
 /**
@@ -78,7 +79,7 @@ export function kalip(answer, basHarf = false) {
     .split(' ')
     .map((kelime) =>
       [...kelime]
-        .map((ch, i) => (/\p{L}|\p{N}/u.test(ch) ? (basHarf && i === 0 ? ch.toLocaleUpperCase('tr') : '_') : ch))
+        .map((ch, i) => (/\p{L}|\p{N}/u.test(ch) ? (basHarf && i === 0 ? (EN ? ch.toUpperCase() : ch.toLocaleUpperCase('tr')) : '_') : ch))
         .join(' '),
     )
     .join('   ')
@@ -99,11 +100,11 @@ function bulmacaSec(chatJid) {
 
 function ipucuMetni(state) {
   const { bulmaca, ipucu } = state
-  if (ipucu === 1) return `💡 *İPUCU:* \`${kalip(bulmaca.answer)}\``
-  return `💡 *İPUCU:* \`${kalip(bulmaca.answer, true)}\``
+  if (ipucu === 1) return t(`💡 *İPUCU:* \`${kalip(bulmaca.answer)}\``, `💡 *HINT:* \`${kalip(bulmaca.answer)}\``)
+  return t(`💡 *İPUCU:* \`${kalip(bulmaca.answer, true)}\``, `💡 *HINT:* \`${kalip(bulmaca.answer, true)}\``)
 }
 
-function bitisMetni(state, sebep, baslik = '😔 Bilen çıkmadı...') {
+function bitisMetni(state, sebep, baslik = t('😔 Bilen çıkmadı...', '😔 Nobody got it...')) {
   return {
     text: [baslik, '', sebep, `${state.bulmaca.emoji} → *${state.bulmaca.answer}*`].join('\n'),
   }
@@ -125,9 +126,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await cevapla(sock, msg, from, {
       text: [
-        '🎉 *DOĞRU!*',
+        t('🎉 *DOĞRU!*', '🎉 *CORRECT!*'),
         '',
-        `🏆 ${mentionOf(parsed.sender)} bildi!`,
+        t(`🏆 ${mentionOf(parsed.sender)} bildi!`, `🏆 ${mentionOf(parsed.sender)} got it!`),
         `${state.bulmaca.emoji} → *${state.bulmaca.answer}*`,
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
@@ -137,7 +138,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   state.wrongCount += 1
-  const lines = [`❌ ${mentionOf(parsed.sender)} yanlış.`]
+  const lines = [t(`❌ ${mentionOf(parsed.sender)} yanlış.`, `❌ ${mentionOf(parsed.sender)} wrong.`)]
 
   if (state.wrongCount % IPUCU_ARALIGI === 0 && state.ipucu < SON_IPUCU) {
     state.ipucu += 1
@@ -154,7 +155,7 @@ export async function start({ sock, msg, from, sender }) {
     await bulmacalariYukle()
   } catch (err) {
     logger.error({ err }, 'Emoji veri dosyası okunamadı')
-    await cevapla(sock, msg, from, { text: '🧩 Emoji oyunu şu an kullanılamıyor.' })
+    await cevapla(sock, msg, from, { text: t('🧩 Emoji oyunu şu an kullanılamıyor.', '🧩 The emoji game is not available right now.') })
     return false
   }
 
@@ -170,9 +171,9 @@ export async function start({ sock, msg, from, sender }) {
     finished: false,
     timeoutMs: SURE_MS,
     onAnswer: cevapAl,
-    summarize: (s) => bitisMetni(s, '🛑 Oyun elle bitirildi.', '🏁 *OYUN BİTTİ*'),
+    summarize: (s) => bitisMetni(s, t('🛑 Oyun elle bitirildi.', '🛑 The game was ended manually.'), t('🏁 *OYUN BİTTİ*', '🏁 *GAME OVER*')),
     onTimeout: async () => {
-      await sock.sendMessage(from, bitisMetni(state, '⏱️ 10 dakika doldu.'))
+      await sock.sendMessage(from, bitisMetni(state, t('⏱️ 10 dakika doldu.', '⏱️ 10 minutes are up.')))
     },
   })
 
@@ -180,14 +181,14 @@ export async function start({ sock, msg, from, sender }) {
 
   const result = await cevapla(sock, msg, from, {
     text: [
-      '🧩 *EMOJİ BULMACA*',
+      t('🧩 *EMOJİ BULMACA*', '🧩 *EMOJI PUZZLE*'),
       '',
       `${bulmaca.emoji}`,
       '',
-      `🏷️ Tür: *${bulmaca.type}*`,
+      t(`🏷️ Tür: *${bulmaca.type}*`, `🏷️ Type: *${bulmaca.type}*`),
       '',
-      '↩️ Tahminini bu mesaja yanıt olarak yaz.',
-      '💡 Her 3 yanlışta ipucu açılır. ⏱️ Süre 10 dk.',
+      t('↩️ Tahminini bu mesaja yanıt olarak yaz.', '↩️ Reply to this message with your guess.'),
+      t('💡 Her 3 yanlışta ipucu açılır. ⏱️ Süre 10 dk.', '💡 A hint opens every 3 wrong guesses. ⏱️ Time limit 10 min.'),
     ].join('\n'),
   })
 
@@ -195,7 +196,7 @@ export async function start({ sock, msg, from, sender }) {
   if (!id) {
     endGame(from)
     logger.error({ from }, "Oyun mesajının id'si alınamadı, emoji oyunu iptal edildi")
-    await cevapla(sock, msg, from, { text: 'Oyun başlatılamadı, tekrar dener misin?' })
+    await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }
 

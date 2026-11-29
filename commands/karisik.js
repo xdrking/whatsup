@@ -5,13 +5,17 @@ import { t } from '../lib/dil.js'
 
 export default {
   name: 'karışık',
-  aliases: ['karisik', 'anagram'],
-  description: 'Harfleri karışmış kelimeyi bul',
-  usage: '.karışık',
-  details: [
+  aliases: ['karisik', 'anagram', 'unscramble'],
+  en: 'scramble',
+  description: t('Harfleri karışmış kelimeyi bul', 'Find the word with scrambled letters'),
+  usage: t('.karışık', '.scramble'),
+  details: t([
     'Doğru kelimeyi botun son mesajına yanıt olarak yaz.',
     'Her 3 yanlışta baştan bir harf açılır. İlk bilen kurla artan XP alır. Süre 5 dk.',
-  ],
+  ], [
+    'Reply to the bot\'s latest message with the correct word.',
+    'Every 3 wrong guesses reveal one more letter from the start. The first to guess gets XP that grows with the coin rate. Time limit 5 min.',
+  ]),
   category: 'oyun',
   ownerOnly: false,
 

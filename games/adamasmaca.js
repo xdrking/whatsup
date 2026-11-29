@@ -7,18 +7,19 @@ import { oyunOdulu } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { trLower, trUpper } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame, touchGame } from './gameManager.js'
+import { t, veriYolu } from '../lib/dil.js'
 
 const GAMES_DIR = path.dirname(fileURLToPath(import.meta.url))
 // Ayrı havuz yok: .kelime'nin başlangıç kelimeleri kullanılır.
-const VERI_DOSYASI = path.join(GAMES_DIR, 'kelimeler.json')
+const VERI_DOSYASI = veriYolu(GAMES_DIR, 'kelimeler.json')
 
 const XP_ADAMASMACA = 50
 const MAX_YANLIS = 6
 // Her tahminde sayaç sıfırlanır (touchGame): süre son tahminden itibaren işler.
 const SURE_MS = 10 * 60_000
 
-const HARF = /^[abcçdefgğhıijklmnoöprsştuüvyz]$/
-const KELIME = /^[abcçdefgğhıijklmnoöprsştuüvyz]{4,10}$/
+const HARF = /^[abcçdefgğhıijklmnoöpqrsştuüvwxyz]$/
+const KELIME = /^[abcçdefgğhıijklmnoöpqrsştuüvwxyz]{4,10}$/
 
 const ADAM = [
   ['  +---+', '  |   |', '      |', '      |', '      |', '=======' ],
@@ -56,13 +57,13 @@ export function maske(kelime, tahminler) {
  * @returns {'gecersiz'|'tekrar'|'dogru'|'yanlis'|'kazandi'|'kaybetti'}
  */
 export function tahminEt(state, body) {
-  const t = trLower(body)
+  const girdi = trLower(body)
 
-  if (HARF.test(t)) {
-    if (state.tahminler.has(t)) return 'tekrar'
-    state.tahminler.add(t)
+  if (HARF.test(girdi)) {
+    if (state.tahminler.has(girdi)) return 'tekrar'
+    state.tahminler.add(girdi)
 
-    if (!state.kelime.includes(t)) {
+    if (!state.kelime.includes(girdi)) {
       state.yanlis += 1
       return state.yanlis >= MAX_YANLIS ? 'kaybetti' : 'yanlis'
     }
@@ -70,9 +71,9 @@ export function tahminEt(state, body) {
   }
 
   // Tek kelime, yalnız harf: kelimenin tamamı tahmin ediliyor.
-  if (/^\p{L}{2,}$/u.test(t)) {
-    if (t === state.kelime) {
-      for (const ch of t) state.tahminler.add(ch)
+  if (/^\p{L}{2,}$/u.test(girdi)) {
+    if (girdi === state.kelime) {
+      for (const ch of girdi) state.tahminler.add(ch)
       return 'kazandi'
     }
     state.yanlis += 1
@@ -89,12 +90,12 @@ function tahta(state) {
     ADAM[Math.min(state.yanlis, MAX_YANLIS)],
     '```',
     `🔤 \`${maske(state.kelime, state.tahminler)}\``,
-    `❌ Yanlış: ${yanlislar.length ? yanlislar.join(', ') : '-'} (${state.yanlis}/${MAX_YANLIS})`,
+    t(`❌ Yanlış: ${yanlislar.length ? yanlislar.join(', ') : '-'} (${state.yanlis}/${MAX_YANLIS})`, `❌ Wrong: ${yanlislar.length ? yanlislar.join(', ') : '-'} (${state.yanlis}/${MAX_YANLIS})`),
   ]
 }
 
-function bitisMetni(state, sebep, baslik = '💀 *ADAM ASILDI*') {
-  return { text: [baslik, '', sebep, `🔤 Kelime: *${trUpper(state.kelime)}*`].join('\n') }
+function bitisMetni(state, sebep, baslik = t('💀 *ADAM ASILDI*', '💀 *HANGED*')) {
+  return { text: [baslik, '', sebep, t(`🔤 Kelime: *${trUpper(state.kelime)}*`, `🔤 Word: *${trUpper(state.kelime)}*`)].join('\n') }
 }
 
 async function cevapla(sock, msg, from, content) {
@@ -110,7 +111,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   if (sonuc === 'gecersiz') {
     const result = await cevapla(sock, msg, from, {
-      text: `🤔 ${mentionOf(parsed.sender)} tek bir harf ya da kelimenin tamamını yaz.`,
+      text: t(`🤔 ${mentionOf(parsed.sender)} tek bir harf ya da kelimenin tamamını yaz.`, `🤔 ${mentionOf(parsed.sender)} type a single letter or the whole word.`),
       mentions: [parsed.sender],
     })
     setLastMessage(from, result?.key?.id)
@@ -125,16 +126,16 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
       const kazanc = oyunOdulu({ chatJid: from, userJid: parsed.sender, amount: XP_ADAMASMACA })
       await cevapla(sock, msg, from, {
         text: [
-          '🎉 *KURTARILDI!*',
+          t('🎉 *KURTARILDI!*', '🎉 *SAVED!*'),
           '',
-          `🏆 ${mentionOf(parsed.sender)} kelimeyi buldu: *${trUpper(state.kelime)}*`,
+          t(`🏆 ${mentionOf(parsed.sender)} kelimeyi buldu: *${trUpper(state.kelime)}*`, `🏆 ${mentionOf(parsed.sender)} found the word: *${trUpper(state.kelime)}*`),
           `⭐ +${binlik(kazanc)} XP`,
         ].join('\n'),
         mentions: [parsed.sender],
       })
     } else {
       await cevapla(sock, msg, from, {
-        text: [...tahta(state), '', bitisMetni(state, `☠️ Son tahmin ${mentionOf(parsed.sender)}'den geldi.`).text].join('\n'),
+        text: [...tahta(state), '', bitisMetni(state, t(`☠️ Son tahmin ${mentionOf(parsed.sender)}'den geldi.`, `☠️ The last guess came from ${mentionOf(parsed.sender)}.`)).text].join('\n'),
         mentions: [parsed.sender],
       })
     }
@@ -144,9 +145,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   touchGame(from)
 
   const ust = {
-    tekrar: `🔁 ${mentionOf(parsed.sender)} o harf zaten denendi.`,
-    dogru: `✅ ${mentionOf(parsed.sender)} doğru harf!`,
-    yanlis: `❌ ${mentionOf(parsed.sender)} yanlış.`,
+    tekrar: t(`🔁 ${mentionOf(parsed.sender)} o harf zaten denendi.`, `🔁 ${mentionOf(parsed.sender)} that letter was already tried.`),
+    dogru: t(`✅ ${mentionOf(parsed.sender)} doğru harf!`, `✅ ${mentionOf(parsed.sender)} correct letter!`),
+    yanlis: t(`❌ ${mentionOf(parsed.sender)} yanlış.`, `❌ ${mentionOf(parsed.sender)} wrong.`),
   }[sonuc]
 
   const result = await cevapla(sock, msg, from, {
@@ -162,7 +163,7 @@ export async function start({ sock, msg, from, sender }) {
     await kelimeleriYukle()
   } catch (err) {
     logger.error({ err }, 'Adam asmaca kelime dosyası okunamadı')
-    await cevapla(sock, msg, from, { text: '🪢 Adam asmaca şu an kullanılamıyor.' })
+    await cevapla(sock, msg, from, { text: t('🪢 Adam asmaca şu an kullanılamıyor.', '🪢 Hangman is not available right now.') })
     return false
   }
 
@@ -176,9 +177,9 @@ export async function start({ sock, msg, from, sender }) {
     finished: false,
     timeoutMs: SURE_MS,
     onAnswer: cevapAl,
-    summarize: (s) => bitisMetni(s, '🛑 Oyun elle bitirildi.', '🏁 *OYUN BİTTİ*'),
+    summarize: (s) => bitisMetni(s, t('🛑 Oyun elle bitirildi.', '🛑 The game was ended manually.'), t('🏁 *OYUN BİTTİ*', '🏁 *GAME OVER*')),
     onTimeout: async () => {
-      await sock.sendMessage(from, bitisMetni(state, '⏱️ 10 dakika tahmin gelmedi.', '⌛ *SÜRE DOLDU*'))
+      await sock.sendMessage(from, bitisMetni(state, t('⏱️ 10 dakika tahmin gelmedi.', '⏱️ No guesses for 10 minutes.'), t('⌛ *SÜRE DOLDU*', '⌛ *TIME IS UP*')))
     },
   })
 
@@ -186,11 +187,11 @@ export async function start({ sock, msg, from, sender }) {
 
   const result = await cevapla(sock, msg, from, {
     text: [
-      '🪢 *ADAM ASMACA*',
+      t('🪢 *ADAM ASMACA*', '🪢 *HANGMAN*'),
       ...tahta(state),
       '',
-      `↩️ Bu mesaja yanıt olarak bir harf ya da kelimenin tamamını yaz. ${state.kelime.length} harfli.`,
-      `💀 ${MAX_YANLIS} yanlışta adam asılır.`,
+      t(`↩️ Bu mesaja yanıt olarak bir harf ya da kelimenin tamamını yaz. ${state.kelime.length} harfli.`, `↩️ Reply to this message with a letter or the whole word. ${state.kelime.length} letters.`),
+      t(`💀 ${MAX_YANLIS} yanlışta adam asılır.`, `💀 ${MAX_YANLIS} mistakes and the man is hanged.`),
     ].join('\n'),
   })
 
@@ -198,7 +199,7 @@ export async function start({ sock, msg, from, sender }) {
   if (!id) {
     endGame(from)
     logger.error({ from }, "Oyun mesajının id'si alınamadı, adam asmaca iptal edildi")
-    await cevapla(sock, msg, from, { text: 'Oyun başlatılamadı, tekrar dener misin?' })
+    await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }
 

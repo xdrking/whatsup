@@ -3,6 +3,7 @@ import logger from '../lib/logger.js'
 import { oyunOdulu } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const XP_DUELLO = 50
 
@@ -51,7 +52,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const ham = body.trim().replace(/\s+/g, '')
   if (!/^-?\d+$/.test(ham)) {
     const result = await cevapla(sock, msg, from, {
-      text: `🔢 ${mentionOf(parsed.sender)} yalnızca sayı yaz.`,
+      text: t(`🔢 ${mentionOf(parsed.sender)} yalnızca sayı yaz.`, `🔢 ${mentionOf(parsed.sender)} type a number only.`),
       mentions: [parsed.sender],
     })
     setLastMessage(from, result?.key?.id)
@@ -60,7 +61,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   if (state.yananlar.has(parsed.sender)) {
     const result = await cevapla(sock, msg, from, {
-      text: `🚫 ${mentionOf(parsed.sender)} hakkını kullandın.`,
+      text: t(`🚫 ${mentionOf(parsed.sender)} hakkını kullandın.`, `🚫 ${mentionOf(parsed.sender)} you already used your try.`),
       mentions: [parsed.sender],
     })
     setLastMessage(from, result?.key?.id)
@@ -76,10 +77,10 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await cevapla(sock, msg, from, {
       text: [
-        '⚔️ *DÜELLO BİTTİ*',
+        t('⚔️ *DÜELLO BİTTİ*', '⚔️ *DUEL OVER*'),
         '',
-        `🏆 ${mentionOf(parsed.sender)} kazandı!`,
-        `😵 ${mentionOf(rakip)} kaybetti.`,
+        t(`🏆 ${mentionOf(parsed.sender)} kazandı!`, `🏆 ${mentionOf(parsed.sender)} wins!`),
+        t(`😵 ${mentionOf(rakip)} kaybetti.`, `😵 ${mentionOf(rakip)} loses.`),
         `✅ ${state.soru.metin} = ${state.soru.cevap}`,
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
@@ -97,9 +98,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
     await cevapla(sock, msg, from, {
       text: [
-        '⚔️ *BERABERE*',
+        t('⚔️ *BERABERE*', '⚔️ *DRAW*'),
         '',
-        'İkiniz de yanlış cevap verdiniz.',
+        t('İkiniz de yanlış cevap verdiniz.', 'You both answered wrong.'),
         `✅ ${state.soru.metin} = ${state.soru.cevap}`,
       ].join('\n'),
     })
@@ -107,7 +108,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   const result = await cevapla(sock, msg, from, {
-    text: `❌ ${mentionOf(parsed.sender)} yanlış! Sıra rakibinde.`,
+    text: t(`❌ ${mentionOf(parsed.sender)} yanlış! Sıra rakibinde.`, `❌ ${mentionOf(parsed.sender)} wrong! Your opponent\'s turn.`),
     mentions: [parsed.sender],
   })
   setLastMessage(from, result?.key?.id)
@@ -115,7 +116,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
 function bitisMetni(state, sebep) {
   return {
-    text: ['⚔️ *DÜELLO BİTTİ*', '', sebep, `✅ ${state.soru.metin} = ${state.soru.cevap}`].join('\n'),
+    text: [t('⚔️ *DÜELLO BİTTİ*', '⚔️ *DUEL OVER*'), '', sebep, `✅ ${state.soru.metin} = ${state.soru.cevap}`].join('\n'),
   }
 }
 
@@ -133,9 +134,9 @@ export async function start({ sock, msg, from, sender, rakip }) {
     yananlar: new Set(),
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => bitisMetni(s, '🛑 Düello elle bitirildi.'),
+    summarize: (s) => bitisMetni(s, t('🛑 Düello elle bitirildi.', '🛑 The duel was ended manually.')),
     onTimeout: async () => {
-      await sock.sendMessage(from, bitisMetni(state, '⏱️ 2 dakikada kimse bilemedi.'))
+      await sock.sendMessage(from, bitisMetni(state, t('⏱️ 2 dakikada kimse bilemedi.', '⏱️ Nobody got it in 2 minutes.')))
     },
   })
 
@@ -143,13 +144,13 @@ export async function start({ sock, msg, from, sender, rakip }) {
 
   const result = await cevapla(sock, msg, from, {
     text: [
-      '⚔️ *DÜELLO*',
+      t('⚔️ *DÜELLO*', '⚔️ *DUEL*'),
       '',
       `${mentionOf(sender)}  🆚  ${mentionOf(rakip)}`,
       '',
       `🧮 *${state.soru.metin} = ?*`,
       '',
-      '↩️ Bu mesaja sayıyla yanıt verin. İlk doğru cevap kazanır, herkesin tek hakkı var.',
+      t('↩️ Bu mesaja sayıyla yanıt verin. İlk doğru cevap kazanır, herkesin tek hakkı var.', '↩️ Reply to this message with the number. The first correct answer wins, everyone gets one try.'),
     ].join('\n'),
     mentions: oyuncular,
   })
@@ -158,7 +159,7 @@ export async function start({ sock, msg, from, sender, rakip }) {
   if (!id) {
     endGame(from)
     logger.error({ from }, 'Oyun mesajının id\'si alınamadı, düello iptal edildi')
-    await cevapla(sock, msg, from, { text: 'Düello başlatılamadı, tekrar dener misin?' })
+    await cevapla(sock, msg, from, { text: t('Düello başlatılamadı, tekrar dener misin?', 'The duel could not start, can you try again?') })
     return false
   }
 
