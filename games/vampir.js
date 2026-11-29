@@ -390,7 +390,7 @@ export async function geceEylemi({ sock, msg, parsed, args }) {
   if (ben.rol === 'vampir') {
     if (hedef.rol === 'vampir') return yaz(t('Kendi takımını ısıramazsın.', 'You can\'t bite your own team.'))
     state.vampirOylari.set(ben.no, hedef.no)
-    await yaz(`🩸 Hedefin: *${ad}*. Vampirler farklı seçerse kurban en çok seçilenlerden çekilir.`)
+    await yaz(t(`🩸 Hedefin: *${ad}*. Vampirler farklı seçerse kurban en çok seçilenlerden çekilir.`, `🩸 Your target: *${ad}*. If the vampires choose differently, the victim is drawn from the most chosen.`))
   } else if (ben.rol === 'doktor') {
     if (hedef.no === state.sonKorunan) return yaz(t('Aynı kişiyi iki gece üst üste koruyamazsın.', 'You can\'t protect the same person two nights in a row.'))
     state.korunan = hedef.no

@@ -64,7 +64,7 @@ export default {
     } catch (err) {
       if (medya) medyaSil(medya)
       logger.error({ err }, 'Mesaj akışa paylaşılamadı')
-      await yanit('❌ Paylaşılamadı, biraz sonra yeniden dene.')
+      await yanit(t('❌ Paylaşılamadı, biraz sonra yeniden dene.', '❌ Could not share, try again in a bit.'))
     }
   },
 }

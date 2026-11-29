@@ -178,7 +178,7 @@ async function kullan({ sock, msg, args, text, from, parsed, yaz, b }) {
     const s = duvarYak({ ...b, hedef: uye })
     if (!s) return yaz(KAPALI)
     if (s.duvarYok) return yaz(t('⚡ Bu kişinin güvenlik duvarı yok, EMP harcanmadı.', '⚡ This person has no firewall, the EMP wasn\'t used.'))
-    if (s.yok) return yaz('⚡ EMP bomban yok. `.sulymarket`')
+    if (s.yok) return yaz(t('⚡ EMP bomban yok. `.sulymarket`', '⚡ You have no EMP bomb. `.sulymarket`'))
     return yaz(t(`⚡ ${mentionOf(uye)} kişisinin güvenlik duvarı yandı!`, `⚡ ${mentionOf(uye)}\'s firewall was fried!`), [uye])
   }
 

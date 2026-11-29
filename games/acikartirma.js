@@ -53,7 +53,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   // setLastMessage çağrılmaz: herkes baştaki mesaja yanıt vermeye devam edebilsin,
   // yoksa aynı anda teklif yazanların mesajı eski id'ye gittiği için düşerdi.
   await yaz({
-    text: `🔨 En yüksek teklif: *${binlik(teklif)}* — ${mentionOf(parsed.sender)}`,
+    text: t(`🔨 En yüksek teklif: *${binlik(teklif)}* — ${mentionOf(parsed.sender)}`, `🔨 Highest bid: *${binlik(teklif)}* — ${mentionOf(parsed.sender)}`),
     mentions: [parsed.sender],
   })
 }

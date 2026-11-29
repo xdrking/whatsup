@@ -47,7 +47,7 @@ export default {
 
     // Sahip XP'yi sonradan `.xpver` ile verebilir; başkaları yalnızca kendi XP'sini satar.
     const xp = getStats(from, sender).xp
-    if (!isOwner && miktar > xp) return yaz(`❌ O kadar XP'n yok. Senin XP'n: ${binlik(xp)}`)
+    if (!isOwner && miktar > xp) return yaz(t(`❌ O kadar XP'n yok. Senin XP'n: ${binlik(xp)}`, `❌ You don\'t have that much XP. You have: ${binlik(xp)}`))
 
     if (getGame(from)) return yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
 

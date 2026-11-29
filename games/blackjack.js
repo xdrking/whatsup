@@ -111,7 +111,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   touchGame(from)
-  const result = await yaz({ text: [...masa(state, true), '', '↩️ `kart` ya da `dur`'].join('\n') })
+  const result = await yaz({ text: [...masa(state, true), '', t('↩️ `kart` ya da `dur`', '↩️ `hit` or `stand`')].join('\n') })
   setLastMessage(from, result?.key?.id)
 }
 
