@@ -38,7 +38,7 @@ export default {
   ownerOnly: false,
 
   async execute({ sock, msg, from, args, text, parsed }) {
-    const yaz = (t) => sock.sendMessage(from, { text: t }, { quoted: msg })
+    const yaz = (metin) => sock.sendMessage(from, { text: metin }, { quoted: msg })
     const alt = trLower(args[0] || '')
 
     try {
