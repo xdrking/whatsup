@@ -5,6 +5,7 @@ import { isMuted } from '../lib/mute.js'
 import { secimleriKapat } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const kurulu = new Set()
 
@@ -12,10 +13,10 @@ async function duyur(sock, chatJid) {
   const kapananlar = secimleriKapat({ chatJid })
   if (!kapananlar?.length || isMuted(chatJid)) return
 
-  const lines = ['🗳️ *SEÇİM SONUÇLANDI*', '']
+  const lines = [t('🗳️ *SEÇİM SONUÇLANDI*', '🗳️ *ELECTION RESULTS*'), '']
   for (const k of kapananlar) {
     const ad = makamKoduyla(k.makam).ad
-    lines.push(k.user_jid ? `🎉 ${ad}: ${mentionOf(k.user_jid)} (${k.oy} oy)` : `${ad}: oy çıkmadı, makam değişmedi.`)
+    lines.push(k.user_jid ? t(`🎉 ${ad}: ${mentionOf(k.user_jid)} (${k.oy} oy)`, `🎉 ${ad}: ${mentionOf(k.user_jid)} (${k.oy} votes)`) : t(`${ad}: oy çıkmadı, makam değişmedi.`, `${ad}: no votes, the office didn\'t change.`))
   }
   await sock.sendMessage(chatJid, { text: lines.join('\n'), mentions: kapananlar.map((k) => k.user_jid).filter(Boolean) })
 }

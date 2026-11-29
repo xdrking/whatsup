@@ -13,6 +13,7 @@ import { botHesabiMi, rebornYap } from '../lib/stats.js'
 import { displayName, mentionOf } from '../lib/target.js'
 import logger from '../lib/logger.js'
 import { endGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const YEDEK_KLASORU = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'yedek')
 
@@ -60,10 +61,10 @@ async function bitir(sock, chatJid) {
 
   const evet = say(state, 'evet')
   const hayir = say(state, 'hayir')
-  const sayim = `✅ Evet: ${evet}  •  ❌ Hayır: ${hayir}  •  🤐 Oy vermeyen: ${state.uyeler.length - evet - hayir}`
+  const sayim = t(`✅ Evet: ${evet}  •  ❌ Hayır: ${hayir}  •  🤐 Oy vermeyen: ${state.uyeler.length - evet - hayir}`, `✅ Yes: ${evet}  •  ❌ No: ${hayir}  •  🤐 Didn\'t vote: ${state.uyeler.length - evet - hayir}`)
 
   if (!rebornKabul(evet, hayir)) {
-    await sock.sendMessage(chatJid, { text: ['♻️ *Reborn reddedildi*', '', sayim, '', 'Evet çoğunlukta değil, ekonomi olduğu gibi kaldı.'].join('\n') })
+    await sock.sendMessage(chatJid, { text: [t('♻️ *Reborn reddedildi*', '♻️ *Reborn rejected*'), '', sayim, '', t('Evet çoğunlukta değil, ekonomi olduğu gibi kaldı.', 'Yes is not the majority, the economy stays as it is.')].join('\n') })
     return
   }
 
@@ -72,7 +73,7 @@ async function bitir(sock, chatJid) {
     logger.info({ chatJid, dosya: await yedekAl() }, 'Reborn öncesi yedek alındı')
   } catch (err) {
     logger.error({ err, chatJid }, 'Reborn öncesi yedek alınamadı')
-    await sock.sendMessage(chatJid, { text: `♻️ Oylama kabul etti ama yedek alınamadı, reborn *yapılmadı*.\n${sayim}` })
+    await sock.sendMessage(chatJid, { text: t(`♻️ Oylama kabul etti ama yedek alınamadı, reborn *yapılmadı*.\n${sayim}`, `♻️ The vote passed but the backup failed, the reborn was *not* applied.\n${sayim}`) })
     return
   }
 
@@ -81,30 +82,30 @@ async function bitir(sock, chatJid) {
 
   const s = rebornYap({ chatJid })
   if (!s) {
-    await sock.sendMessage(chatJid, { text: '♻️ Reborn uygulanamadı, ekonomi olduğu gibi kaldı.' })
+    await sock.sendMessage(chatJid, { text: t('♻️ Reborn uygulanamadı, ekonomi olduğu gibi kaldı.', '♻️ The reborn could not be applied, the economy stays as it is.') })
     return
   }
 
   const lines = [
-    `♻️♻️ *REBORN GELDİ* — ${s.no}. devir bitti, yenisi başladı ♻️♻️`,
+    t(`♻️♻️ *REBORN GELDİ* — ${s.no}. devir bitti, yenisi başladı ♻️♻️`, `♻️♻️ *REBORN* — era ${s.no} is over, a new one begins ♻️♻️`),
     '',
     sayim,
     '',
-    `📉 Biten devrin son kuru: 1 coin = ${binlik(s.kur)} XP  •  piyasadaki para: ${binlik(s.arz)} XP`,
-    '🧹 Cüzdanlar, bankalar, borçlar, coin, mülk, Suly, hisse, yatırım, meslekler ve hazine sıfırlandı.',
-    '🛡️ Mesaj sayıları, rozetler, kartlar, evcil hayvanlar, evlilikler, makamlar, unvanlar, kumar karneleri ve şampiyonluklar yerinde.',
+    t(`📉 Biten devrin son kuru: 1 coin = ${binlik(s.kur)} XP  •  piyasadaki para: ${binlik(s.arz)} XP`, `📉 Final rate of the era: 1 coin = ${binlik(s.kur)} XP  •  money supply: ${binlik(s.arz)} XP`),
+    t('🧹 Cüzdanlar, bankalar, borçlar, coin, mülk, Suly, hisse, yatırım, meslekler ve hazine sıfırlandı.', '🧹 Wallets, banks, debts, coins, property, Suly, shares, investments, jobs and the treasury were reset.'),
+    t('🛡️ Mesaj sayıları, rozetler, kartlar, evcil hayvanlar, evlilikler, makamlar, unvanlar, kumar karneleri ve şampiyonluklar yerinde.', '🛡️ Message counts, badges, cards, pets, marriages, offices, titles, gambling reports and championships remain.'),
   ]
   if (s.zenginler.length) {
-    lines.push('', '⭐ *Biten devrin zenginleri* (profillerinde kalıcı yıldız)')
+    lines.push('', t('⭐ *Biten devrin zenginleri* (profillerinde kalıcı yıldız)', '⭐ *The era\'s richest* (a permanent star on their profile)'))
     s.zenginler.forEach((z, i) => lines.push(`${i + 1}. ${displayName(z.user_jid)} — ${binlik(z.servet)} XP`))
   }
   lines.push(
     '',
-    `🎰 Önümüzdeki ${Math.round(REBORN_SANS_MS / 3_600_000)} saat bazı kumar oyunlarında şans arttı. Hangileri olduğunu siz bulun.`,
-    '🚀 Herkes sıfırdan: mesaj yaz, `.günlük` al, `.meslek seç` ile işe gir.',
+    t(`🎰 Önümüzdeki ${Math.round(REBORN_SANS_MS / 3_600_000)} saat bazı kumar oyunlarında şans arttı. Hangileri olduğunu siz bulun.`, `🎰 For the next ${Math.round(REBORN_SANS_MS / 3_600_000)} hours luck is up in some gambling games. Find out which ones.`),
+    t('🚀 Herkes sıfırdan: mesaj yaz, `.günlük` al, `.meslek seç` ile işe gir.', '🚀 Everyone starts from zero: chat, take your `.daily`, get a job with `.job pick`.'),
   )
   await sock.sendMessage(chatJid, { text: lines.join('\n') })
-  botGonderisi(chatJid, `♻️ Reborn geldi: ${s.no}. devir bitti, ekonomi sıfırdan başladı.${s.zenginler.length ? ` Biten devrin zengini ${displayName(s.zenginler[0].user_jid)}.` : ''}`)
+  botGonderisi(chatJid, t(`♻️ Reborn geldi: ${s.no}. devir bitti, ekonomi sıfırdan başladı.${s.zenginler.length ? ` Biten devrin zengini ${displayName(s.zenginler[0].user_jid)}.` : ''}`, `♻️ Reborn: era ${s.no} is over, the economy started from zero.${s.zenginler.length ? ` The richest of the era: ${displayName(s.zenginler[0].user_jid)}.` : ''}`))
 }
 
 /**
@@ -120,24 +121,24 @@ export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
   const sure = Math.round(REBORN_SURE_MS / 60_000)
 
   const metin = [
-    '♻️♻️ *REBORN OYLAMASI* ♻️♻️',
+    t('♻️♻️ *REBORN OYLAMASI* ♻️♻️', '♻️♻️ *REBORN VOTE* ♻️♻️'),
     '',
-    `${mentionOf(sahip)} ekonomiyi sıfırdan başlatmayı oylamaya sunuyor.`,
+    t(`${mentionOf(sahip)} ekonomiyi sıfırdan başlatmayı oylamaya sunuyor.`, `${mentionOf(sahip)} puts restarting the economy from zero to a vote.`),
     '',
-    '❓ *Reborn nedir?*',
-    'Para o kadar şişti ki rakamların anlamı kalmadı. Reborn herkesi aynı çizgiye çeker: ekonomi sıfırlanır, yeni bir devir başlar, herkes yeniden sıfırdan zengin olmaya çalışır.',
+    t('❓ *Reborn nedir?*', '❓ *What is a reborn?*'),
+    t('Para o kadar şişti ki rakamların anlamı kalmadı. Reborn herkesi aynı çizgiye çeker: ekonomi sıfırlanır, yeni bir devir başlar, herkes yeniden sıfırdan zengin olmaya çalışır.', 'Money has inflated so much the numbers mean nothing. A reborn puts everyone back on the same line: the economy resets, a new era begins and everyone tries to get rich from scratch.'),
     '',
-    '🧹 *Sıfırlananlar*',
-    'Cüzdan (XP ve seviye), banka, kredi ve tefeci borçları, coin, mülk, Suly, hisse, yatırım, çete kasası, piyango biletleri, başa konan ödüller, meslekler, hapis ve hazine.',
+    t('🧹 *Sıfırlananlar*', '🧹 *Reset*'),
+    t('Cüzdan (XP ve seviye), banka, kredi ve tefeci borçları, coin, mülk, Suly, hisse, yatırım, çete kasası, piyango biletleri, başa konan ödüller, meslekler, hapis ve hazine.', 'Wallet (XP and level), bank, loan and loan-shark debts, coins, property, Suly, shares, investments, gang vaults, lottery tickets, bounties, jobs, jail and the treasury.'),
     '',
-    '🛡️ *Kalanlar*',
-    'Mesaj, sticker ve ses sayıları, rozetler, kartlar, evcil hayvan, evlilik, makamlar, unvan, kumar karnesi, şampiyonluklar ve çeteler.',
+    t('🛡️ *Kalanlar*', '🛡️ *Kept*'),
+    t('Mesaj, sticker ve ses sayıları, rozetler, kartlar, evcil hayvan, evlilik, makamlar, unvan, kumar karnesi, şampiyonluklar ve çeteler.', 'Message, sticker and voice counts, badges, cards, pets, marriages, offices, titles, gambling reports, championships and gangs.'),
     '',
-    `⭐ O anki en zengin ${YILDIZ_ADEDI} kişi profilinde kalıcı yıldız taşır.`,
-    '🎰 Reborn gelirse bazı kumar oyunlarında şans bir süreliğine artar. Hangileri olduğu söylenmeyecek.',
-    '📉 İlk günlerde piyasada para olmayacağı için oyun ödülleri de küçük başlar, ekonomiyle birlikte büyür.',
+    t(`⭐ O anki en zengin ${YILDIZ_ADEDI} kişi profilinde kalıcı yıldız taşır.`, `⭐ The ${YILDIZ_ADEDI} richest people at that moment get a permanent star on their profile.`),
+    t('🎰 Reborn gelirse bazı kumar oyunlarında şans bir süreliğine artar. Hangileri olduğu söylenmeyecek.', '🎰 If the reborn passes, luck goes up for a while in some gambling games. Which ones won\'t be said.'),
+    t('📉 İlk günlerde piyasada para olmayacağı için oyun ödülleri de küçük başlar, ekonomiyle birlikte büyür.', '📉 With little money around at first, game rewards start small and grow with the economy.'),
     '',
-    `↩️ Bu mesaja *evet* ya da *hayır* yazarak yanıt ver. ⏱️ ${sure} dakika. Evet oyları hayırdan fazlaysa reborn gelir.`,
+    t(`↩️ Bu mesaja *evet* ya da *hayır* yazarak yanıt ver. ⏱️ ${sure} dakika. Evet oyları hayırdan fazlaysa reborn gelir.`, `↩️ Reply *yes* or *no* to this message. ⏱️ ${sure} minutes. If yes beats no, the reborn happens.`),
     '',
     ...uyeler.map((j) => `• ${mentionOf(j)}`),
   ].join('\n')
@@ -154,13 +155,13 @@ export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
   oylamalar.set(chatJid, state)
 
   const dm = [
-    '♻️ *REBORN OYLAMASI*',
+    t('♻️ *REBORN OYLAMASI*', '♻️ *REBORN VOTE*'),
     '',
-    `*${metadata.subject || 'Grup'}* grubunda ekonomiyi sıfırdan başlatmak oylanıyor.`,
+    t(`*${metadata.subject || 'Grup'}* grubunda ekonomiyi sıfırdan başlatmak oylanıyor.`, `*${metadata.subject || 'The group'}* is voting on restarting the economy from zero.`),
     '',
-    'Kabul edilirse cüzdan, banka, borçlar, coin, mülk, Suly, hisse, yatırım ve meslekler sıfırlanır; mesaj sayıları, rozetler, kartlar, evcil hayvan, evlilik, makamlar ve unvan kalır.',
+    t('Kabul edilirse cüzdan, banka, borçlar, coin, mülk, Suly, hisse, yatırım ve meslekler sıfırlanır; mesaj sayıları, rozetler, kartlar, evcil hayvan, evlilik, makamlar ve unvan kalır.', 'If it passes, wallets, banks, debts, coins, property, Suly, shares, investments and jobs reset; message counts, badges, cards, pets, marriages, offices and titles stay.'),
     '',
-    `Gruptaki oylama mesajına *evet* ya da *hayır* yazarak yanıt ver. ⏱️ ${sure} dakikan var. Buraya yazılan oy sayılmaz.`,
+    t(`Gruptaki oylama mesajına *evet* ya da *hayır* yazarak yanıt ver. ⏱️ ${sure} dakikan var. Buraya yazılan oy sayılmaz.`, `Reply *yes* or *no* to the vote message in the group. ⏱️ You have ${sure} minutes. Votes written here don\'t count.`),
   ].join('\n')
   // Oylamayı başlatan zaten biliyor, ona yazılmaz.
   const hedefler = katilimcilar.filter((u) => jidNormalizedUser(u.id) !== sahip)
@@ -196,7 +197,7 @@ export async function rebornYaniti({ sock, msg, parsed }) {
   const oy = rebornOyu(body)
   try {
     if (!oy) {
-      await sock.sendMessage(parsed.from, { text: '♻️ *evet* ya da *hayır* yaz.' }, { quoted: msg })
+      await sock.sendMessage(parsed.from, { text: t('♻️ *evet* ya da *hayır* yaz.', '♻️ Type *yes* or *no*.') }, { quoted: msg })
       return true
     }
     state.oylar.set(parsed.sender, oy)
