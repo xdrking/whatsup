@@ -23,7 +23,8 @@ function bankaBul(kelimeler) {
   if (!yaz) return null
   return BANKALAR.find((b) => {
     const ad = trLower(b.ad).replace(/[^a-zçğıöşü]/g, '')
-    return b.kod === yaz || ad.startsWith(yaz) || (yaz === 'iş' && b.kod === 'is')
+    // İngilizce kurulumda da Türkçe ad yazılabilir: "iş" Isbank'tır.
+    return b.kod === yaz || ad.startsWith(yaz) || (['iş', 'isbankası', 'işbankası'].includes(yaz) && b.kod === 'is')
   }) ?? null
 }
 
@@ -69,10 +70,10 @@ export default {
     'Borç varken `.banka yatır` önce borcu keser, `.devret` kapalıdır. Vade dolunca borç cüzdandan, sonra bankadan alınır, kalanı cüzdana eksi yazılır.',
     `Eksi bakiye oyun ve görev XP'siyle kapanır ya da \`.iflas\` ile silinir, iflastan sonra ${IFLAS_KREDI_YASAK_SAATI} saat kredi çekilemez.`,
   ], [
-    `Ziraat, Garanti BBVA, TEB, İş Bankası, Akbank and Yapı Kredi offer ${KREDI_URUNLERI.length} loans. All of them lend from the central treasury and repayments go back to it.`,
+    `Ziraat Bank, Garanti BBVA, TEB, Isbank, Akbank and Yapi Kredi offer ${KREDI_URUNLERI.length} loans. All of them lend from the central treasury and repayments go back to it.`,
     `Limits grow with the live coin rate (inflation): the base limit is ${KUR_LIMIT_ORANI * 100}% of the rate, at least ${sayi.format(KREDI_LIMITI)} XP. A product's limit is a multiple of the base, and one loan can't exceed half of the treasury.`,
     'You pick the term (1-12 hours, each product has its own range). Interest compounds hourly, 1.5-7 points above the bank rate depending on the product. The arrangement fee is taken up front.',
-    `\`.loan take 5 10m 6\` → 10 million from TEB Mega Kredi for 6 hours. \`max\` is the full limit. At least ${MIN_KREDI} XP, one loan at a time.`,
+    `\`.loan take 5 10m 6\` → 10 million from TEB Mega Loan for 6 hours. \`max\` is the full limit. At least ${MIN_KREDI} XP, one loan at a time.`,
     'While in debt, `.bank deposit` pays the loan first and `.transfer` is closed. When the term ends the debt is taken from your wallet, then your bank; the rest is written to your wallet as negative.',
     `A negative balance is paid off with game and quest XP or cleared with \`.bankrupt\`; after bankruptcy you can't take a loan for ${IFLAS_KREDI_YASAK_SAATI} hours.`,
   ]),
