@@ -4,19 +4,21 @@
 // Web Animations API ile verilir, o CSSOM'dur ve CSP'ye takılmaz. Sesler oyun.js'in Web Audio'sundandır.
 (() => {
   'use strict'
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
 
   const TURBO_ANAHTARI = 'seker-turbo'
-  const KOMBO_ADI = { 2: 'KOMBO', 3: 'SÜPER', 5: 'MUHTEŞEM', 8: 'EFSANE', 13: 'FIRTINA', 21: 'KASIRGA' }
+  const KOMBO_ADI = L({ 2: 'KOMBO', 3: 'SÜPER', 5: 'MUHTEŞEM', 8: 'EFSANE', 13: 'FIRTINA', 21: 'KASIRGA' }, { 2: 'COMBO', 3: 'SUPER', 5: 'AMAZING', 8: 'LEGENDARY', 13: 'STORM', 21: 'HURRICANE' })
   const RENK = { '🍪': '#e0a45e', '🍩': '#ff8fc7', '🧁': '#b48cff', '🍮': '#ffd25a', '🍫': '#a0673a', '🍬': '#ff5a7a', '🍰': '#fff0c2', '💖': '#ff3d8b', '🌈': '#7cd6ff' }
-  const BUYUK = [[100, 'ŞEKER FIRTINASI'], [50, 'EFSANE KAZANÇ'], [25, 'MEGA KAZANÇ'], [10, 'BÜYÜK KAZANÇ']]
-  const binlik = new Intl.NumberFormat('tr-TR')
-  const virgul = (x) => String(Math.round(x * 100) / 100).replace('.', ',')
+  const BUYUK = L([[100, 'ŞEKER FIRTINASI'], [50, 'EFSANE KAZANÇ'], [25, 'MEGA KAZANÇ'], [10, 'BÜYÜK KAZANÇ']], [[100, 'SUGAR STORM'], [50, 'LEGENDARY WIN'], [25, 'MEGA WIN'], [10, 'BIG WIN']])
+  const binlik = new Intl.NumberFormat(self.PANEL_EN ? 'en-US' : 'tr-TR')
+  const virgul = (x) => (self.PANEL_EN ? String(Math.round(x * 100) / 100) : String(Math.round(x * 100) / 100).replace('.', ','))
 
   let turbo = false
   try {
     turbo = localStorage.getItem(TURBO_ANAHTARI) === 'acik'
   } catch (err) {
-    console.warn('Turbo tercihi okunamadı', err)
+    console.warn(L('Turbo tercihi okunamadı', 'Could not read the turbo setting'), err)
   }
   let atla = false
   const hiz = () => (atla ? 0.12 : turbo ? 0.45 : 1)
@@ -472,7 +474,7 @@
     d.efekt.flas('rgba(180,140,255,.95)', 0.8)
     d.efekt.yagmur(70, ['#ff5a7a', '#ffd25a', '#6dff9a', '#5ac8ff', '#b48cff', '#ffffff'])
     sars(d, 6)
-    yaziUcur(d, `🌈 ${fs.length - fs.reduce((a, x) => a + x.ek, 0)} BEDAVA DÖNÜŞ`, 'bedava')
+    yaziUcur(d, L(`🌈 ${fs.length - fs.reduce((a, x) => a + x.ek, 0)} BEDAVA DÖNÜŞ`, `🌈 ${fs.length - fs.reduce((a, x) => a + x.ek, 0)} FREE SPINS`), 'bedava')
     await bekle(1500)
     d.makine.classList.add('firtina')
     let toplam = fs.length - fs.reduce((a, x) => a + x.ek, 0)
@@ -486,7 +488,7 @@
       if (fs[i].ek) {
         toplam += ek
         hepsi(d).filter((el) => el.classList.contains('daginik')).forEach((el) => el.classList.add('parlak'))
-        yaziUcur(d, `+${fs[i].ek} DÖNÜŞ`, 'bedava')
+        yaziUcur(d, L(`+${fs[i].ek} DÖNÜŞ`, `+${fs[i].ek} SPINS`), 'bedava')
         parlamaSesi()
         await bekle(1000)
       }
@@ -539,7 +541,7 @@
     try {
       veri = JSON.parse(makine.dataset.seker)
     } catch (err) {
-      console.error('Şeker verisi okunamadı', err)
+      console.error(L('Şeker verisi okunamadı', 'Could not read the sugar data'), err)
       return 0
     }
     atla = false
@@ -602,19 +604,19 @@
       cubuk = yeni('div', 'oto-cubuk')
       document.body.append(cubuk)
     }
-    const dur = yeni('button', 'oto-dur', '■ DURDUR')
+    const dur = yeni('button', 'oto-dur', L('■ DURDUR', '■ STOP'))
     dur.type = 'button'
     dur.addEventListener('click', () => {
       oto = null
       otoCubugu()
     })
     if (oto.beklemede) {
-      const devam = yeni('button', 'oto-devam', `▶ DEVAM (${oto.kalan})`)
+      const devam = yeni('button', 'oto-devam', L(`▶ DEVAM (${oto.kalan})`, `▶ RESUME (${oto.kalan})`))
       devam.type = 'button'
       devam.addEventListener('click', otoDevam)
-      cubuk.replaceChildren(yeni('span', 'oto-yazi', '⏸ Bonus geldi'), devam, dur)
+      cubuk.replaceChildren(yeni('span', 'oto-yazi', L('⏸ Bonus geldi', '⏸ Bonus hit')), devam, dur)
     } else {
-      cubuk.replaceChildren(yeni('span', 'oto-yazi', `🔁 Otomatik · ${oto.kalan} kaldı`), dur)
+      cubuk.replaceChildren(yeni('span', 'oto-yazi', L(`🔁 Otomatik · ${oto.kalan} kaldı`, `🔁 Auto · ${oto.kalan} left`)), dur)
     }
   }
 
@@ -707,7 +709,7 @@
     })
     form.querySelector('.seker-bonus')?.addEventListener('click', (olay) => {
       const fiyat = olay.currentTarget.textContent.match(/(\d+)x/)?.[1] ?? ''
-      if (!confirm(`Bonus bahsin ${fiyat} katı tutar ve doğrudan bedava dönüş başlatır. Alınsın mı?`)) olay.preventDefault()
+      if (!confirm(L(`Bonus bahsin ${fiyat} katı tutar ve doğrudan bedava dönüş başlatır. Alınsın mı?`, `The bonus costs ${fiyat}x the bet and starts free spins right away. Buy it?`))) olay.preventDefault()
     })
   }
 

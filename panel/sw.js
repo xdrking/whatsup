@@ -1,5 +1,7 @@
 // Sosyal bölümün servis işçisi (Faz 66). Yalnızca stil, betik ve ikonu önbellekler;
 // sayfalar kişiye özel olduğu için her zaman ağdan gelir, ağ yoksa çevrimdışı notu çıkar.
+// Dil sunucudan gelir (lib/dil.js:betikDili).
+const L = (tr, en) => (self.PANEL_EN ? en : tr)
 const ONBELLEK = 'grup-v3'
 const STATIK = ['/ikon-192.png']
 
@@ -14,8 +16,8 @@ self.addEventListener('activate', (e) => {
 })
 
 const CEVRIMDISI = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bağlantı yok</title><body style="font:16px system-ui;padding:40px 20px;text-align:center;background:#f3f1ec;color:#22252a">
-<h1 style="font-size:20px">Bağlantı yok</h1><p>İnternet gelince sayfayı yenile.</p></body>`
+<title>${L('Bağlantı yok', 'No connection')}</title><body style="font:16px system-ui;padding:40px 20px;text-align:center;background:#f3f1ec;color:#22252a">
+<h1 style="font-size:20px">${L('Bağlantı yok', 'No connection')}</h1><p>${L('İnternet gelince sayfayı yenile.', 'Reload the page once you are back online.')}</p></body>`
 
 self.addEventListener('fetch', (e) => {
   const istek = e.request
@@ -42,7 +44,7 @@ self.addEventListener('fetch', (e) => {
 // istek düşerse genel bir bildirim gösterilir: tarayıcı sessiz push'u cezalandırır.
 self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
-    let ozet = { baslik: 'Yeni bildirim', metin: 'Açıp bak.', adres: '/s' }
+    let ozet = { baslik: L('Yeni bildirim', 'New notification'), metin: L('Açıp bak.', 'Open to see.'), adres: '/s' }
     // Önce yönetim uyarısı sorulur (Faz 93): yalnızca yönetim oturumu ve görülmemiş uyarı varsa JSON döner.
     for (const adres of ['/yonetim/push-ozet', '/s/push-ozet']) {
       try {
@@ -52,7 +54,7 @@ self.addEventListener('push', (e) => {
           break
         }
       } catch (err) {
-        console.warn('Bildirim özeti alınamadı', adres, err)
+        console.warn(L('Bildirim özeti alınamadı', 'Could not fetch the notification summary'), adres, err)
       }
     }
     await self.registration.showNotification(ozet.baslik, {

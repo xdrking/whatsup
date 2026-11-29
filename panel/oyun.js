@@ -4,6 +4,8 @@
 // sonra açtığı için bağlam ilk form gönderiminde kurulur.
 (() => {
   'use strict'
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
 
   const SES_ANAHTARI = 'kumarhane-ses'
   const SEMBOLLER = ['🍒', '🍋', '🍇', '🔔', '⭐', '💎']
@@ -12,7 +14,7 @@
   try {
     sesAcik = localStorage.getItem(SES_ANAHTARI) !== 'kapali'
   } catch (err) {
-    console.warn('Ses tercihi okunamadı', err)
+    console.warn(L('Ses tercihi okunamadı', 'Could not read the sound setting'), err)
   }
 
   function ses() {
@@ -22,7 +24,7 @@
       if (!Baglam) return null
       baglam = new Baglam()
     }
-    if (baglam.state === 'suspended') baglam.resume().catch((err) => console.warn('Ses açılamadı', err))
+    if (baglam.state === 'suspended') baglam.resume().catch((err) => console.warn(L('Ses açılamadı', 'Could not start sound'), err))
     return baglam
   }
 
@@ -108,7 +110,7 @@
     ton(180, sure / 1000, { tip: 'sine', guc: 0.05, kayma: 1100 })
     const adim = (simdi) => {
       const oran = Math.min(1, (simdi - bas) / sure)
-      yazi.textContent = `${(nokta ** oran).toFixed(2).replace('.', ',')}x`
+      yazi.textContent = `${self.PANEL_EN ? (nokta ** oran).toFixed(2) : (nokta ** oran).toFixed(2).replace('.', ',')}x`
       if (oran < 1) requestAnimationFrame(adim)
     }
     requestAnimationFrame(adim)
@@ -116,7 +118,7 @@
 
   // Kart dağıtma aralığı; kumarhane.css'teki d1…d9 gecikmeleriyle eşli.
   const KART_ARALIGI = 0.4
-  const KAPALI = 'kapalı kart'
+  const KAPALI = L('kapalı kart', 'face-down card')
   /** Bu sayfada kaç kart yeni dağıtıldı (blackjack); ses ve sonuç gecikmesi buna göre. */
   let yeniKart = 0
 
@@ -232,7 +234,7 @@
     return durum === 'hata' ? 0 : bitis
   }
 
-  const binlik = new Intl.NumberFormat('tr-TR')
+  const binlik = new Intl.NumberFormat(self.PANEL_EN ? 'en-US' : 'tr-TR')
 
   /**
    * Bakiye eski değerde bekler, animasyon bitince yeni değere sayar: yeni bakiye
@@ -348,7 +350,7 @@
       // Şekerler düşerken sonuç belli olmasın: bakiye eski değerde bekler.
       const yazi = document.querySelector('.bakiye-sayi')
       if (yazi && Number.isFinite(eskiXp)) yazi.textContent = binlik.format(eskiXp)
-      sure.then(() => bakiyeSay(eskiXp, 0), (err) => console.error('Animasyon bitmedi', err))
+      sure.then(() => bakiyeSay(eskiXp, 0), (err) => console.error(L('Animasyon bitmedi', 'The animation did not finish'), err))
     }
     else bakiyeSay(eskiXp, sure)
     const bildirim = document.getElementById('bildirim')
@@ -393,7 +395,7 @@
       await new Promise((tamam) => setTimeout(tamam, bekle))
       sayfayiDegistir(html, hamle, yanit.url)
     } catch (err) {
-      console.error('Hamle gönderilemedi', err)
+      console.error(L('Hamle gönderilemedi', 'Could not send the move'), err)
       location.reload()
     } finally {
       donmeDurdur()
@@ -464,7 +466,7 @@
       const yeni = new DOMParser().parseFromString(await yanit.text(), 'text/html').getElementById(eski.id)
       if (yeni && eski.isConnected) eski.replaceWith(document.adoptNode(yeni))
     } catch (err) {
-      console.warn('Canlı fiyat yenilenemedi', err)
+      console.warn(L('Canlı fiyat yenilenemedi', 'Could not refresh the live price'), err)
     }
   }
   setInterval(sulyYenile, 20_000)

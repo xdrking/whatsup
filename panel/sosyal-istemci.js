@@ -2,6 +2,8 @@
 // gönderilir. Olaylar belgeye bağlıdır: kaydırınca gelen gönderilerde de çalışsın.
 (() => {
   'use strict'
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
 
   const grup = document.body.dataset.grup || ''
   const DM_ARALIGI = 3000
@@ -13,7 +15,7 @@
   document.body.classList.add('js')
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('Servis işçisi kurulamadı', err))
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.warn(L('Servis işçisi kurulamadı', 'Could not register the service worker'), err))
   }
 
   const istek = (adres, ayar = {}) => fetch(adres, { credentials: 'same-origin', ...ayar, headers: { 'X-Istemci': '1', ...(ayar.headers || {}) } })
@@ -60,7 +62,7 @@
     resim.src = URL.createObjectURL(girdi.files[0])
     const kaldir = document.createElement('button')
     kaldir.type = 'button'
-    kaldir.textContent = 'Kaldır'
+    kaldir.textContent = L('Kaldır', 'Remove')
     kaldir.addEventListener('click', () => {
       girdi.value = ''
       kutu.hidden = true
@@ -93,7 +95,7 @@
       try {
         await tepkiGonder(form, tepki)
       } catch (err) {
-        console.warn('Tepki gönderilemedi', err)
+        console.warn(L('Tepki gönderilemedi', 'Could not send the reaction'), err)
         form.submit()
       }
       return
@@ -110,7 +112,7 @@
         const yeni = parca(await yanit.text()).firstElementChild
         if (yeni) form.replaceWith(yeni)
       } catch (err) {
-        console.warn('Oy gönderilemedi', err)
+        console.warn(L('Oy gönderilemedi', 'Could not send the vote'), err)
         form.submit()
       }
       return
@@ -140,7 +142,7 @@
           else dal.querySelector(`#c${veri.get('id')} .yorum-tepki .baglanti`)?.classList.add('zipla')
         }
       } catch (err) {
-        console.warn('Yorum gönderilemedi', err)
+        console.warn(L('Yorum gönderilemedi', 'Could not send the comment'), err)
         form.submit()
       }
     }
@@ -172,7 +174,7 @@
   const kutu = document.createElement('div')
   kutu.className = 'buyutec'
   kutu.hidden = true
-  kutu.innerHTML = '<button type="button" aria-label="Kapat">✕</button><img alt="">'
+  kutu.innerHTML = `<button type="button" aria-label="${L('Kapat', 'Close')}">✕</button><img alt="">`
   document.body.append(kutu)
   const kapat = () => { kutu.hidden = true; kutu.querySelector('img').removeAttribute('src') }
   kutu.addEventListener('click', kapat)
@@ -194,7 +196,7 @@
       bag.append(kalp)
       setTimeout(() => kalp.remove(), 900)
       const ana = form.querySelector('.tepki-ana')
-      if (!ana.classList.contains('acik')) tepkiGonder(form, '❤️').catch((err) => console.warn('Tepki gönderilemedi', err))
+      if (!ana.classList.contains('acik')) tepkiGonder(form, '❤️').catch((err) => console.warn(L('Tepki gönderilemedi', 'Could not send the reaction'), err))
       return
     }
     sonDokunus = simdi
@@ -228,7 +230,7 @@
           daha.remove()
         }
       } catch (err) {
-        console.warn('Gönderiler yüklenemedi', err)
+        console.warn(L('Gönderiler yüklenemedi', 'Could not load posts'), err)
         gozcu.disconnect()
       } finally {
         yukleniyor = false
@@ -246,9 +248,9 @@
         const yanit = await istek(`/s/yeni-sayi?grup=${encodeURIComponent(grup)}&son=${akis.dataset.ilk}`)
         const n = Number(await yanit.text())
         yeniSerit.hidden = !n
-        yeniSerit.textContent = `${n} yeni gönderi ↑`
+        yeniSerit.textContent = L(`${n} yeni gönderi ↑`, `${n} new posts ↑`)
       } catch (err) {
-        console.warn('Yeni gönderiler sorulamadı', err)
+        console.warn(L('Yeni gönderiler sorulamadı', 'Could not check for new posts'), err)
       }
     }, YENI_ARALIGI)
   }
@@ -284,10 +286,10 @@
         if (yaziyorYeri) yaziyorYeri.textContent = veri.yaziyor
         if (durumYeri) {
           const benim = sonBalonBenim()
-          durumYeri.textContent = !benim ? '' : sohbet ? veri.gorenler : Number(veri.goruldu) >= Number(dmAkis.dataset.son) ? 'Görüldü' : 'Gönderildi'
+          durumYeri.textContent = !benim ? '' : sohbet ? veri.gorenler : Number(veri.goruldu) >= Number(dmAkis.dataset.son) ? L('Görüldü', 'Seen') : L('Gönderildi', 'Sent')
         }
       } catch (err) {
-        console.warn('Mesajlar alınamadı', err)
+        console.warn(L('Mesajlar alınamadı', 'Could not fetch messages'), err)
       } finally {
         sorguda = false
       }
@@ -302,7 +304,7 @@
       if (!e.target.value.trim() || simdi - sonSinyal < YAZIYOR_ARALIGI) return
       sonSinyal = simdi
       istek('/s/yaziyor', { method: 'POST', body: new URLSearchParams({ grup, ...kanal }) })
-        .catch((err) => console.warn('Yazıyor sinyali gitmedi', err))
+        .catch((err) => console.warn(L('Yazıyor sinyali gitmedi', 'Could not send the typing signal'), err))
     })
     form?.addEventListener('submit', async (e) => {
       e.preventDefault()
@@ -319,7 +321,7 @@
         form.querySelector('.foto-sec')?.classList.remove('secildi')
         await yokla()
       } catch (err) {
-        console.warn('Mesaj gönderilemedi', err)
+        console.warn(L('Mesaj gönderilemedi', 'Could not send the message'), err)
       } finally {
         dugme.disabled = false
         form.querySelector('input[name=metin]').focus()
@@ -353,7 +355,7 @@
     try { return Number(localStorage.getItem(`sonra-${ad}`)) || 0 } catch { return 0 }
   }
   const sonraYaz = (ad) => {
-    try { localStorage.setItem(`sonra-${ad}`, String(Date.now())) } catch (err) { console.warn('Tercih saklanamadı', err) }
+    try { localStorage.setItem(`sonra-${ad}`, String(Date.now())) } catch (err) { console.warn(L('Tercih saklanamadı', 'Could not save the preference'), err) }
   }
   const ertelendi = (ad) => Date.now() - sonraAl(ad) < SONRA_MS
 
@@ -412,7 +414,7 @@
     serit.querySelector('.izin-kur').addEventListener('click', async () => {
       if (!kurulumOlayi) return seritKapat()
       kurulumOlayi.prompt()
-      await kurulumOlayi.userChoice.catch((err) => console.warn('Kurulum sorulamadı', err))
+      await kurulumOlayi.userChoice.catch((err) => console.warn(L('Kurulum sorulamadı', 'Could not ask to install'), err))
       kurulumOlayi = null
       seritKapat()
     })
@@ -423,7 +425,7 @@
   } else if (serit && pushVar) {
     if (Notification.permission === 'granted') {
       // İzin önceden verilmiş: abonelik sessizce tazelenir (sunucu silmiş ya da cihaz değişmiş olabilir).
-      aboneOl().catch((err) => console.warn('Bildirim aboneliği tazelenemedi', err))
+      aboneOl().catch((err) => console.warn(L('Bildirim aboneliği tazelenemedi', 'Could not refresh the notification subscription'), err))
     } else if (Notification.permission === 'default' && !ertelendi('izin-push')) {
       kutuGoster('izin-push')
     }
@@ -434,8 +436,8 @@
         await izinIste()
         seritKapat()
       } catch (err) {
-        console.warn('Bildirim açılamadı', err)
-        serit.querySelector('.izin-push small').textContent = 'Bildirim açılamadı, biraz sonra yeniden dene.'
+        console.warn(L('Bildirim açılamadı', 'Could not turn on notifications'), err)
+        serit.querySelector('.izin-push small').textContent = L('Bildirim açılamadı, biraz sonra yeniden dene.', 'Could not turn on notifications, try again shortly.')
       } finally {
         ver.disabled = false
       }
@@ -452,9 +454,9 @@
       ac.hidden = abone
       kapa.hidden = !abone
       if (Notification.permission === 'denied') {
-        durum.textContent = 'Bildirim izni tarayıcı ayarlarından kapatılmış. Site ayarlarından izin verip sayfayı yenile.'
+        durum.textContent = L('Bildirim izni tarayıcı ayarlarından kapatılmış. Site ayarlarından izin verip sayfayı yenile.', 'Notifications are blocked in the browser settings. Allow them in the site settings and reload the page.')
         ac.hidden = true
-      } else if (abone) durum.textContent = 'Bu cihaza bildirim geliyor.'
+      } else if (abone) durum.textContent = L('Bu cihaza bildirim geliyor.', 'This device receives notifications.')
     }
     navigator.serviceWorker.ready.then(async (sw) => {
       pushKutu.hidden = false
@@ -465,8 +467,8 @@
           goster(await izinIste())
           seritKapat()
         } catch (err) {
-          console.warn('Bildirim açılamadı', err)
-          durum.textContent = 'Bildirim açılamadı, biraz sonra yeniden dene.'
+          console.warn(L('Bildirim açılamadı', 'Could not turn on notifications'), err)
+          durum.textContent = L('Bildirim açılamadı, biraz sonra yeniden dene.', 'Could not turn on notifications, try again shortly.')
         } finally {
           ac.disabled = false
         }
@@ -479,14 +481,14 @@
         }
         // Kapatan kişiye şerit hemen yeniden sorulmasın.
         sonraYaz('izin-push')
-        durum.textContent = 'Bildirimler kapalı.'
+        durum.textContent = L('Bildirimler kapalı.', 'Notifications are off.')
         goster(false)
       })
-    }).catch((err) => console.warn('Servis işçisi hazır değil', err))
+    }).catch((err) => console.warn(L('Servis işçisi hazır değil', 'The service worker is not ready'), err))
   } else if (pushKutu && ios && !kurulu) {
     pushKutu.hidden = false
     pushKutu.querySelector('.push-ac').hidden = true
-    pushKutu.querySelector('.push-durum').textContent = 'iPhone’da önce uygulamayı ana ekrana ekle (sayfanın üstündeki adımlar).'
+    pushKutu.querySelector('.push-durum').textContent = L('iPhone’da önce uygulamayı ana ekrana ekle (sayfanın üstündeki adımlar).', 'On iPhone, add the app to your home screen first (steps at the top of the page).')
     if (serit) kutuGoster('izin-ios')
   }
 
@@ -516,7 +518,7 @@
         sayacYaz('bildirim', bildirim)
         sayacYaz('mesaj', dm)
       } catch (err) {
-        console.warn('Sayaçlar alınamadı', err)
+        console.warn(L('Sayaçlar alınamadı', 'Could not fetch the counters'), err)
       }
     }, SAYAC_ARALIGI)
   }
@@ -527,7 +529,7 @@
   try {
     adlar = JSON.parse(document.body.dataset.uyeler || '[]')
   } catch (err) {
-    console.warn('Üye adları okunamadı', err)
+    console.warn(L('Üye adları okunamadı', 'Could not read member names'), err)
   }
   const katla = (s) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i')
   const ALANLAR = 'textarea[name=metin], input[name=metin]'

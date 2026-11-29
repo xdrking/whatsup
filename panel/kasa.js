@@ -4,6 +4,8 @@
 // transform ve opacity; parçacıklar Şeker Fırtınası'nın kanvas motorundadır (window.SekerEfekt), sesler oyun.js'ten
 // (window.KumarhaneSes). Satır içi stil yazılmaz. Betik yoksa sonuç düz görünür.
 ;(() => {
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
   const azHareket = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const RENK = { mavi: '#4b69ff', mor: '#8847ff', pembe: '#d32ce6', kirmizi: '#eb4b4b', altin: '#ffd700' }
   const SIRA = ['mavi', 'mor', 'pembe', 'kirmizi', 'altin']
@@ -114,7 +116,7 @@
       bitti = true
       kutu.classList.remove('oynuyor')
       kutu.classList.add('bitti')
-      const bos = kutu.querySelector('.cark-sonuc')?.textContent.includes('Boş')
+      const bos = kutu.querySelector('.cark-sonuc')?.textContent.includes(L('Boş', 'Nothing'))
       if (bos) ses?.sesler.kaybet()
       else bitisSesi(ses, 'pembe')
       const efekt = window.SekerEfekt?.(kutu.querySelector('.cark-sahne'))

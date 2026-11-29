@@ -190,7 +190,7 @@ const fotoAlani = (ad = 'foto', etiket = t('Fotoğraf', 'Photo')) =>
 const gizliGrup = (chat) => h`<input type="hidden" name="grup" value="${chat}">`
 
 export function paylasKutusu(chat, ben, { hedef = null, yer = '' } = {}) {
-  const ipucu = hedef ? `${adi(hedef)} için bir şey yaz…` : 'Aklından ne geçiyor?'
+  const ipucu = hedef ? t(`${adi(hedef)} için bir şey yaz…`, `Write something for ${adi(hedef)}…`) : t('Aklından ne geçiyor?', "What's on your mind?")
   return h`<form class="kart paylas" id="paylas" method="post" action="/s/paylas" enctype="multipart/form-data">
   ${gizliGrup(chat)}
   ${hedef ? h`<input type="hidden" name="hedef" value="${hedef.jid}">` : ''}
@@ -198,19 +198,19 @@ export function paylasKutusu(chat, ben, { hedef = null, yer = '' } = {}) {
   <div class="paylas-ust">${avatar(chat, ben)}<textarea name="metin" rows="2" maxlength="2000" placeholder="${ipucu}"></textarea></div>
   <div class="onizleme" hidden></div>
   <div class="paylas-alt">${fotoAlani()}
-  ${hedef ? '' : h`<details class="anket-ac"><summary>${ikon('anket')}<b>Anket</b></summary>
+  ${hedef ? '' : h`<details class="anket-ac"><summary>${ikon('anket')}${t(h`<b>Anket</b>`, h`<b>Poll</b>`)}</summary>
     <div class="anket-girdi">
-      ${Array.from({ length: ANKET_AZAMI }, (_, i) => h`<input name="secenek${i + 1}" maxlength="80" placeholder="${i < 2 ? `${i + 1}. seçenek` : `${i + 1}. seçenek (isteğe bağlı)`}" autocomplete="off">`)}
-      <label>Süre <select name="sure">${ANKET_GUNLERI.map((g) => h`<option value="${g}">${g} gün</option>`)}</select></label>
-      <small class="soluk">Metin kutusuna yazdığın, anketin sorusu olur.</small>
+      ${Array.from({ length: ANKET_AZAMI }, (_, i) => h`<input name="secenek${i + 1}" maxlength="80" placeholder="${i < 2 ? t(`${i + 1}. seçenek`, `Option ${i + 1}`) : t(`${i + 1}. seçenek (isteğe bağlı)`, `Option ${i + 1} (optional)`)}" autocomplete="off">`)}
+      ${t(h`<label>Süre <select`, h`<label>Duration <select`)} name="sure">${ANKET_GUNLERI.map((g) => h`<option value="${g}">${t(`${g} gün`, `${g} days`)}</option>`)}</select></label>
+      <small class="soluk">${t('Metin kutusuna yazdığın, anketin sorusu olur.', 'What you write in the text box becomes the poll question.')}</small>
     </div>
   </details>`}
-  ${hedef ? '' : h`<details class="anket-ac etkinlik-ac"><summary>${ikon('takvim')}<b>Etkinlik</b></summary>
+  ${hedef ? '' : h`<details class="anket-ac etkinlik-ac"><summary>${ikon('takvim')}${t(h`<b>Etkinlik</b>`, h`<b>Event</b>`)}</summary>
     <div class="anket-girdi">
-      <input name="etkinlik_baslik" maxlength="${ETKINLIK_METIN_AZAMI}" placeholder="Etkinliğin adı (halı saha, doğum günü…)" autocomplete="off">
+      <input name="etkinlik_baslik" maxlength="${ETKINLIK_METIN_AZAMI}" placeholder="${t('Etkinliğin adı (halı saha, doğum günü…)', 'Event name (football, birthday…)')}" autocomplete="off">
       <div class="yan-yana"><input type="date" name="etkinlik_tarih" aria-label="Tarih"><input type="time" name="etkinlik_saat" value="20:00" aria-label="Saat"></div>
-      <input name="etkinlik_yer" maxlength="${ETKINLIK_METIN_AZAMI}" placeholder="Yer (isteğe bağlı)" autocomplete="off">
-      <small class="soluk">"Geliyorum" ya da "Belki" diyenlere başlamadan 1 saat önce bildirim gider.</small>
+      <input name="etkinlik_yer" maxlength="${ETKINLIK_METIN_AZAMI}" placeholder="${t('Yer (isteğe bağlı)', 'Place (optional)')}" autocomplete="off">
+      <small class="soluk">"${t('Geliyorum" ya da "Belki" diyenlere başlamadan 1 saat önce bildirim gider.', 'People who say "Going" or "Maybe" get a reminder 1 hour before it starts.')}</small>
     </div>
   </details>`}
   <button class="birincil paylas-dugme">${t('Paylaş', 'Share')}</button></div>
@@ -221,7 +221,7 @@ const AY_KISA = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', mo
 const GUN_SAYI = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', day: 'numeric' })
 const GUN_AD = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', weekday: 'long' })
 const takvimYapragi = (ms) => h`<span class="takvim" aria-hidden="true"><small>${AY_KISA.format(ms)}</small><b>${GUN_SAYI.format(ms)}</b></span>`
-const KATILIM_DUGME = [['evet', '✓ Geliyorum'], ['belki', '? Belki'], ['hayir', '✕ Gelemem']]
+const KATILIM_DUGME = [['evet', t('✓ Geliyorum', '✓ Going')], ['belki', t('? Belki', '? Maybe')], ['hayir', t('✕ Gelemem', "✕ Can't go")]]
 const KATILIM_AD = { evet: 'Geliyor', belki: 'Belki', hayir: 'Gelemiyor' }
 
 /** Etkinlik kartı: takvim yaprağı, katılım düğmeleri, kimin geldiği. Aynı düğme ikinci kez basılınca seçim kalkar. */
@@ -235,7 +235,7 @@ export function etkinlikCiz(chat, g, uyeler, now = Date.now()) {
       <small class="soluk">${e.gecti ? t('Etkinlik geçti', 'Event is over') : kalanYaz(e.zaman - now)}</small></div>
   </div>
   ${e.gecti ? '' : h`<div class="katilim">${KATILIM_DUGME.map(([k, ad], i) => h`<button name="durum" value="${k}" class="${e.benim === k ? 'secili' : ''}">${ad}${sayilar[i] ? h` <b>${sayilar[i]}</b>` : ''}</button>`)}</div>`}
-  ${sayilar.some(Boolean) ? h`<details class="anket-kim"><summary>Kim geliyor</summary>
+  ${sayilar.some(Boolean) ? h`<details class="anket-kim">${t(h`<summary>Kim geliyor</summary>`, h`<summary>Who is going</summary>`)}
     ${KATILIM_DUGME.filter(([k]) => e.katilim[k].length).map(([k]) => h`<p><strong>${KATILIM_AD[k]}:</strong> ${e.katilim[k].map((j) => adi(bul(uyeler, j))).join(', ')}</p>`)}
   </details>` : ''}
 </form>`
@@ -541,7 +541,7 @@ export function profilSayfasi({ chat, ben, kisi, profil, stats, seviye, rozetler
   <div class="kapak r${fnv1a(kisi.jid) % RENK}">${profil.kapak ? h`<img src="${medyaLink(chat, profil.kapak)}" alt="">` : ''}</div>
   <div class="profil-kim">
     ${avatarDurum(chat, kim, 'buyuk', now)}
-    <div><h1>${adi(kisi)}</h1>${cevrimiciMi(kisi, now) ? h`<p class="cevrimici-yazi">${t('● Çevrimiçi', '● Online')}</p>` : ''}${profil.durum ? h`<p class="durum-satir">${profil.durum}</p>` : ''}${profil.bio ? h`<p class="bio">${profil.bio}</p>` : kendim ? h`<p class="bio soluk">Henüz bir şey yazmadın. <a href="${sLink(chat, '/ayar')}">Biyografi ekle</a></p>` : ''}</div>
+    <div><h1>${adi(kisi)}</h1>${cevrimiciMi(kisi, now) ? h`<p class="cevrimici-yazi">${t('● Çevrimiçi', '● Online')}</p>` : ''}${profil.durum ? h`<p class="durum-satir">${profil.durum}</p>` : ''}${profil.bio ? h`<p class="bio">${profil.bio}</p>` : kendim ? h`<p class="bio soluk">${t('Henüz bir şey yazmadın.', 'You have not written anything yet.')} <a href="${sLink(chat, '/ayar')}">${t('Biyografi ekle', 'Add a bio')}</a></p>` : ''}</div>
   </div>
   <div class="profil-eylem">
     ${kendim
@@ -602,7 +602,7 @@ export function ayarSayfasi({ chat, profil, bildirim, tema = '', now = Date.now(
 export function arkadasSayfasi({ chat, uyeler, now = Date.now() }) {
   return h`<section class="kart liste-kart">
   <h2>${t(h`Arkadaşlar <small>${uyeler.length} kişi · gruptaki herkes</small>`, h`Friends <small>${uyeler.length} people · everyone in the group</small>`)}</h2>
-  <div class="arkadaslar">${uyeler.map((u) => h`<a class="arkadas" href="${profilLink(chat, u.jid)}">${avatarDurum(chat, u, 'orta', now)}<strong>${adi(u)}</strong><small>${cevrimiciMi(u, now) ? t('Çevrimiçi', 'Online') : `${u.panelde ? 'Burada' : 'Henüz katılmadı'} · ${zamanYaz(u.last_seen, now)}`}</small>${u.durum ? h`<small class="durum-metin">${u.durum}</small>` : ''}</a>`)}</div>
+  <div class="arkadaslar">${uyeler.map((u) => h`<a class="arkadas" href="${profilLink(chat, u.jid)}">${avatarDurum(chat, u, 'orta', now)}<strong>${adi(u)}</strong><small>${cevrimiciMi(u, now) ? t('Çevrimiçi', 'Online') : `${u.panelde ? t('Burada', 'Here') : t('Henüz katılmadı', 'Not joined yet')} · ${zamanYaz(u.last_seen, now)}`}</small>${u.durum ? h`<small class="durum-metin">${u.durum}</small>` : ''}</a>`)}</div>
 </section>`
 }
 

@@ -112,7 +112,7 @@ export function yanMenu({ chat, cokGrup, secili = '' }) {
   <a href="/s?grup=${encodeURIComponent(chat)}"><span aria-hidden="true">‹${t(h`</span>Akışa dön`, h`</span>Back to feed`)}</a>
   ${baglanti(oyunLink(chat), 'lobi', '🏠', 'Lobi')}
   ${KATEGORILER.map((k) => h`<h3>${k.ikon} ${k.ad}</h3>${k.oyunlar.map((o) => baglanti(oyunLink(chat, o), o, OYUN_ADI[o].ikon, OYUN_ADI[o].ad))}`)}
-  <h3>👤 Hesap</h3>
+  ${t(h`<h3>👤 Hesap</h3>`, h`<h3>👤 Account</h3>`)}
   ${baglanti(hesapLink(chat, 'hesap'), 'hesap', '💎', t('Hesabım', 'My account'))}
   ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', t('Banka ve kredi', 'Bank and loans'))}
   ${baglanti(hesapLink(chat, 'emlak'), 'emlak', '🏘️', 'Emlak')}
@@ -131,7 +131,7 @@ export function yanMenu({ chat, cokGrup, secili = '' }) {
   ${baglanti(oyunLink(chat, 'slot'), 'slot', '🎰', 'Slot')}
   ${baglanti(hesapLink(chat, 'suly'), 'suly', '🟠', 'Suly')}
   ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', t('Banka', 'Bank'))}
-  ${baglanti(hesapLink(chat, 'hesap'), 'hesap', '💎', 'Hesap')}
+  ${baglanti(hesapLink(chat, 'hesap'), 'hesap', '💎', t('Hesap', 'Account'))}
 </nav>`
 }
 
@@ -159,7 +159,7 @@ function oyunKarti(chat, oyun, varsayilan, secim = '') {
     <span class="masa-ad"><strong>${td.ad}</strong><small>${aciklama}</small></span>
     ${etiket ? h`<span class="rozet">${etiket}</span>` : ''}
   </div>
-  <label class="alan"><small>Bahis</small>
+  <label class="alan">${t(h`<small>Bahis</small>`, h`<small>Bet</small>`)}
     <input name="miktar" value="${varsayilan}" placeholder="1000, 5m, hepsi" autocomplete="off" required></label>
   <div class="cipler" hidden>
     <button type="button" data-cip="yari">½</button>

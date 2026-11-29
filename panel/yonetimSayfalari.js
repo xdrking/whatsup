@@ -126,7 +126,7 @@ function grupKarti(g, i, izinler) {
     <div><dt>${t('Coin kuru', 'Coin rate')}</dt><dd>${e ? kisa(e.kur) : '—'}</dd></div>
     <div><dt>${t('Piyasa', 'Market')}</dt><dd>${e ? kisa(e.anlik) : '—'}</dd></div>
     <div><dt>${t('Hazine', 'Treasury')}</dt><dd>${e ? kisa(e.kasa) : '—'}</dd></div>
-    <div><dt>${t('Banka faizi', 'Bank interest')}</dt><dd>%${oranYaz(g.faiz.banka)}<small>/sa</small></dd></div>
+    <div><dt>${t('Banka faizi', 'Bank interest')}</dt><dd>${t(h`%${oranYaz(g.faiz.banka)}<small>/sa</small>`, h`${oranYaz(g.faiz.banka)}%<small>/h</small>`)}</dd></div>
   </dl>
   <footer>
     ${g.duyuruBekleme ? h`<span class="kucuk">${t(`Sonraki duyuru ${saat.format(new Date(g.duyuruBekleme))}`, `Next announcement ${saat.format(new Date(g.duyuruBekleme))}`)}</span>` : h`<span class="kucuk yesil">${t('Duyuru atılabilir', 'Ready to announce')}</span>`}
@@ -516,7 +516,7 @@ export function kumarhaneSayfasi(v) {
 <section class="izgara iki">
   <article class="pano">
     <header><h3>${t('WhatsApp kumar komutları', 'WhatsApp gambling commands')}</h3><span class="etiket">${v.komutlar.filter((k) => kapali.has(k.ad)).length} ${t('bakımda', 'under maintenance')}</span></header>
-    <ul class="anahtar-liste">${v.komutlar.map((k) => h`<li><span><strong>.${k.ad}</strong><small>${k.aciklama}</small></span>${kilitDugmesi(HEPSI, k.ad, kapali.has(k.ad), 'kumarhane')}</li>`)}</ul>
+    <ul class="anahtar-liste">${v.komutlar.map((k) => h`<li><span><strong>.${k.yazi}</strong><small>${k.aciklama}</small></span>${kilitDugmesi(HEPSI, k.ad, kapali.has(k.ad), 'kumarhane')}</li>`)}</ul>
   </article>
   <article class="pano">
     <header><h3>${t('Panel oyunları', 'Panel games')}</h3><span class="etiket">${v.panelOyunlari.filter((o) => kapali.has(`panel:${o.id}`)).length} ${t('bakımda', 'under maintenance')}</span></header>
@@ -539,7 +539,7 @@ export function gruplarSayfasi(v) {
   const grupKilit = new Set(v.kilitler.filter((k) => k.chat_jid === v.chat).map((k) => k.komut))
   const genel = new Set(v.kilitler.filter((k) => k.chat_jid === HEPSI).map((k) => k.komut))
   const suskun = v.suskun.has(v.chat)
-  const adi = (komut) => (komut.startsWith('panel:') ? `🎰 ${v.panelOyunlari.find((o) => `panel:${o.id}` === komut)?.ad ?? komut.slice(6)} (panel)` : `.${komut}`)
+  const adi = (komut) => (komut.startsWith('panel:') ? `🎰 ${v.panelOyunlari.find((o) => `panel:${o.id}` === komut)?.ad ?? komut.slice(6)} (panel)` : `.${v.komutlar?.find((k) => k.ad === komut)?.yazi ?? komut}`)
   return kabuk(v, 'gruplar', t('Gruplar', 'Groups'), h`
 ${grupSecici(v, '/yonetim/gruplar')}
 ${!g ? h`<p class="bos">${t('Grup yok.', 'No group.')}</p>` : h`
@@ -555,7 +555,7 @@ ${!g ? h`<p class="bos">${t('Grup yok.', 'No group.')}</p>` : h`
     <header><h3>${t('Bu grupta komut kapat', 'Turn off a command in this group')}</h3></header>
     <form class="form" method="post" action="/yonetim/islem">${gizli('kilit', 'gruplar', { grup: v.chat, kapsam: v.chat, durum: 'kapat' })}
       <label>${t('Komut ya da panel oyunu', 'Command or panel game')}<select name="komut" required><option value="">${t('Seç…', 'Pick…')}</option>
-        <optgroup label="${t('WhatsApp komutları', 'WhatsApp commands')}">${v.komutlar.filter((k) => !grupKilit.has(k.ad)).map((k) => h`<option value="${k.ad}">.${k.ad} · ${k.kategori}</option>`)}</optgroup>
+        <optgroup label="${t('WhatsApp komutları', 'WhatsApp commands')}">${v.komutlar.filter((k) => !grupKilit.has(k.ad)).map((k) => h`<option value="${k.ad}">.${k.yazi} · ${k.kategoriAdi}</option>`)}</optgroup>
         <optgroup label="${t('Panel oyunları', 'Panel games')}">${v.panelOyunlari.filter((o) => !grupKilit.has(`panel:${o.id}`)).map((o) => h`<option value="panel:${o.id}">${o.ikon} ${o.ad}</option>`)}</optgroup>
       </select></label>
       <button class="birincil">${t('Bakıma al', 'Put under maintenance')}</button>
@@ -594,7 +594,7 @@ ${grupSecici(v, '/yonetim/sosyal')}
   </article>
   <article class="pano">
     <header><h3>${t('Açık hikâyeler', 'Open stories')}</h3><span class="etiket">${v.hikayeler.length}</span></header>
-    ${v.hikayeler.length ? h`<ul class="anahtar-liste">${v.hikayeler.map((x) => h`<li><span><strong>${ad(x.user_jid)}</strong><small>${zaman(x.zaman)}${x.metin ? ` · ${x.metin}` : ''}</small></span>${silFormu('hikaye-sil', v.chat, x.id)}</li>`)}</ul>` : h`<p class="kucuk">Açık hikâye yok.</p>`}
+    ${v.hikayeler.length ? h`<ul class="anahtar-liste">${v.hikayeler.map((x) => h`<li><span><strong>${ad(x.user_jid)}</strong><small>${zaman(x.zaman)}${x.metin ? ` · ${x.metin}` : ''}</small></span>${silFormu('hikaye-sil', v.chat, x.id)}</li>`)}</ul>` : h`<p class="kucuk">${t('Açık hikâye yok.', 'No open stories.')}</p>`}
   </article>
 </section>
 <h2 class="bolum">${t('Son gönderiler', 'Recent posts')}</h2>

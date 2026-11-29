@@ -4,19 +4,21 @@
 // Şeker Fırtınası'nın tek kanvaslı motorundadır (window.SekerEfekt), sesler oyun.js'in Web Audio'sundan.
 (() => {
   'use strict'
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
 
   const TURBO_ANAHTARI = 'yildirim-turbo'
   const RENK = { '💧': '#5ac8ff', '🔥': '#ff7b3d', '🌿': '#6dd96a', '🌀': '#9ad7ff', '🗝️': '#ffd25a', '🛡️': '#c8d2e0', '⚔️': '#e8eef7', '🦅': '#d9a066', '🐉': '#ff4d6d', '🌩️': '#b48cff' }
-  const BUYUK = [[100, 'TANRISAL ÖFKE'], [50, 'EFSANE FIRTINA'], [25, 'MEGA YILDIRIM'], [10, 'BÜYÜK KAZANÇ']]
-  const binlik = new Intl.NumberFormat('tr-TR')
-  const virgul = (x) => String(Math.round(x * 100) / 100).replace('.', ',')
+  const BUYUK = L([[100, 'TANRISAL ÖFKE'], [50, 'EFSANE FIRTINA'], [25, 'MEGA YILDIRIM'], [10, 'BÜYÜK KAZANÇ']], [[100, 'DIVINE FURY'], [50, 'LEGENDARY STORM'], [25, 'MEGA THUNDER'], [10, 'BIG WIN']])
+  const binlik = new Intl.NumberFormat(self.PANEL_EN ? 'en-US' : 'tr-TR')
+  const virgul = (x) => (self.PANEL_EN ? String(Math.round(x * 100) / 100) : String(Math.round(x * 100) / 100).replace('.', ','))
   const kureSinifi = (x) => (x >= 100 ? 'k4' : x >= 20 ? 'k3' : x >= 8 ? 'k2' : 'k1')
 
   let turbo = false
   try {
     turbo = localStorage.getItem(TURBO_ANAHTARI) === 'acik'
   } catch (err) {
-    console.warn('Turbo tercihi okunamadı', err)
+    console.warn(L('Turbo tercihi okunamadı', 'Could not read the turbo setting'), err)
   }
   let atla = false
   const hiz = () => (atla ? 0.12 : turbo ? 0.45 : 1)
@@ -338,7 +340,7 @@
     gokGurultusu(1.5)
     sars(d, 7)
     const baslangic = fs.length - fs.reduce((a, x) => a + (x.ek ? 1 : 0) * ek, 0)
-    yaziUcur(d, `🌩️ ${baslangic} BEDAVA DÖNÜŞ`, 'bedava')
+    yaziUcur(d, L(`🌩️ ${baslangic} BEDAVA DÖNÜŞ`, `🌩️ ${baslangic} FREE SPINS`), 'bedava')
     await bekle(1500)
     d.makine.classList.add('firtina')
     carpanYaz(d, 0)
@@ -352,7 +354,7 @@
       if (fs[i].ek) {
         toplam += fs[i].ek
         hepsi(d).filter((el) => el.classList.contains('daginik')).forEach((el) => el.classList.add('parlak'))
-        yaziUcur(d, `+${fs[i].ek} DÖNÜŞ`, 'bedava')
+        yaziUcur(d, L(`+${fs[i].ek} DÖNÜŞ`, `+${fs[i].ek} SPINS`), 'bedava')
         gokGurultusu(0.8)
         await bekle(1000)
       }
@@ -402,7 +404,7 @@
     try {
       veri = JSON.parse(makine.dataset.yildirim)
     } catch (err) {
-      console.error('Yıldırım verisi okunamadı', err)
+      console.error(L('Yıldırım verisi okunamadı', 'Could not read the thunder data'), err)
       return 0
     }
     atla = false
@@ -464,19 +466,19 @@
       cubuk = yeni('div', 'oto-cubuk')
       document.body.append(cubuk)
     }
-    const dur = yeni('button', 'oto-dur', '■ DURDUR')
+    const dur = yeni('button', 'oto-dur', L('■ DURDUR', '■ STOP'))
     dur.type = 'button'
     dur.addEventListener('click', () => {
       oto = null
       otoCubugu()
     })
     if (oto.beklemede) {
-      const devam = yeni('button', 'oto-devam', `▶ DEVAM (${oto.kalan})`)
+      const devam = yeni('button', 'oto-devam', L(`▶ DEVAM (${oto.kalan})`, `▶ RESUME (${oto.kalan})`))
       devam.type = 'button'
       devam.addEventListener('click', otoDevam)
-      cubuk.replaceChildren(yeni('span', 'oto-yazi', '⏸ Bonus geldi'), devam, dur)
+      cubuk.replaceChildren(yeni('span', 'oto-yazi', L('⏸ Bonus geldi', '⏸ Bonus hit')), devam, dur)
     } else {
-      cubuk.replaceChildren(yeni('span', 'oto-yazi', `🔁 Otomatik · ${oto.kalan} kaldı`), dur)
+      cubuk.replaceChildren(yeni('span', 'oto-yazi', L(`🔁 Otomatik · ${oto.kalan} kaldı`, `🔁 Auto · ${oto.kalan} left`)), dur)
     }
   }
 
@@ -570,7 +572,7 @@
     })
     form.querySelector('.yk-bonus')?.addEventListener('click', (olay) => {
       const fiyat = olay.currentTarget.textContent.match(/(\d+)x/)?.[1] ?? ''
-      if (!confirm(`Bonus bahsin ${fiyat} katı tutar ve doğrudan bedava dönüş başlatır. Alınsın mı?`)) olay.preventDefault()
+      if (!confirm(L(`Bonus bahsin ${fiyat} katı tutar ve doğrudan bedava dönüş başlatır. Alınsın mı?`, `The bonus costs ${fiyat}x the bet and starts free spins right away. Buy it?`))) olay.preventDefault()
     })
   }
 

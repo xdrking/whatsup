@@ -2,6 +2,8 @@
 // Sosyal bölümün servis işçisi (/sw.js) kullanılır; push gelince önce /yonetim/push-ozet'e sorar.
 // Betik yoksa ya da tarayıcı desteklemiyorsa düğmeler gizli kalır, sayfanın geri kalanı betiksiz çalışır.
 ;(() => {
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
   const kutu = document.getElementById('uyari-cihaz')
   if (!kutu) return
   const ac = kutu.querySelector('.uyari-ac')
@@ -35,13 +37,13 @@
     })).text()) === '1'
     ac.hidden = kayitli
     kapat.hidden = !kayitli
-    yaz(kayitli ? 'Bu cihaz uyarı alıyor.' : Notification.permission === 'denied' ? 'Tarayıcı bildirim iznini reddetmiş; ayarlardan açman gerekiyor.' : 'Bu cihaz uyarı almıyor.')
+    yaz(kayitli ? L('Bu cihaz uyarı alıyor.', 'This device receives alerts.') : Notification.permission === 'denied' ? L('Tarayıcı bildirim iznini reddetmiş; ayarlardan açman gerekiyor.', 'The browser denied notification permission; you need to allow it in the settings.') : L('Bu cihaz uyarı almıyor.', 'This device does not receive alerts.'))
   }
 
   ac.addEventListener('click', async () => {
     ac.disabled = true
     try {
-      if ((await Notification.requestPermission()) !== 'granted') return yaz('İzin verilmedi.')
+      if ((await Notification.requestPermission()) !== 'granted') return yaz(L('İzin verilmedi.', 'Permission was not granted.'))
       const sw = await kayit()
       let abonelik = await sw.pushManager.getSubscription()
       if (!abonelik) {
@@ -51,8 +53,8 @@
       await gonder('/yonetim/push-kayit', abonelik.endpoint)
       await goster()
     } catch (err) {
-      console.warn('Uyarı aboneliği açılamadı', err)
-      yaz('Açılamadı. Tarayıcı bu servisi desteklemiyor olabilir.')
+      console.warn(L('Uyarı aboneliği açılamadı', 'Could not turn on the alert subscription'), err)
+      yaz(L('Açılamadı. Tarayıcı bu servisi desteklemiyor olabilir.', 'Could not turn it on. The browser may not support this service.'))
     } finally {
       ac.disabled = false
     }
@@ -66,15 +68,15 @@
       if (abonelik) await gonder('/yonetim/push-sil', abonelik.endpoint)
       ac.hidden = false
       kapat.hidden = true
-      yaz('Bu cihaz artık yönetim uyarısı almıyor.')
+      yaz(L('Bu cihaz artık yönetim uyarısı almıyor.', 'This device no longer receives admin alerts.'))
     } catch (err) {
-      console.warn('Uyarı aboneliği kapatılamadı', err)
-      yaz('Kapatılamadı.')
+      console.warn(L('Uyarı aboneliği kapatılamadı', 'Could not turn off the alert subscription'), err)
+      yaz(L('Kapatılamadı.', 'Could not turn it off.'))
     }
   })
 
   goster().catch((err) => {
-    console.warn('Bildirim durumu okunamadı', err)
+    console.warn(L('Bildirim durumu okunamadı', 'Could not read the notification status'), err)
     ac.hidden = false
   })
 })()

@@ -4,16 +4,18 @@
 // Parçacıklar Şeker Fırtınası'nın kanvas motorundandır (window.SekerEfekt), sesler oyun.js'ten.
 (() => {
   'use strict'
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
 
   // lib/zincir.js:RENKLER ile aynı sırada olmalı.
   const SEMBOL = ['🍓', '🍋', '🍇', '🍏', '🍬']
   const RENK = ['#ff4d6d', '#ffd23f', '#a970ff', '#7bd84a', '#ff7ad9']
   const HARF = 'abcdef'
-  const KOMBO_ADI = [[8, 'ŞEKER FIRTINASI'], [5, 'EFSANE'], [3, 'MUHTEŞEM'], [2, 'SÜPER'], [1.5, 'KOMBO']]
-  const BIRLESIM_ADI = { ss: 'SÜPER NOVA!', sb: 'MEGA PATLAMA!', sc: 'YILDIZ YAĞMURU!', bb: 'DEV PATLAMA!', bc: 'ÇAPRAZ ATEŞ!', cc: 'ARTI ATEŞ!' }
+  const KOMBO_ADI = L([[8, 'ŞEKER FIRTINASI'], [5, 'EFSANE'], [3, 'MUHTEŞEM'], [2, 'SÜPER'], [1.5, 'KOMBO']], [[8, 'SUGAR STORM'], [5, 'LEGENDARY'], [3, 'AMAZING'], [2, 'SUPER'], [1.5, 'COMBO']])
+  const BIRLESIM_ADI = L({ ss: 'SÜPER NOVA!', sb: 'MEGA PATLAMA!', sc: 'YILDIZ YAĞMURU!', bb: 'DEV PATLAMA!', bc: 'ÇAPRAZ ATEŞ!', cc: 'ARTI ATEŞ!' }, { ss: 'SUPERNOVA!', sb: 'MEGA BLAST!', sc: 'STAR SHOWER!', bb: 'GIANT BLAST!', bc: 'CROSSFIRE!', cc: 'PLUS FIRE!' })
   // Bu kadar süre hamle yapılmazsa eşleşme yapılabilecek şekerler parlar.
   const IPUCU_MS = 3500
-  const binlik = new Intl.NumberFormat('tr-TR')
+  const binlik = new Intl.NumberFormat(self.PANEL_EN ? 'en-US' : 'tr-TR')
   const azGuc = (navigator.hardwareConcurrency || 4) <= 4 || matchMedia('(prefers-reduced-motion: reduce)').matches
   const bekle = (ms) => new Promise((tamam) => setTimeout(tamam, ms))
   const ton = (...a) => window.KumarhaneSes?.ton(...a)
@@ -72,11 +74,11 @@
     function ustYaz(kombo) {
       makine.querySelector('.zincir-hamle b').textContent = String(d.kalan)
       const k = makine.querySelector('.zincir-kombo b')
-      k.textContent = `x${String(kombo).replace('.', ',')}`
+      k.textContent = `x${self.PANEL_EN ? kombo : String(kombo).replace('.', ',')}`
       k.parentElement.classList.toggle('sicak', kombo >= 3)
       k.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.3,1.6,.5,1)' })
       const bitir = makine.closest('form')?.querySelector('.zincir-bitir')
-      if (bitir) bitir.textContent = `💰 BİTİR · ${binlik.format(d.xp)} XP`
+      if (bitir) bitir.textContent = L(`💰 BİTİR · ${binlik.format(d.xp)} XP`, `💰 FINISH · ${binlik.format(d.xp)} XP`)
     }
 
     function kazancSay(yeniXp) {
@@ -207,7 +209,7 @@
       enerjiYaz(n + 1)
       if (kombo > 1) {
         const ad = KOMBO_ADI.find(([esik]) => kombo >= esik)?.[1] ?? 'KOMBO'
-        yazi(`${ad} x${String(kombo).replace('.', ',')}`, `kombo${kombo >= 5 ? ' buyuk' : ''}`)
+        yazi(`${ad} x${self.PANEL_EN ? kombo : String(kombo).replace('.', ',')}`, `kombo${kombo >= 5 ? ' buyuk' : ''}`)
         if (kombo >= 3) efekt?.flas('rgba(255,255,255,.8)', 0.25)
       }
       await bitince(son)
@@ -273,7 +275,7 @@
     /** Eşleşme kalmadı: tahta dökülür, yenisi yağar, yağarken eşleşenler patlar. */
     async function yagmur(liste) {
       for (const y of liste) {
-        yazi('ŞEKER YAĞMURU', 'kombo')
+        yazi(L('ŞEKER YAĞMURU', 'SUGAR RAIN'), 'kombo')
         await bekle(350)
         await dok()
         await yag(y.t)
@@ -308,7 +310,7 @@
         if (window.KumarhaneSayfa) window.KumarhaneSayfa.degistir(html, true, yanit.url)
         else location.reload()
       } catch (err) {
-        console.error('Sonuç getirilemedi', err)
+        console.error(L('Sonuç getirilemedi', 'Could not fetch the result'), err)
         location.reload()
       }
     }
@@ -351,7 +353,7 @@
         }
         if (r.bekle || r.gecersiz || (r.hata && !r.bitti)) {
           geriAl(i, j)
-          if (r.uyari || r.hata) yazi(r.gecersiz ? 'PATLAMADI' : 'BİR SANİYE', 'bilgi')
+          if (r.uyari || r.hata) yazi(r.gecersiz ? L('PATLAMADI', 'NO POP') : L('BİR SANİYE', 'ONE SECOND'), 'bilgi')
           return
         }
         if (r.hata) return bitir()
@@ -359,7 +361,7 @@
         ciz()
         d.kalan = r.kalan
         if (r.birlesim) {
-          yazi(BIRLESIM_ADI[r.birlesim] ?? 'BİRLEŞİM!', 'kombo buyuk')
+          yazi(BIRLESIM_ADI[r.birlesim] ?? L('BİRLEŞİM!', 'COMBINED!'), 'kombo buyuk')
           efekt?.flas('rgba(255,255,255,.95)', 0.6)
           efekt?.yagmur(40, RENK)
           sars(9)
@@ -382,7 +384,7 @@
         if (d.kalan <= 3) makine.classList.add('az')
         d.ipucu = r.ipucu ?? []
       } catch (err) {
-        console.error('Hamle gönderilemedi', err)
+        console.error(L('Hamle gönderilemedi', 'Could not send the move'), err)
         location.reload()
       } finally {
         d.kilit = false
@@ -437,7 +439,7 @@
       try {
         kur(makine)
       } catch (err) {
-        console.error('Şeker Zinciri kurulamadı', err)
+        console.error(L('Şeker Zinciri kurulamadı', 'Could not set up Candy Chain'), err)
       }
     }
   }

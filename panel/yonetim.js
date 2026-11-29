@@ -30,7 +30,7 @@ import { oturumlar } from './guvenlik.js'
 import { hazineyiTani } from './kumar.js'
 import { elleYedekAl, yedekListesi, yedekYolu } from './yedek.js'
 import { endpointGecerli, vapid } from './push.js'
-import { betikDili, t, YEREL } from '../lib/dil.js'
+import { betikDili, EN, t, YEREL } from '../lib/dil.js'
 import {
   devletSayfasi, duyuruSayfasi, grafikSayfasi, sistemSayfasi, sosyalSayfasi, topluSayfasi, uyarilarSayfasi, ekonomiSayfasi, gostergeSayfasi, gruplarSayfasi, kasaSayfasi, kayitSayfasi,
   kumarhaneSayfasi, uyelerSayfasi, uyeSayfasi, YONETIM_SAYFALARI, yasakSayfasi, yoneticilerSayfasi, yonetimGiris,
@@ -454,10 +454,13 @@ const envanter = (chat, jid) => tum('SELECT tur, tier, adet FROM sandik WHERE ch
 
 // Komut listesi bir kez yüklenir: panel `commands/` klasörünü botla aynı yoldan tarar, yalnızca ad ve kategori kullanır.
 let komutlarSozu = null
+const KATEGORI_EN = { medya: 'media', eğlence: 'fun', grup: 'group', istatistik: 'stats', araç: 'tools', oyun: 'games', kumar: 'gambling', ekonomi: 'economy', toplum: 'society' }
+
 function komutListesi() {
   komutlarSozu ??= loadCommands().then((m) => [...new Set(m.values())]
     .filter((k) => !k.hidden && !KILITLENMEZ.has(k.name))
-    .map((k) => ({ ad: k.name, kategori: k.category, aciklama: k.description }))
+    // Ad kilit anahtarıdır (Türkçe kalır), ekranda İngilizce kurulumda komutun İngilizce adı yazar.
+    .map((k) => ({ ad: k.name, yazi: EN && k.en ? k.en : k.name, kategori: k.category, kategoriAdi: t(k.category, KATEGORI_EN[k.category]), aciklama: k.description }))
     .sort((a, b) => a.ad.localeCompare(b.ad, 'tr')))
   return komutlarSozu
 }
@@ -700,7 +703,7 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
     }
     ortak.sinir.basarili(ip)
     logger.info({ ip, yonetici: giren.id, rol: giren.rol }, 'Yönetim paneline giriş')
-    kayitYaz(giren, 'giriş', ip)
+    kayitYaz(giren, t('giriş', 'login'), ip)
     const yeni = motor.oturum.ac({ tur: 'yonetim', id: giren.id, surum: giren.surum })
     yonlendir(res, '/yonetim', { 'Set-Cookie': cerez(yeni, OTURUM_MS / 1000) })
     return true

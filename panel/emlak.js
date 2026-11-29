@@ -4,6 +4,8 @@
 // motorundadır (window.SekerEfekt), sesler oyun.js'in Web Audio'sundan (window.KumarhaneSes). Satır içi stil yazılmaz.
 // Betik yoksa sandık kartı son halini (`kazandi`/`yandi`) düz gösterir.
 ;(() => {
+  // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
+  const L = (tr, en) => (self.PANEL_EN ? en : tr)
   const azHareket = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const bekle = (ms) => new Promise((tamam) => setTimeout(tamam, ms))
 
