@@ -1,14 +1,16 @@
 import { isAdmin, requireGroupMetadata } from '../lib/group.js'
 import { displayName } from '../lib/target.js'
+import { t } from '../lib/dil.js'
 
 // Kalabalık grupta tek mesaj hem okunmaz hem WhatsApp'ın metin sınırına dayanır.
 const SATIR_PER_MESAJ = 60
 
 export default {
   name: 'üyeler',
-  aliases: ['uyeler', 'liste', 'members'],
-  description: 'Grup üyelerini listeler (etiketlemeden)',
-  usage: '.üyeler',
+  en: 'members',
+  aliases: ['uyeler', 'liste'],
+  description: t('Grup üyelerini listeler (etiketlemeden)', 'Lists the group members (without tagging)'),
+  usage: t('.üyeler', '.members'),
   category: 'grup',
   ownerOnly: false,
 
@@ -19,7 +21,7 @@ export default {
     const uyeler = meta.participants || []
 
     if (!uyeler.length) {
-      await sock.sendMessage(from, { text: 'Üye listesi alınamadı.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('Üye listesi alınamadı.', 'Could not get the member list.') }, { quoted: msg })
       return
     }
 
@@ -33,8 +35,8 @@ export default {
     for (let i = 0; i < lines.length; i += SATIR_PER_MESAJ) {
       const parca = lines.slice(i, i + SATIR_PER_MESAJ)
       const baslik = i === 0
-        ? `*Üyeler* (${uyeler.length})\n`
-        : `*Üyeler* (${i + 1}-${i + parca.length})\n`
+        ? `*${t('Üyeler', 'Members')}* (${uyeler.length})\n`
+        : `*${t('Üyeler', 'Members')}* (${i + 1}-${i + parca.length})\n`
 
       await sock.sendMessage(from, { text: baslik + parca.join('\n') }, { quoted: msg })
     }

@@ -1,5 +1,5 @@
 import { isAdmin, requireGroupMetadata } from '../lib/group.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const tarih = new Intl.DateTimeFormat(YEREL, {
   dateStyle: 'medium',
@@ -10,15 +10,16 @@ const tarih = new Intl.DateTimeFormat(YEREL, {
 // Baileys `creation`'ı saniye cinsinden, bazen string olarak verir.
 function olusturulma(creation) {
   const seconds = Number(creation)
-  if (!seconds) return 'bilinmiyor'
+  if (!seconds) return t('bilinmiyor', 'unknown')
   return tarih.format(new Date(seconds * 1000))
 }
 
 export default {
   name: 'grup',
   aliases: ['grupbilgi', 'groupinfo'],
-  description: 'Grup adı, ID\'si, üye sayısı ve oluşturulma bilgisini gösterir',
-  usage: '.grup',
+  en: 'group',
+  description: t('Grup adı, ID\'si, üye sayısı ve oluşturulma bilgisini gösterir', 'Shows the group name, ID, member count and creation date'),
+  usage: t('.grup', '.group'),
   category: 'grup',
   ownerOnly: false,
 
@@ -30,14 +31,14 @@ export default {
     const adminSayisi = uyeler.filter(isAdmin).length
 
     const lines = [
-      `📛 *${meta.subject || 'adsız grup'}*`,
+      `📛 *${meta.subject || t('adsız grup', 'unnamed group')}*`,
       `🆔 \`${meta.id}\``,
-      `👥 Üye: ${uyeler.length}  •  Admin: ${adminSayisi}`,
-      `📅 Kuruldu: ${olusturulma(meta.creation)}`,
+      `👥 ${t('Üye', 'Members')}: ${uyeler.length}  •  Admin: ${adminSayisi}`,
+      `📅 ${t('Kuruldu', 'Created')}: ${olusturulma(meta.creation)}`,
     ]
 
     // Bu alanları WhatsApp her zaman vermez; yoksa satır hiç yazılmaz.
-    if (meta.owner) lines.push(`👑 Kurucu: @${meta.owner.split('@')[0]}`)
+    if (meta.owner) lines.push(`👑 ${t('Kurucu', 'Owner')}: @${meta.owner.split('@')[0]}`)
     if (meta.desc) lines.push('', `📝 ${meta.desc.slice(0, 300)}`)
 
     await sock.sendMessage(

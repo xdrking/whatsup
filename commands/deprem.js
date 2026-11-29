@@ -1,6 +1,6 @@
 import logger from '../lib/logger.js'
 import { getJson } from '../lib/http.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 // AFAD'ın açık deprem servisi: API key istemez. Tarihler UTC verilir ve UTC döner.
 const AFAD_URL = 'https://deprem.afad.gov.tr/apiv2/event/filter'
@@ -33,14 +33,19 @@ function isaret(buyukluk) {
 
 export default {
   name: 'deprem',
-  aliases: ['depremler', 'sondepremler', 'afad'],
-  description: 'AFAD\'a göre son depremler',
-  usage: '.deprem  —  .deprem 4',
-  details: [
+  en: 'quake',
+  aliases: ['depremler', 'sondepremler', 'afad', 'earthquake'],
+  description: t('AFAD\'a göre son depremler', 'Latest earthquakes in Turkey (AFAD)'),
+  usage: t('.deprem  —  .deprem 4', '.quake  —  .quake 4'),
+  details: t([
     '`.deprem` → son 24 saatteki 2.5 ve üstü en yeni 10 deprem.',
     '`.deprem 4` → son 7 gündeki 4.0 ve üstü depremler.',
     'Saatler Türkiye saatidir. Veri AFAD\'dandır.',
-  ],
+  ], [
+    '`.quake` → the 10 latest earthquakes of 2.5+ in the last 24 hours.',
+    '`.quake 4` → earthquakes of 4.0+ in the last 7 days.',
+    'Times are Turkey time. Data from AFAD (covers Turkey and nearby).',
+  ]),
   category: 'araç',
   ownerOnly: false,
   // Dış servis: hız sınırına takılmayalım.
@@ -70,7 +75,7 @@ export default {
       olaylar = await getJson(`${AFAD_URL}?${params}`, { timeoutMs: 10_000 })
     } catch (err) {
       logger.error({ err }, 'Deprem listesi alınamadı')
-      await sock.sendMessage(from, { text: '🌍 AFAD servisi şu an cevap vermiyor.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('🌍 AFAD servisi şu an cevap vermiyor.', '🌍 The AFAD service is not answering right now.') }, { quoted: msg })
       return
     }
 
@@ -79,12 +84,12 @@ export default {
       .filter((o) => Number(o.magnitude) >= min)
       .slice(0, LISTE_BOYU)
 
-    const aralik = gun === 1 ? 'son 24 saatte' : `son ${gun} günde`
+    const aralik = gun === 1 ? t('son 24 saatte', 'in the last 24 hours') : t(`son ${gun} günde`, `in the last ${gun} days`)
 
     if (!liste.length) {
       await sock.sendMessage(
         from,
-        { text: `🌍 ${aralik} ${min.toFixed(1)} ve üstü deprem yok.` },
+        { text: t(`🌍 ${aralik} ${min.toFixed(1)} ve üstü deprem yok.`, `🌍 No earthquakes of ${min.toFixed(1)}+ ${aralik}.`) },
         { quoted: msg },
       )
       return
@@ -99,7 +104,7 @@ export default {
     await sock.sendMessage(
       from,
       {
-        text: [`🌍 *Son depremler* (${aralik}, ${min.toFixed(1)}+)`, '', ...satirlar, '', '_Kaynak: AFAD_'].join('\n'),
+        text: [t(`🌍 *Son depremler* (${aralik}, ${min.toFixed(1)}+)`, `🌍 *Latest earthquakes* (${aralik}, ${min.toFixed(1)}+)`), '', ...satirlar, '', t('_Kaynak: AFAD_', '_Source: AFAD_')].join('\n'),
       },
       { quoted: msg },
     )

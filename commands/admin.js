@@ -1,11 +1,13 @@
 import { isAdmin, requireGroupMetadata } from '../lib/group.js'
 import { mentionOf } from '../lib/target.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'admin',
   aliases: ['adminler', 'yoneticiler', 'yöneticiler'],
-  description: 'Gruptaki adminleri etiketleyerek listeler',
-  usage: '.admin',
+  en: 'admins',
+  description: t('Gruptaki adminleri etiketleyerek listeler', 'Lists and tags the group admins'),
+  usage: t('.admin', '.admins'),
   category: 'grup',
   ownerOnly: false,
 
@@ -16,7 +18,7 @@ export default {
     const adminler = (meta.participants || []).filter(isAdmin)
 
     if (!adminler.length) {
-      await sock.sendMessage(from, { text: 'Bu grupta admin görünmüyor.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('Bu grupta admin görünmüyor.', 'No admins visible in this group.') }, { quoted: msg })
       return
     }
 
@@ -28,7 +30,7 @@ export default {
 
     await sock.sendMessage(
       from,
-      { text: [`*Adminler* (${adminler.length})`, '', ...lines].join('\n'), mentions: jids },
+      { text: [`*${t('Adminler', 'Admins')}* (${adminler.length})`, '', ...lines].join('\n'), mentions: jids },
       { quoted: msg },
     )
   },

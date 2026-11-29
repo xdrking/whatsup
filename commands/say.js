@@ -1,10 +1,12 @@
 import { isAdmin, requireGroupMetadata } from '../lib/group.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'say',
   aliases: ['sayi', 'sayı', 'uyesayisi', 'üyesayısı'],
-  description: 'Grubun üye sayısını gösterir',
-  usage: '.say',
+  en: 'count',
+  description: t('Grubun üye sayısını gösterir', 'Shows the number of members in the group'),
+  usage: t('.say', '.count'),
   category: 'grup',
   ownerOnly: false,
 
@@ -17,7 +19,7 @@ export default {
 
     await sock.sendMessage(
       from,
-      { text: `👥 ${uyeler.length} üye (${adminSayisi} admin)` },
+      { text: t(`👥 ${uyeler.length} üye (${adminSayisi} admin)`, `👥 ${uyeler.length} members (${adminSayisi} admins)`) },
       { quoted: msg },
     )
   },

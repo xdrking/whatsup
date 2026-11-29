@@ -1,5 +1,6 @@
 import logger from '../lib/logger.js'
 import { getJson } from '../lib/http.js'
+import { EN, t } from '../lib/dil.js'
 
 // Open-Meteo: ücretsiz, API key istemez.
 const GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search'
@@ -7,19 +8,19 @@ const HAVA_URL = 'https://api.open-meteo.com/v1/forecast'
 
 // WMO hava durumu kodları (Open-Meteo `weather_code`).
 const DURUMLAR = [
-  [[0], '☀️', 'Açık'],
-  [[1, 2], '🌤️', 'Parçalı bulutlu'],
-  [[3], '☁️', 'Kapalı'],
-  [[45, 48], '🌫️', 'Sisli'],
-  [[51, 53, 55, 56, 57], '🌦️', 'Çisenti'],
-  [[61, 63, 65, 66, 67, 80, 81, 82], '🌧️', 'Yağmurlu'],
-  [[71, 73, 75, 77, 85, 86], '❄️', 'Karlı'],
-  [[95, 96, 99], '⛈️', 'Fırtına'],
+  [[0], '☀️', t('Açık', 'Clear')],
+  [[1, 2], '🌤️', t('Parçalı bulutlu', 'Partly cloudy')],
+  [[3], '☁️', t('Kapalı', 'Overcast')],
+  [[45, 48], '🌫️', t('Sisli', 'Foggy')],
+  [[51, 53, 55, 56, 57], '🌦️', t('Çisenti', 'Drizzle')],
+  [[61, 63, 65, 66, 67, 80, 81, 82], '🌧️', t('Yağmurlu', 'Rainy')],
+  [[71, 73, 75, 77, 85, 86], '❄️', t('Karlı', 'Snowy')],
+  [[95, 96, 99], '⛈️', t('Fırtına', 'Thunderstorm')],
 ]
 
 function durum(kod) {
   const bulunan = DURUMLAR.find(([kodlar]) => kodlar.includes(kod))
-  return bulunan ? { emoji: bulunan[1], ad: bulunan[2] } : { emoji: '🌡️', ad: 'Bilinmiyor' }
+  return bulunan ? { emoji: bulunan[1], ad: bulunan[2] } : { emoji: '🌡️', ad: t('Bilinmiyor', 'Unknown') }
 }
 
 /**
@@ -28,7 +29,7 @@ function durum(kod) {
  * büyük olan seçilir.
  */
 async function konumBul(sehir) {
-  const url = `${GEO_URL}?${new URLSearchParams({ name: sehir, count: '5', language: 'tr' })}`
+  const url = `${GEO_URL}?${new URLSearchParams({ name: sehir, count: '5', language: EN ? 'en' : 'tr' })}`
   const { results } = await getJson(url)
   if (!results?.length) return null
 
@@ -37,14 +38,19 @@ async function konumBul(sehir) {
 
 export default {
   name: 'hava',
-  aliases: ['havadurumu', 'weather'],
-  description: 'Şehrin anlık hava durumu ve günün en düşük/en yüksek sıcaklığı',
-  usage: '.hava İstanbul',
-  details: [
+  en: 'weather',
+  aliases: ['havadurumu'],
+  description: t('Şehrin anlık hava durumu ve günün en düşük/en yüksek sıcaklığı', 'Current weather in a city and today\'s low/high'),
+  usage: t('.hava İstanbul', '.weather London'),
+  details: t([
     'Örnekler: `.hava İzmir`  •  `.hava Kadıköy`  •  `.hava Berlin`',
     'Anlık sıcaklık ve hissedilen, günün en düşük/en yüksek sıcaklığı, nem, rüzgâr, yağış ihtimali.',
     'Aynı adlı birden fazla yer varsa en kalabalık olanı seçilir.',
-  ],
+  ], [
+    'Examples: `.weather London`  •  `.weather Brooklyn`  •  `.weather Berlin`',
+    'Current and feels-like temperature, today\'s low/high, humidity, wind, chance of rain.',
+    'If several places share the name, the most populated one is picked.',
+  ]),
   category: 'araç',
   ownerOnly: false,
   // Dış servis: hız sınırına takılmayalım.
@@ -53,14 +59,14 @@ export default {
   async execute({ sock, msg, from, text }) {
     const sehir = text.trim()
     if (!sehir) {
-      await sock.sendMessage(from, { text: 'Hangi şehir? Örnek: `.hava İzmir`' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('Hangi şehir? Örnek: `.hava İzmir`', 'Which city? Example: `.weather London`') }, { quoted: msg })
       return
     }
 
     try {
       const konum = await konumBul(sehir)
       if (!konum) {
-        await sock.sendMessage(from, { text: `"${sehir}" diye bir yer bulamadım.` }, { quoted: msg })
+        await sock.sendMessage(from, { text: t(`"${sehir}" diye bir yer bulamadım.`, `I could not find a place called "${sehir}".`) }, { quoted: msg })
         return
       }
 
@@ -82,10 +88,10 @@ export default {
           text: [
             `${d.emoji} *${yer}*`,
             '',
-            `${d.ad}, ${Math.round(current.temperature_2m)}°C (hissedilen ${Math.round(current.apparent_temperature)}°C)`,
+            `${d.ad}, ${Math.round(current.temperature_2m)}°C (${t('hissedilen', 'feels like')} ${Math.round(current.apparent_temperature)}°C)`,
             `🔻 ${Math.round(daily.temperature_2m_min[0])}°C  🔺 ${Math.round(daily.temperature_2m_max[0])}°C`,
-            `💧 Nem %${current.relative_humidity_2m}  •  💨 ${Math.round(current.wind_speed_10m)} km/sa`,
-            `☔ Yağış ihtimali %${daily.precipitation_probability_max[0] ?? 0}`,
+            t(`💧 Nem %${current.relative_humidity_2m}  •  💨 ${Math.round(current.wind_speed_10m)} km/sa`, `💧 Humidity ${current.relative_humidity_2m}%  •  💨 ${Math.round(current.wind_speed_10m)} km/h`),
+            t(`☔ Yağış ihtimali %${daily.precipitation_probability_max[0] ?? 0}`, `☔ Chance of rain ${daily.precipitation_probability_max[0] ?? 0}%`),
           ].join('\n'),
         },
         { quoted: msg },
@@ -94,7 +100,7 @@ export default {
       logger.error({ err, sehir }, 'Hava durumu alınamadı')
       await sock.sendMessage(
         from,
-        { text: '🌡️ Hava durumu servisi şu an cevap vermiyor.' },
+        { text: t('🌡️ Hava durumu servisi şu an cevap vermiyor.', '🌡️ The weather service is not answering right now.') },
         { quoted: msg },
       )
     }

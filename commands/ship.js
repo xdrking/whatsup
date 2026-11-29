@@ -1,14 +1,15 @@
 import { fnv1a } from '../lib/hash.js'
 import { digitsOf, mentionOf, resolveTargets } from '../lib/target.js'
+import { t } from '../lib/dil.js'
 
 // Yüzdeye göre yorum; ilk eşleşen kazanır, bu yüzden yüksekten alçağa sıralı.
 const YORUMLAR = [
-  [90, '💍 Bu iş bitmiş, düğün ne zaman?'],
-  [75, '❤️‍🔥 Ciddi bir şeyler var burada.'],
-  [55, '🙂 Fena değil, biraz emek ister.'],
-  [35, '😅 Arkadaş kalın derim.'],
-  [15, '🧊 Buz gibi.'],
-  [0, '💀 Aynı gruba düşmeleri bile tesadüf.'],
+  [90, t('💍 Bu iş bitmiş, düğün ne zaman?', '💍 It\'s a done deal, when is the wedding?')],
+  [75, t('❤️‍🔥 Ciddi bir şeyler var burada.', '❤️‍🔥 Something serious is going on here.')],
+  [55, t('🙂 Fena değil, biraz emek ister.', '🙂 Not bad, needs a little effort.')],
+  [35, t('😅 Arkadaş kalın derim.', '😅 Better stay friends.')],
+  [15, t('🧊 Buz gibi.', '🧊 Ice cold.')],
+  [0, t('💀 Aynı gruba düşmeleri bile tesadüf.', '💀 Even being in the same group is a coincidence.')],
 ]
 
 function yorumla(percent) {
@@ -29,14 +30,19 @@ export function uyumluluk(first, second) {
 
 export default {
   name: 'ship',
-  aliases: ['uyum', 'eşleştir', 'eslestir'],
-  description: 'İki kişi arasında uyumluluk yüzdesi hesaplar (hep aynı sonucu verir)',
-  usage: '.ship @kişi1 @kişi2  —  tek kişi etiketlersen seninle eşleştirir',
-  details: [
+  en: 'ship',
+  aliases: ['uyum', 'eşleştir', 'eslestir', 'match'],
+  description: t('İki kişi arasında uyumluluk yüzdesi hesaplar (hep aynı sonucu verir)', 'Calculates a compatibility percentage for two people (always the same result)'),
+  usage: t('.ship @kişi1 @kişi2  —  tek kişi etiketlersen seninle eşleştirir', '.ship @person1 @person2  —  tag one person to match them with you'),
+  details: t([
     '`.ship @a @b` → iki kişinin uyumu.',
     'Tek kişi etiketlersen seninle eşleştirir.',
     'Aynı çift için sonuç hep aynıdır; sıra fark etmez.',
-  ],
+  ], [
+    '`.ship @a @b` → how well two people match.',
+    'Tag one person to match them with you.',
+    'The same pair always gets the same result; order does not matter.',
+  ]),
   category: 'eğlence',
   ownerOnly: false,
 
@@ -47,7 +53,7 @@ export default {
     if (!targets.length) {
       await sock.sendMessage(
         from,
-        { text: `Kimi kiminle eşleştireyim? \`${prefix}ship @kişi1 @kişi2\`` },
+        { text: t(`Kimi kiminle eşleştireyim? \`${prefix}ship @kişi1 @kişi2\``, `Who should I match with whom? \`${prefix}ship @person1 @person2\``) },
         { quoted: msg },
       )
       return
@@ -59,7 +65,7 @@ export default {
     if (digitsOf(first) === digitsOf(second)) {
       await sock.sendMessage(
         from,
-        { text: 'Aynı kişiyi kendisiyle eşleştiremem, iki farklı kişi lazım.' },
+        { text: t('Aynı kişiyi kendisiyle eşleştiremem, iki farklı kişi lazım.', 'I can\'t match someone with themselves, I need two different people.') },
         { quoted: msg },
       )
       return

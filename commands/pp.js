@@ -1,10 +1,12 @@
 import { fetchAvatar, mentionOf, resolveTargets } from '../lib/target.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'pp',
   aliases: ['profilfoto', 'avatar'],
-  description: 'Hedefin profil fotoğrafını getirir',
-  usage: '.pp @kişi  —  bir mesajı yanıtlayarak .pp  —  hedefsiz .pp kendi fotoğrafını getirir',
+  en: 'pfp',
+  description: t('Hedefin profil fotoğrafını getirir', 'Fetches the target\'s profile picture'),
+  usage: t('.pp @kişi  —  bir mesajı yanıtlayarak .pp  —  hedefsiz .pp kendi fotoğrafını getirir', '.pfp @someone  —  reply to a message with .pfp  —  .pfp alone fetches your own'),
   category: 'grup',
   ownerOnly: false,
 
@@ -19,8 +21,9 @@ export default {
       await sock.sendMessage(
         from,
         {
-          text: `${mentionOf(jid)} için profil fotoğrafı alınamadı: ya fotoğraf yok ` +
-            'ya da gizlilik ayarı kapatıyor.',
+          text: t(`${mentionOf(jid)} için profil fotoğrafı alınamadı: ya fotoğraf yok ` +
+            'ya da gizlilik ayarı kapatıyor.', `Could not get ${mentionOf(jid)}'s profile picture: either there is none ` +
+            'or their privacy settings hide it.'),
           mentions: [jid],
         },
         { quoted: msg },

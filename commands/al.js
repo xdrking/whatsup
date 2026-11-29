@@ -1,16 +1,21 @@
 import { downloadMediaMessage } from '@whiskeysockets/baileys'
 import logger, { baileysLogger } from '../lib/logger.js'
 import { stickerToImage, stickerToVideo } from '../lib/sticker.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'al',
-  aliases: ['toimg', 'gorsel', 'görsel'],
-  description: 'Yanıtlanan sticker\'ı görsele (animasyonluysa videoya) çevirir',
-  usage: '.al (bir sticker\'ı yanıtlayarak)',
-  details: [
+  en: 'toimg',
+  aliases: ['gorsel', 'görsel', 'unsticker'],
+  description: t('Yanıtlanan sticker\'ı görsele (animasyonluysa videoya) çevirir', 'Turns the replied sticker into an image (or a video if animated)'),
+  usage: t('.al (bir sticker\'ı yanıtlayarak)', '.toimg (replying to a sticker)'),
+  details: t([
     'Bir sticker\'ı yanıtlayıp `.al` yaz → görsel olarak geri gelir.',
     'Animasyonlu sticker, GIF gibi döngüsel oynayan video olarak gelir.',
-  ],
+  ], [
+    'Reply to a sticker with `.toimg` → it comes back as an image.',
+    'An animated sticker comes back as a looping, GIF-like video.',
+  ]),
   category: 'medya',
   ownerOnly: false,
   // Medya dönüşümü (sharp/ffmpeg) ağır: arka arkaya tetiklenmesin.
@@ -22,7 +27,7 @@ export default {
     if (quoted?.type !== 'stickerMessage') {
       await sock.sendMessage(
         from,
-        { text: 'Bir sticker\'a yanıt vererek `.al` yaz.' },
+        { text: t('Bir sticker\'a yanıt vererek `.al` yaz.', 'Reply to a sticker with `.toimg`.') },
         { quoted: msg },
       )
       return

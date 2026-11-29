@@ -1,4 +1,5 @@
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 // Ücretsiz, API key istemeyen Reddit meme servisi.
 const API_URL = 'https://meme-api.com/gimme'
@@ -30,8 +31,9 @@ async function pickMeme() {
 
 export default {
   name: 'meme',
+  en: 'meme',
   aliases: ['caps', 'mim'],
-  description: 'İnternetten rastgele bir meme getirir',
+  description: t('İnternetten rastgele bir meme getirir', 'Fetches a random meme from the internet'),
   usage: '.meme',
   category: 'eğlence',
   ownerOnly: false,
@@ -48,7 +50,7 @@ export default {
         await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
         await sock.sendMessage(
           from,
-          { text: 'Uygun bir meme bulamadım, tekrar dene.' },
+          { text: t('Uygun bir meme bulamadım, tekrar dene.', 'Could not find a suitable meme, try again.') },
           { quoted: msg },
         )
         return
@@ -70,7 +72,7 @@ export default {
       logger.error({ err }, 'Meme alınamadı')
       await sock.sendMessage(
         from,
-        { text: 'Meme servisi şu an cevap vermiyor. Biraz sonra tekrar dene.' },
+        { text: t('Meme servisi şu an cevap vermiyor. Biraz sonra tekrar dene.', 'The meme service is not answering right now. Try again in a bit.') },
         { quoted: msg },
       )
     }

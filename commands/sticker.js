@@ -4,6 +4,7 @@ import { imageToSticker, videoToSticker } from '../lib/sticker.js'
 import { renderQuoteCard } from '../lib/quote.js'
 import { lookupName } from '../lib/contacts.js'
 import { fetchAvatar } from '../lib/target.js'
+import { t } from '../lib/dil.js'
 
 const SUPPORTED = new Set(['imageMessage', 'videoMessage'])
 
@@ -77,15 +78,21 @@ async function sendQuoteSticker({ sock, msg, from, parsed, text }) {
 
 export default {
   name: 'sticker',
+  en: 'sticker',
   aliases: ['s', 'stiker'],
-  description: 'Yanıtlanan görseli, videoyu, GIF\'i veya metin mesajını sticker\'a çevirir',
-  usage: '.sticker (bir medyayı ya da bir mesajı yanıtlayarak)',
-  details: [
+  description: t('Yanıtlanan görseli, videoyu, GIF\'i veya metin mesajını sticker\'a çevirir', 'Turns the replied image, video, GIF or text message into a sticker'),
+  usage: t('.sticker (bir medyayı ya da bir mesajı yanıtlayarak)', '.sticker (replying to media or a message)'),
+  details: t([
     'Bir görseli, videoyu ya da GIF\'i yanıtlayıp `.sticker` yaz → sticker olur.',
     'Video/GIF en fazla 30 sn olmalı; ilk 6 saniyesi animasyonlu sticker yapılır.',
     'Düz bir metin mesajını yanıtlarsan yazarın adı ve fotoğrafıyla sohbet balonu sticker\'ı çıkar.',
     'Açıklamalı bir görseli yanıtlarsan açıklama değil, görselin kendisi sticker olur.',
-  ],
+  ], [
+    'Reply to an image, video or GIF with `.sticker` → it becomes a sticker.',
+    'Videos/GIFs must be 30 s or shorter; the first 6 seconds become an animated sticker.',
+    'Reply to a plain text message to get a chat bubble sticker with the author\'s name and photo.',
+    'If you reply to an image with a caption, the image itself becomes the sticker, not the caption.',
+  ]),
   category: 'medya',
   ownerOnly: false,
   // Medya dönüşümü (sharp/ffmpeg) ağır: arka arkaya tetiklenmesin.
@@ -99,8 +106,8 @@ export default {
       await sock.sendMessage(
         from,
         {
-          text: 'Bir görsele, videoya, GIF\'e ya da düz metin mesajına yanıt vererek ' +
-            '`.sticker` yaz.',
+          text: t('Bir görsele, videoya, GIF\'e ya da düz metin mesajına yanıt vererek ' +
+            '`.sticker` yaz.', 'Reply to an image, video, GIF or plain text message with `.sticker`.'),
         },
         { quoted: msg },
       )
@@ -111,7 +118,7 @@ export default {
     if (seconds > MAX_VIDEO_SECONDS) {
       await sock.sendMessage(
         from,
-        { text: `Video çok uzun (${seconds} sn). En fazla ${MAX_VIDEO_SECONDS} sn olmalı.` },
+        { text: t(`Video çok uzun (${seconds} sn). En fazla ${MAX_VIDEO_SECONDS} sn olmalı.`, `The video is too long (${seconds} s). It must be at most ${MAX_VIDEO_SECONDS} s.`) },
         { quoted: msg },
       )
       return

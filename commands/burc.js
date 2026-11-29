@@ -1,6 +1,7 @@
 import logger from '../lib/logger.js'
 import { istanbulDay, loadDataset } from '../lib/dataset.js'
 import { fnv1a } from '../lib/hash.js'
+import { EN, t } from '../lib/dil.js'
 
 const BURCLAR = {
   koç: '♈', boğa: '♉', ikizler: '♊', yengeç: '♋', aslan: '♌', başak: '♍',
@@ -8,7 +9,14 @@ const BURCLAR = {
 }
 
 // Türkçe klavyesi olmayan da yazabilsin.
-const ESANLAM = { koc: 'koç', boga: 'boğa', yengec: 'yengeç', basak: 'başak', oglak: 'oğlak', balik: 'balık' }
+const ESANLAM = {
+  koc: 'koç', boga: 'boğa', yengec: 'yengeç', basak: 'başak', oglak: 'oğlak', balik: 'balık',
+  // İngilizce adlar iki dilde de çalışır (Faz 97).
+  aries: 'koç', taurus: 'boğa', gemini: 'ikizler', cancer: 'yengeç', leo: 'aslan', virgo: 'başak',
+  libra: 'terazi', scorpio: 'akrep', sagittarius: 'yay', capricorn: 'oğlak', aquarius: 'kova', pisces: 'balık',
+}
+const INGILIZCE = Object.fromEntries(Object.entries(ESANLAM).slice(6).map(([en, tr]) => [tr, en]))
+const burcAdi = (burc) => (EN ? INGILIZCE[burc] : burc)
 
 function yildiz(tohum) {
   const puan = 1 + (fnv1a(tohum) % 5)
@@ -17,14 +25,19 @@ function yildiz(tohum) {
 
 export default {
   name: 'burç',
-  aliases: ['burc', 'horoskop'],
-  description: 'Burcunun günlük yorumu — gün boyunca değişmez',
-  usage: '.burç akrep',
-  details: [
+  en: 'horoscope',
+  aliases: ['burc', 'horoskop', 'zodiac'],
+  description: t('Burcunun günlük yorumu — gün boyunca değişmez', 'Your sign\'s daily horoscope — stays the same all day'),
+  usage: t('.burç akrep', '.horoscope scorpio'),
+  details: t([
     'Burçlar: koç, boğa, ikizler, yengeç, aslan, başak, terazi, akrep, yay, oğlak, kova, balık',
     'Yorum Türkiye saatiyle gün boyunca aynıdır, gece yarısı değişir.',
     'Eğlence içindir 🙂',
-  ],
+  ], [
+    'Signs: aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces',
+    'The reading stays the same all day (Turkey time) and changes at midnight.',
+    'Just for fun 🙂',
+  ]),
   category: 'eğlence',
   ownerOnly: false,
 
@@ -35,7 +48,7 @@ export default {
     if (!BURCLAR[burc]) {
       await sock.sendMessage(
         from,
-        { text: `🔮 Hangi burç? \`.burç akrep\`\n\n${Object.keys(BURCLAR).join(', ')}` },
+        { text: t(`🔮 Hangi burç? \`.burç akrep\`\n\n${Object.keys(BURCLAR).join(', ')}`, `🔮 Which sign? \`.horoscope scorpio\`\n\n${Object.values(INGILIZCE).join(', ')}`) },
         { quoted: msg },
       )
       return
@@ -48,7 +61,7 @@ export default {
       logger.error({ err }, 'Burç havuzu okunamadı')
       await sock.sendMessage(
         from,
-        { text: '`data/burclar.json` okunamadı; dosya eksik, bozuk ya da boş olabilir.' },
+        { text: t('`data/burclar.json` okunamadı; dosya eksik, bozuk ya da boş olabilir.', 'Could not read `data/burclar.json`; the file may be missing, broken or empty.') },
         { quoted: msg },
       )
       return
@@ -63,14 +76,14 @@ export default {
       from,
       {
         text: [
-          `${BURCLAR[burc]} *${burc.toLocaleUpperCase('tr')}* — bugün`,
+          `${BURCLAR[burc]} *${EN ? burcAdi(burc).toUpperCase() : burc.toLocaleUpperCase('tr')}* — ${t('bugün', 'today')}`,
           '',
           yorum,
           '',
-          `❤️ Aşk   ${yildiz(`aşk|${tohum}`)}`,
-          `💰 Para  ${yildiz(`para|${tohum}`)}`,
-          `💪 Sağlık ${yildiz(`sağlık|${tohum}`)}`,
-          `🍀 Şanslı sayı: ${sansliSayi}`,
+          `❤️ ${t('Aşk  ', 'Love  ')} ${yildiz(`aşk|${tohum}`)}`,
+          `💰 ${t('Para ', 'Money ')} ${yildiz(`para|${tohum}`)}`,
+          `💪 ${t('Sağlık', 'Health')} ${yildiz(`sağlık|${tohum}`)}`,
+          `🍀 ${t('Şanslı sayı', 'Lucky number')}: ${sansliSayi}`,
         ].join('\n'),
       },
       { quoted: msg },

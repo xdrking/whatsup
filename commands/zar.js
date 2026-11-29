@@ -1,10 +1,12 @@
+import { t } from '../lib/dil.js'
 const YUZLER = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
 
 export default {
   name: 'zar',
-  aliases: ['zaratt', 'dice'],
-  description: '1-6 arası zar atar',
-  usage: '.zar',
+  en: 'dice',
+  aliases: ['zaratt', 'roll'],
+  description: t('1-6 arası zar atar', 'Rolls a die (1-6)'),
+  usage: t('.zar', '.dice'),
   category: 'eğlence',
   ownerOnly: false,
 

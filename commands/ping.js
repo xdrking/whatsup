@@ -1,3 +1,4 @@
+import { t } from '../lib/dil.js'
 // Baileys zaman damgasını bazen düz sayı, bazen protobuf Long nesnesi verir.
 function toMillis(timestamp) {
   if (!timestamp) return 0
@@ -12,17 +13,18 @@ function formatUptime(seconds) {
   const secs = Math.floor(seconds % 60)
 
   const parts = []
-  if (days) parts.push(`${days}g`)
-  if (hours) parts.push(`${hours}sa`)
-  if (minutes) parts.push(`${minutes}dk`)
-  parts.push(`${secs}sn`)
+  if (days) parts.push(`${days}${t('g', 'd')}`)
+  if (hours) parts.push(`${hours}${t('sa', 'h')}`)
+  if (minutes) parts.push(`${minutes}${t('dk', 'm')}`)
+  parts.push(`${secs}${t('sn', 's')}`)
   return parts.join(' ')
 }
 
 export default {
   name: 'ping',
   aliases: ['p'],
-  description: 'Botun ayakta olduğunu ve gecikmeyi gösterir',
+  en: 'ping',
+  description: t('Botun ayakta olduğunu ve gecikmeyi gösterir', 'Shows that the bot is up and its latency'),
   usage: '.ping',
   category: 'araç',
   ownerOnly: false,
@@ -37,9 +39,9 @@ export default {
       {
         text: [
           'pong',
-          latency === null ? 'gecikme: bilinmiyor' : `gecikme: ${latency} ms`,
-          `çalışma süresi: ${formatUptime(process.uptime())}`,
-          `bellek: ${memory} MB`,
+          latency === null ? t('gecikme: bilinmiyor', 'latency: unknown') : `${t('gecikme', 'latency')}: ${latency} ms`,
+          `${t('çalışma süresi', 'uptime')}: ${formatUptime(process.uptime())}`,
+          `${t('bellek', 'memory')}: ${memory} MB`,
         ].join('\n'),
       },
       { quoted: msg },

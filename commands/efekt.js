@@ -1,49 +1,56 @@
 import { downloadMediaMessage } from '@whiskeysockets/baileys'
 import logger, { baileysLogger } from '../lib/logger.js'
 import { toVoiceNote } from '../lib/audio.js'
+import { EN, t } from '../lib/dil.js'
 
 // Perde (pitch) değişimi asetrate ile yapılır: örnek hızı değiştirilip geri
 // 48 kHz'e örneklenir, ses hem incelir/kalınlaşır hem hızlanır/yavaşlar.
 const EFEKTLER = {
-  ters: { filtre: 'areverse', aciklama: 'tersten çalar' },
-  hızlı: { filtre: 'atempo=1.6', aciklama: 'hızlandırır' },
-  yavaş: { filtre: 'atempo=0.7', aciklama: 'yavaşlatır' },
-  incelt: { filtre: 'aresample=48000,asetrate=48000*1.45,aresample=48000', aciklama: 'sincap sesi' },
-  kalın: { filtre: 'aresample=48000,asetrate=48000*0.72,aresample=48000', aciklama: 'dev sesi' },
-  yankı: { filtre: 'aecho=0.8:0.88:120:0.5', aciklama: 'mağara yankısı' },
+  ters: { en: 'reverse', filtre: 'areverse', aciklama: t('tersten çalar', 'plays backwards') },
+  hızlı: { en: 'fast', filtre: 'atempo=1.6', aciklama: t('hızlandırır', 'speeds up') },
+  yavaş: { en: 'slow', filtre: 'atempo=0.7', aciklama: t('yavaşlatır', 'slows down') },
+  incelt: { en: 'chipmunk', filtre: 'aresample=48000,asetrate=48000*1.45,aresample=48000', aciklama: t('sincap sesi', 'chipmunk voice') },
+  kalın: { en: 'deep', filtre: 'aresample=48000,asetrate=48000*0.72,aresample=48000', aciklama: t('dev sesi', 'giant voice') },
+  yankı: { en: 'echo', filtre: 'aecho=0.8:0.88:120:0.5', aciklama: t('mağara yankısı', 'cave echo') },
   robot: {
+    en: 'robot',
     filtre: "afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':win_size=512:overlap=0.75",
-    aciklama: 'robot sesi',
+    aciklama: t('robot sesi', 'robot voice'),
   },
-  telefon: { filtre: 'highpass=f=300,lowpass=f=3400,volume=1.5', aciklama: 'eski telefon hattı' },
-  bas: { filtre: 'bass=g=18,volume=0.8', aciklama: 'bas patlatır' },
+  telefon: { en: 'phone', filtre: 'highpass=f=300,lowpass=f=3400,volume=1.5', aciklama: t('eski telefon hattı', 'old phone line') },
+  bas: { en: 'bass', filtre: 'bass=g=18,volume=0.8', aciklama: t('bas patlatır', 'bass boost') },
 }
 
-// Türkçe klavyesi olmayan da yazabilsin.
-const ESANLAM = { hizli: 'hızlı', yavas: 'yavaş', kalin: 'kalın', yanki: 'yankı' }
+// Türkçe klavyesi olmayan da yazabilsin; İngilizce adlar iki dilde de çalışır (Faz 97).
+const ESANLAM = {
+  hizli: 'hızlı', yavas: 'yavaş', kalin: 'kalın', yanki: 'yankı',
+  ...Object.fromEntries(Object.entries(EFEKTLER).map(([ad, e]) => [e.en, ad])),
+}
+const efektAdi = (ad) => (EN ? EFEKTLER[ad].en : ad)
 
 // Uzun ses kaydı grubu boğmasın ve ffmpeg belleği şişmesin.
 const MAX_SANIYE = 60
 
 function kullanim(prefix) {
   return [
-    `🎛️ Bir sesli mesajı yanıtlayarak \`${prefix}efekt <ad>\` yaz.`,
+    t(`🎛️ Bir sesli mesajı yanıtlayarak \`${prefix}efekt <ad>\` yaz.`, `🎛️ Reply to a voice note with \`${prefix}fx <name>\`.`),
     '',
-    ...Object.entries(EFEKTLER).map(([ad, e]) => `• *${ad}* — ${e.aciklama}`),
+    ...Object.entries(EFEKTLER).map(([ad, e]) => `• *${efektAdi(ad)}* — ${e.aciklama}`),
   ].join('\n')
 }
 
 export default {
   name: 'efekt',
-  aliases: ['sesefekt', 'fx'],
-  description: 'Yanıtlanan sese efekt uygular (ters, hızlı, incelt, robot…)',
-  usage: '.efekt ters (bir sesli mesajı yanıtlayarak)',
+  en: 'fx',
+  aliases: ['sesefekt', 'effect'],
+  description: t('Yanıtlanan sese efekt uygular (ters, hızlı, incelt, robot…)', 'Applies an effect to the replied audio (reverse, fast, chipmunk, robot…)'),
+  usage: t('.efekt ters (bir sesli mesajı yanıtlayarak)', '.fx reverse (replying to a voice note)'),
   // Efekt listesi EFEKTLER'den üretilir: yeni efekt eklenince yardım da güncellenir.
   details: [
-    'Bir sesli mesajı yanıtlayıp `.efekt <ad>` yaz → efektli hali sesli mesaj olarak gelir.',
-    'Efektler:',
-    ...Object.entries(EFEKTLER).map(([ad, e]) => `• *${ad}* — ${e.aciklama}`),
-    'Sesin ilk 60 saniyesi işlenir.',
+    t('Bir sesli mesajı yanıtlayıp `.efekt <ad>` yaz → efektli hali sesli mesaj olarak gelir.', 'Reply to a voice note with `.fx <name>` → it comes back with the effect.'),
+    t('Efektler:', 'Effects:'),
+    ...Object.entries(EFEKTLER).map(([ad, e]) => `• *${efektAdi(ad)}* — ${e.aciklama}`),
+    t('Sesin ilk 60 saniyesi işlenir.', 'The first 60 seconds of the audio are processed.'),
   ],
   category: 'medya',
   ownerOnly: false,
