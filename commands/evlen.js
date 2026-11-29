@@ -7,7 +7,7 @@ import { mentionOf, resolveTargets } from '../lib/target.js'
 import { getGame } from '../games/gameManager.js'
 import { start } from '../games/evlilik.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const tarihBicimi = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', dateStyle: 'long' })
 
@@ -46,7 +46,7 @@ export default {
       if (botHesabiMi(es)) return await yaz('🤖 Bot bekâr kalmaya yemin etti.')
       if (benim) return await yaz('💍 Zaten evlisin, önce `.boşan`.')
       if (esBul(from, es)) return await yaz(`💍 ${mentionOf(es)} evli.`, [es])
-      if (getGame(from)) return await yaz('⚠️ Bu grupta zaten aktif bir oyun var.')
+      if (getGame(from)) return await yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
 
       await start({ sock, msg, from, sender, es, uyum: uyumluluk(sender, es) })
     } catch (err) {

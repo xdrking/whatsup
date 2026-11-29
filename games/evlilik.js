@@ -3,6 +3,7 @@ import { evlen } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const SURE_MS = 120_000
 
@@ -64,7 +65,7 @@ export async function start({ sock, msg, from, sender, es, uyum }) {
   })
 
   if (!state) {
-    await sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
     return
   }
 

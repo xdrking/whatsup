@@ -4,6 +4,7 @@ import logger from '../lib/logger.js'
 import { kumarOde, xpCek } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { getGame, startGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 export const BAHIS_SURESI_MS = 60_000
 // Oran adil oranın %96'sıdır: kim hangi ata basarsa bassın beklenen dönüş aynı.
@@ -85,7 +86,7 @@ export async function bahisYap({ sock, msg, from, sender, miktar, at }) {
   const yaz = (content) => sock.sendMessage(from, content, { quoted: msg })
 
   const mevcut = getGame(from)
-  if (mevcut && mevcut.type !== 'yaris') return yaz({ text: '⚠️ Bu grupta zaten aktif bir oyun var.' })
+  if (mevcut && mevcut.type !== 'yaris') return yaz({ text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') })
   // Koşu bitti ama sonuç mesajı gönderilirken yuva hâlâ dolu: bu bahis hiç ödenmezdi.
   if (mevcut?.finished) return yaz({ text: '🏇 Atlar koşuyor, sonuç gelince yeni yarış açabilirsin.' })
   if (mevcut?.bahisler.has(sender)) return yaz({ text: '🏇 Bu yarışa zaten bastın.' })
@@ -114,7 +115,7 @@ export async function bahisYap({ sock, msg, from, sender, miktar, at }) {
     })
     if (!state) {
       kumarOde({ oyun: 'yarış', chatJid: from, userJid: sender, bahis: miktar, odeme: miktar })
-      return yaz({ text: '⚠️ Bu grupta zaten aktif bir oyun var.' })
+      return yaz({ text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') })
     }
   }
 

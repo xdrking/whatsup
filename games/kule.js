@@ -2,9 +2,10 @@ import { binlik } from '../lib/sayi.js'
 import { randomInt } from 'node:crypto'
 import logger from '../lib/logger.js'
 import { kumarOde, xpCek } from '../lib/stats.js'
-import { sonucSatirlari, sahipKurtarir, tuzakTasi } from '../lib/kumar.js'
+import { degerAdi, sonucSatirlari, sahipKurtarir, tuzakTasi } from '../lib/kumar.js'
 import { trLower } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame, touchGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const SURE_MS = 3 * 60_000
 // Çarpan adil oranın %96'sıdır, .mayın ile aynı.
@@ -20,9 +21,9 @@ export const ZORLUK = {
 
 export function zorlukCoz(arg) {
   const a = trLower(arg || '')
-  if (!a || ['orta', 'o'].includes(a)) return 'orta'
-  if (['kolay', 'k'].includes(a)) return 'kolay'
-  if (['zor', 'z'].includes(a)) return 'zor'
+  if (!a || ['orta', 'o', 'medium', 'mid', 'm'].includes(a)) return 'orta'
+  if (['kolay', 'k', 'easy', 'e'].includes(a)) return 'kolay'
+  if (['zor', 'z', 'hard', 'h'].includes(a)) return 'zor'
   return null
 }
 
@@ -64,9 +65,9 @@ function cizim(state, acik) {
 function sonuclandir(state, odeme, sebep) {
   state.finished = true
   const s = kumarOde({ oyun: 'kule', chatJid: state.chatJid, userJid: state.starterJid, bahis: state.bahis, odeme })
-  const lines = ['🐉 *EJDERHA KULESİ*', '', cizim(state, true), '', sebep]
+  const lines = [t('🐉 *EJDERHA KULESİ*', '🐉 *DRAGON TOWER*'), '', cizim(state, true), '', sebep]
   if (s) lines.push(...sonucSatirlari({ once: s.xp - s.fark, xp: s.xp, fark: s.fark, kesilen: s.kesilen, kasa: s.kasa }))
-  else lines.push('❌ Sonuç yazılamadı.')
+  else lines.push(t('❌ Sonuç yazılamadı.', '❌ Could not record the result.'))
   return { text: lines.join('\n') }
 }
 
@@ -83,8 +84,8 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const secim = trLower(body.trim())
   const { kutu } = ZORLUK[state.zorluk]
 
-  if (['çek', 'cek', 'dur', 'al'].includes(secim)) {
-    const sonuc = nakitCek(state, '💰 Parayı çektin')
+  if (['çek', 'cek', 'dur', 'al', 'cash', 'cashout', 'stop', 'take'].includes(secim)) {
+    const sonuc = nakitCek(state, t('💰 Parayı çektin', '💰 You cashed out'))
     endGame(from)
     await yaz(sonuc)
     return
@@ -92,7 +93,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   const n = /^\d$/.test(secim) ? Number(secim) : 0
   if (n < 1 || n > kutu) {
-    const result = await yaz({ text: `🐉 1-${kutu} arası bir kutu numarası ya da \`çek\` yaz.` })
+    const result = await yaz({ text: t(`🐉 1-${kutu} arası bir kutu numarası ya da \`çek\` yaz.`, `🐉 Type a box number from 1-${kutu} or \`cash\`.`) })
     setLastMessage(from, result?.key?.id)
     return
   }
@@ -102,14 +103,14 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   if (state.ejderhalar[kat].has(n) && state.sansli && sahipKurtarir()) tuzakTasi(state.ejderhalar[kat], n, ZORLUK[state.zorluk].kutu)
   if (state.ejderhalar[kat].has(n)) {
-    const sonuc = sonuclandir(state, 0, `🔥 ${kat + 1}. katta ${n} numarada ejderha vardı!`)
+    const sonuc = sonuclandir(state, 0, t(`🔥 ${kat + 1}. katta ${n} numarada ejderha vardı!`, `🔥 There was a dragon in box ${n} on floor ${kat + 1}!`))
     endGame(from)
     await yaz(sonuc)
     return
   }
 
   if (state.secimler.length === KAT) {
-    const sonuc = nakitCek(state, '🏆 Kulenin tepesine çıktın')
+    const sonuc = nakitCek(state, t('🏆 Kulenin tepesine çıktın', '🏆 You reached the top of the tower'))
     endGame(from)
     await yaz(sonuc)
     return
@@ -121,9 +122,9 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
     text: [
       cizim(state, false),
       '',
-      `🥚 Şu an: ${carpan}x = ${binlik(Math.floor(state.bahis * carpan))} XP`,
-      `➡️ Sonraki kat: ${kuleCarpani(state.zorluk, state.secimler.length + 1)}x`,
-      '↩️ Kutu numarası ya da `çek`',
+      `🥚 ${t('Şu an', 'Now')}: ${carpan}x = ${binlik(Math.floor(state.bahis * carpan))} XP`,
+      `➡️ ${t('Sonraki kat', 'Next floor')}: ${kuleCarpani(state.zorluk, state.secimler.length + 1)}x`,
+      t('↩️ Kutu numarası ya da `çek`', '↩️ A box number or `cash`'),
     ].join('\n'),
   })
   setLastMessage(from, result?.key?.id)
@@ -134,8 +135,8 @@ export async function start({ sock, msg, from, sender, miktar, zorluk, sansli = 
   const yaz = (content) => sock.sendMessage(from, content, { quoted: msg })
 
   const cekim = xpCek({ chatJid: from, userJid: sender, miktar })
-  if (!cekim) return yaz({ text: '🐉 Kule şu an kapalı, sonra dene.' })
-  if (cekim.yetersiz) return yaz({ text: `🐉 O kadar XP'n yok. Senin XP'n: ${binlik(cekim.xp)}` })
+  if (!cekim) return yaz({ text: t('🐉 Kule şu an kapalı, sonra dene.', '🐉 The tower is closed right now, try later.') })
+  if (cekim.yetersiz) return yaz({ text: t(`🐉 O kadar XP'n yok. Senin XP'n: ${binlik(cekim.xp)}`, `🐉 You don't have that much XP. You have: ${binlik(cekim.xp)}`) })
 
   const state = startGame(from, {
     type: 'kule',
@@ -149,26 +150,26 @@ export async function start({ sock, msg, from, sender, miktar, zorluk, sansli = 
     sansli,
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => nakitCek(s, '🛑 Oyun elle bitirildi, kazanç çekildi'),
+    summarize: (s) => nakitCek(s, t('🛑 Oyun elle bitirildi, kazanç çekildi', '🛑 The game was ended manually, winnings cashed out')),
     onTimeout: async () => {
-      if (!state.finished) await sock.sendMessage(from, nakitCek(state, '⏱️ Süre doldu, kazanç çekildi'))
+      if (!state.finished) await sock.sendMessage(from, nakitCek(state, t('⏱️ Süre doldu, kazanç çekildi', '⏱️ Time is up, winnings cashed out')))
     },
   })
 
   if (!state) {
     kumarOde({ oyun: 'kule', chatJid: from, userJid: sender, bahis: miktar, odeme: miktar })
-    return yaz({ text: '⚠️ Bu grupta zaten aktif bir oyun var.' })
+    return yaz({ text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') })
   }
 
   const { kutu, yumurta } = ZORLUK[zorluk]
   const result = await yaz({
     text: [
-      '🐉 *EJDERHA KULESİ*',
-      `💸 Bahis: ${binlik(miktar)} XP  •  ${zorluk}: her katta ${kutu} kutudan ${yumurta} tanesi yumurta`,
+      t('🐉 *EJDERHA KULESİ*', '🐉 *DRAGON TOWER*'),
+      t(`💸 Bahis: ${binlik(miktar)} XP  •  ${zorluk}: her katta ${kutu} kutudan ${yumurta} tanesi yumurta`, `💸 Bet: ${binlik(miktar)} XP  •  ${degerAdi(zorluk)}: ${yumurta} of ${kutu} boxes on every floor hide an egg`),
       '',
       cizim(state, false),
       '',
-      '↩️ Bu mesaja kutu numarası yaz, istediğin an `çek`. ⏱️ 3 dk',
+      t('↩️ Bu mesaja kutu numarası yaz, istediğin an `çek`. ⏱️ 3 dk', '↩️ Reply with a box number, `cash` any time. ⏱️ 3 min'),
     ].join('\n'),
   })
 
@@ -177,7 +178,7 @@ export async function start({ sock, msg, from, sender, miktar, zorluk, sansli = 
     logger.error({ from }, 'Oyun mesajının id\'si alınamadı, kule iade edildi')
     endGame(from)
     kumarOde({ oyun: 'kule', chatJid: from, userJid: sender, bahis: miktar, odeme: miktar })
-    return yaz({ text: 'Oyun başlatılamadı, bahsin iade edildi.' })
+    return yaz({ text: t('Oyun başlatılamadı, bahsin iade edildi.', 'The game could not start, your bet was refunded.') })
   }
   setLastMessage(from, id)
 }

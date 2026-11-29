@@ -6,6 +6,7 @@ import { mentionOf, resolveTargets } from '../lib/target.js'
 import { getGame } from '../games/gameManager.js'
 import { start } from '../games/dava.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'dava',
@@ -40,7 +41,7 @@ export default {
       if (sanik === sender) return await yaz('Kendini dava edemezsin 🙃')
       if (botHesabiMi(sanik)) return await yaz('🤖 Bot dokunulmazlık sahibi.')
       if (miktar < MIN_DAVA) return await yaz(`⚖️ En az ${MIN_DAVA} XP'lik dava açılır.`)
-      if (getGame(from)) return await yaz('⚠️ Bu grupta zaten aktif bir oyun var.')
+      if (getGame(from)) return await yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
 
       const s = davaAc({ chatJid: from, davaci: sender, sanik, miktar })
       if (!s) return await yaz('⚖️ Mahkeme şu an kapalı, sonra dene.')

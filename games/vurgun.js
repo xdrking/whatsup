@@ -10,6 +10,7 @@ import { displayName, mentionOf } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import { rolBul, rolKoduyla, ROLLER, VURGUN_EN_AZ, VURGUN_LOBI_MS } from '../lib/yeralti.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const ekipListesi = (state) => ROLLER
   .map((r) => [r, state.ekip.find((u) => u.rol === r.kod)])
@@ -96,7 +97,7 @@ export async function start({ sock, msg, from, sender }) {
       if (!state.finished) await sock.sendMessage(from, iptal)
     },
   })
-  if (!state) return sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+  if (!state) return sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
 
   const result = await sock.sendMessage(from, {
     text: [

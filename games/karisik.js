@@ -7,6 +7,7 @@ import { mentionOf } from '../lib/target.js'
 import { trUpper } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
 import { katla } from './kimim.js'
+import { t } from '../lib/dil.js'
 
 const XP_KARISIK = 50
 const SURE_MS = 5 * 60_000
@@ -92,7 +93,7 @@ export async function start({ sock, msg, from, sender }) {
   })
 
   // Dosya okuma bir await noktası: bu arada başka oyun başlamış olabilir.
-  if (!state) return yaz('⚠️ Bu grupta zaten aktif bir oyun var.')
+  if (!state) return yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
 
   const result = await yaz([
     '🔀 *KARIŞIK KELİME*',

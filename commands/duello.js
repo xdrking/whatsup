@@ -3,6 +3,7 @@ import { requireGroup } from '../lib/group.js'
 import { resolveTargets } from '../lib/target.js'
 import { getGame } from '../games/gameManager.js'
 import { start } from '../games/duello.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'düello',
@@ -28,7 +29,7 @@ export default {
     if (!rakip) hata = 'Kime meydan okuyorsun? `.düello @kişi` yaz ya da birinin mesajını yanıtla.'
     else if (rakip === sender) hata = 'Kendinle düello olmaz 🙃'
     else if (rakip === bot) hata = 'Benimle mi? Hesap makinesiyle yarışılmaz 🤖'
-    else if (getGame(from)) hata = '⚠️ Bu grupta zaten aktif bir oyun var.'
+    else if (getGame(from)) hata = t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.')
 
     if (hata) {
       await sock.sendMessage(from, { text: hata }, { quoted: msg })

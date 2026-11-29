@@ -5,6 +5,7 @@ import { kumarOde, xpCek } from '../lib/stats.js'
 import { sonucSatirlari, sahipKurtarir } from '../lib/kumar.js'
 import { trLower } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame, touchGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const SURE_MS = 3 * 60_000
 // Her tahminin çarpanı adil oranın %97'sidir. Tahmin başına uygulandığı için
@@ -45,19 +46,22 @@ const goster = (c) => Math.floor(c * 100) / 100
 
 function yonCoz(body) {
   const a = trLower(body.trim())
-  if (['yüksek', 'yuksek', 'y', 'üst', 'ust', 'h', 'hi', 'high'].includes(a)) return 'yüksek'
-  if (['düşük', 'dusuk', 'd', 'alt', 'l', 'lo', 'low'].includes(a)) return 'düşük'
-  if (['geç', 'gec', 'pas', 'skip'].includes(a)) return 'geç'
-  if (['çek', 'cek', 'dur', 'al'].includes(a)) return 'çek'
+  if (['yüksek', 'yuksek', 'y', 'üst', 'ust', 'h', 'hi', 'high', 'higher', 'up'].includes(a)) return 'yüksek'
+  if (['düşük', 'dusuk', 'd', 'alt', 'l', 'lo', 'low', 'lower', 'down'].includes(a)) return 'düşük'
+  if (['geç', 'gec', 'pas', 'skip', 'pass'].includes(a)) return 'geç'
+  if (['çek', 'cek', 'dur', 'al', 'cash', 'cashout', 'stop', 'take'].includes(a)) return 'çek'
   return null
 }
+
+// Tahmin adı ekranda dile göre yazılır, içeride Türkçe anahtardır.
+const YON_ADI = { yüksek: t('yüksek', 'higher'), düşük: t('düşük', 'lower') }
 
 function secenekler(state) {
   const s = state.kart.sira
   const satir = []
   for (const [yon, ok] of [['yüksek', '⬆️'], ['düşük', '⬇️']]) {
     const c = hiloCarpani(s, yon)
-    if (c) satir.push(`${ok} \`${yon}\`: ${goster(state.carpan * c)}x (%${Math.round(hiloSans(s, yon) * 100)})`)
+    if (c) satir.push(`${ok} \`${YON_ADI[yon]}\`: ${goster(state.carpan * c)}x (${t('%', '')}${Math.round(hiloSans(s, yon) * 100)}${t('', '%')})`)
   }
   return satir
 }
@@ -65,9 +69,9 @@ function secenekler(state) {
 function sonuclandir(state, odeme, sebep) {
   state.finished = true
   const s = kumarOde({ oyun: 'hilo', chatJid: state.chatJid, userJid: state.starterJid, bahis: state.bahis, odeme })
-  const lines = ['🃏 *HI-LO*', '', `Kartlar: ${state.gecmis.join(' ')}`, '', sebep]
+  const lines = ['🃏 *HI-LO*', '', `${t('Kartlar', 'Cards')}: ${state.gecmis.join(' ')}`, '', sebep]
   if (s) lines.push(...sonucSatirlari({ once: s.xp - s.fark, xp: s.xp, fark: s.fark, kesilen: s.kesilen, kasa: s.kasa }))
-  else lines.push('❌ Sonuç yazılamadı.')
+  else lines.push(t('❌ Sonuç yazılamadı.', '❌ Could not record the result.'))
   return { text: lines.join('\n') }
 }
 
@@ -79,10 +83,10 @@ function nakitCek(state, sebep) {
 function durumMesaji(state, ust) {
   return [
     ...ust,
-    `🂠 Kart: *${kartYaz(state.kart)}*  •  Şu an: ${goster(state.carpan)}x = ${binlik(Math.floor(state.bahis * goster(state.carpan)))} XP`,
+    `🂠 ${t('Kart', 'Card')}: *${kartYaz(state.kart)}*  •  ${t('Şu an', 'Now')}: ${goster(state.carpan)}x = ${binlik(Math.floor(state.bahis * goster(state.carpan)))} XP`,
     '',
     ...secenekler(state),
-    '⏭️ `geç`: kartı değiştir, çarpan aynı  •  💰 `çek`',
+    t('⏭️ `geç`: kartı değiştir, çarpan aynı  •  💰 `çek`', '⏭️ `skip`: change the card, same multiplier  •  💰 `cash`'),
   ].join('\n')
 }
 
@@ -102,8 +106,8 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   const yon = yonCoz(body)
-  if (!yon) return devam('🃏 `yüksek`, `düşük`, `geç` ya da `çek` yaz.')
-  if (yon === 'çek') return bitir(nakitCek(state, '💰 Parayı çektin'))
+  if (!yon) return devam(t('🃏 `yüksek`, `düşük`, `geç` ya da `çek` yaz.', '🃏 Type `higher`, `lower`, `skip` or `cash`.'))
+  if (yon === 'çek') return bitir(nakitCek(state, t('💰 Parayı çektin', '💰 You cashed out')))
 
   let yeni = kartCek()
   // Sahibin gizli şansı: tutmayan kart bazen bir kez daha çekilir.
@@ -112,24 +116,24 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   if (yon === 'geç') {
     state.kart = yeni
-    return devam(durumMesaji(state, ['⏭️ Kart değişti.']))
+    return devam(durumMesaji(state, [t('⏭️ Kart değişti.', '⏭️ Card changed.')]))
   }
 
   const c = hiloCarpani(state.kart.sira, yon)
   if (!c) {
     state.gecmis.pop()
-    return devam(`🃏 ${kartYaz(state.kart)} üstünde \`${yon}\` her zaman tutar, oynanmaz. Öbürünü ya da \`geç\` yaz.`)
+    return devam(t(`🃏 ${kartYaz(state.kart)} üstünde \`${yon}\` her zaman tutar, oynanmaz. Öbürünü ya da \`geç\` yaz.`, `🃏 \`${YON_ADI[yon]}\` always wins on ${kartYaz(state.kart)}, so it is not allowed. Pick the other one or \`skip\`.`))
   }
 
   if (!hiloTuttu(state.kart.sira, yeni.sira, yon)) {
-    return bitir(sonuclandir(state, 0, `💥 ${kartYaz(yeni)} geldi, \`${yon}\` tutmadı!`))
+    return bitir(sonuclandir(state, 0, t(`💥 ${kartYaz(yeni)} geldi, \`${yon}\` tutmadı!`, `💥 ${kartYaz(yeni)} came, \`${YON_ADI[yon]}\` missed!`)))
   }
 
   state.carpan *= c
   state.kart = yeni
-  if (state.carpan >= HILO_TAVAN) return bitir(nakitCek(state, `🏆 ${HILO_TAVAN}x tavanına ulaştın`))
+  if (state.carpan >= HILO_TAVAN) return bitir(nakitCek(state, t(`🏆 ${HILO_TAVAN}x tavanına ulaştın`, `🏆 You reached the ${HILO_TAVAN}x cap`)))
 
-  await devam(durumMesaji(state, [`✅ ${kartYaz(yeni)} geldi!`]))
+  await devam(durumMesaji(state, [t(`✅ ${kartYaz(yeni)} geldi!`, `✅ ${kartYaz(yeni)} came!`)]))
 }
 
 /** `.hilo` gövdesi. Çağıran miktarı ve boş oyun yuvasını denetlemiştir. */
@@ -137,8 +141,8 @@ export async function start({ sock, msg, from, sender, miktar, sansli = false })
   const yaz = (content) => sock.sendMessage(from, content, { quoted: msg })
 
   const cekim = xpCek({ chatJid: from, userJid: sender, miktar })
-  if (!cekim) return yaz({ text: '🃏 Masa şu an kapalı, sonra dene.' })
-  if (cekim.yetersiz) return yaz({ text: `🃏 O kadar XP'n yok. Senin XP'n: ${binlik(cekim.xp)}` })
+  if (!cekim) return yaz({ text: t('🃏 Masa şu an kapalı, sonra dene.', '🃏 The table is closed right now, try later.') })
+  if (cekim.yetersiz) return yaz({ text: t(`🃏 O kadar XP'n yok. Senin XP'n: ${binlik(cekim.xp)}`, `🃏 You don't have that much XP. You have: ${binlik(cekim.xp)}`) })
 
   const kart = kartCek()
   const state = startGame(from, {
@@ -153,24 +157,24 @@ export async function start({ sock, msg, from, sender, miktar, sansli = false })
     sansli,
     finished: false,
     onAnswer: cevapAl,
-    summarize: (s) => nakitCek(s, '🛑 Oyun elle bitirildi, kazanç çekildi'),
+    summarize: (s) => nakitCek(s, t('🛑 Oyun elle bitirildi, kazanç çekildi', '🛑 The game was ended manually, winnings cashed out')),
     onTimeout: async () => {
-      if (!state.finished) await sock.sendMessage(from, nakitCek(state, '⏱️ Süre doldu, kazanç çekildi'))
+      if (!state.finished) await sock.sendMessage(from, nakitCek(state, t('⏱️ Süre doldu, kazanç çekildi', '⏱️ Time is up, winnings cashed out')))
     },
   })
 
   if (!state) {
     kumarOde({ oyun: 'hilo', chatJid: from, userJid: sender, bahis: miktar, odeme: miktar })
-    return yaz({ text: '⚠️ Bu grupta zaten aktif bir oyun var.' })
+    return yaz({ text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') })
   }
 
   const result = await yaz({
     text: durumMesaji(state, [
       '🃏 *HI-LO*',
-      `💸 Bahis: ${binlik(miktar)} XP`,
-      'Sıradaki kart aynı ya da yüksek mi, aynı ya da düşük mü?',
+      `💸 ${t('Bahis', 'Bet')}: ${binlik(miktar)} XP`,
+      t('Sıradaki kart aynı ya da yüksek mi, aynı ya da düşük mü?', 'Will the next card be the same or higher, or the same or lower?'),
       '',
-    ]) + '\n↩️ Bu mesaja yanıt ver. ⏱️ 3 dk',
+    ]) + t('\n↩️ Bu mesaja yanıt ver. ⏱️ 3 dk', '\n↩️ Reply to this message. ⏱️ 3 min'),
   })
 
   const id = result?.key?.id
@@ -178,7 +182,7 @@ export async function start({ sock, msg, from, sender, miktar, sansli = false })
     logger.error({ from }, 'Oyun mesajının id\'si alınamadı, hi-lo iade edildi')
     endGame(from)
     kumarOde({ oyun: 'hilo', chatJid: from, userJid: sender, bahis: miktar, odeme: miktar })
-    return yaz({ text: 'Oyun başlatılamadı, bahsin iade edildi.' })
+    return yaz({ text: t('Oyun başlatılamadı, bahsin iade edildi.', 'The game could not start, your bet was refunded.') })
   }
   setLastMessage(from, id)
 }

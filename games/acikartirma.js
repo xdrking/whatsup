@@ -2,6 +2,7 @@ import { binlik } from '../lib/sayi.js'
 import logger from '../lib/logger.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 // Tek mesajda çok fazla etiket WhatsApp tarafından kırpılabiliyor (bkz. .etiket).
 const ETIKET_PER_MESAJ = 100
@@ -76,7 +77,7 @@ export async function start({ sock, msg, from, sender, miktar, sureSn, uyeler })
   })
 
   if (!state) {
-    await sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
     return
   }
 

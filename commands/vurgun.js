@@ -6,6 +6,7 @@ import { ROLLER, VURGUN_ARALIGI_MS, VURGUN_ARZ_YUZDESI, VURGUN_EN_AZ, VURGUN_KAS
 import { start } from '../games/vurgun.js'
 import { getGame } from '../games/gameManager.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'vurgun',
@@ -27,7 +28,7 @@ export default {
 
     try {
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
-      if (getGame(from)) return await yaz('⚠️ Bu grupta zaten aktif bir oyun var.')
+      if (getGame(from)) return await yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
       const hazir = vurgunBekleme(from)
       if (hazir) return await yaz(`🚓 Merkez Bankası hâlâ polis kaynıyor, ${sureYaz(hazir - Date.now())} kaldı.`)
       await start({ sock, msg, from, sender })

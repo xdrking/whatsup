@@ -5,6 +5,7 @@ import { davaOde } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
+import { t } from '../lib/dil.js'
 
 const HAKLI = new Set(['haklı', 'hakli', 'evet'])
 const HAKSIZ = new Set(['haksız', 'haksiz', 'hayır', 'hayir'])
@@ -87,7 +88,7 @@ export async function start({ sock, msg, from, sender, sanik, miktar, harc, sebe
   })
 
   if (!state) {
-    await sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
     return
   }
 

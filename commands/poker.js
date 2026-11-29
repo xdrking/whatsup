@@ -4,6 +4,7 @@ import { requireGroup } from '../lib/group.js'
 import logger from '../lib/logger.js'
 import { KOR_ARTIS_EL, KOR_ORANI, MAX_OYUNCU, MIN_GIRIS, MIN_OYUNCU } from '../lib/poker.js'
 import { binlik } from '../lib/sayi.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'poker',
@@ -28,7 +29,7 @@ export default {
     try {
       if (!parsed.isGroup) return await kartHatirlat({ sock, msg, parsed })
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
-      if (getGame(from)) return await yaz('⚠️ Bu grupta zaten aktif bir oyun var.')
+      if (getGame(from)) return await yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
 
       const giris = Number.parseInt(args[0], 10)
       if (!Number.isInteger(giris) || String(giris) !== args[0]) {

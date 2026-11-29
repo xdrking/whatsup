@@ -11,6 +11,7 @@ import { getStats, kumarYasagi, pokerKalk, xpCek } from '../lib/stats.js'
 import { displayName, mentionOf } from '../lib/target.js'
 import { endGame, getGame, setLastMessage, startGame, touchGame } from './gameManager.js'
 import { katla } from './kimim.js'
+import { t } from '../lib/dil.js'
 
 const LOBI_MS = 2 * 60_000
 const HAMLE_MS = 90_000
@@ -368,7 +369,7 @@ export async function start({ sock, msg, from, sender, senderPn, giris }) {
     },
   })
   if (!state) {
-    await sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
     return
   }
 

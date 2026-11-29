@@ -7,6 +7,7 @@ import { resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import { getGame } from '../games/gameManager.js'
 import { start } from '../games/vs.js'
+import { t } from '../lib/dil.js'
 
 const TUMU = new Set(['hepsi', 'all', 'hep', 'allin'])
 const YARISI = new Set(['yarısı', 'yarisi', 'yarı', 'yari'])
@@ -50,7 +51,7 @@ export default {
     else if (miktar < MIN_BAHIS) hata = `En az ${MIN_BAHIS} XP basabilirsin.`
     else if (miktar > xp) hata = `O kadar XP'n yok. Senin XP'n: ${binlik(xp)}`
     else if (getStats(from, rakip).xp < miktar) hata = '❌ Rakibin o kadar XP\'si yok.'
-    else if (getGame(from)) hata = '⚠️ Bu grupta zaten aktif bir oyun var.'
+    else if (getGame(from)) hata = t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.')
 
     if (hata) return yaz(hata)
 

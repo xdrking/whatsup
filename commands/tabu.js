@@ -1,6 +1,7 @@
 import { requireGroup } from '../lib/group.js'
 import { getGame } from '../games/gameManager.js'
 import { start } from '../games/tabu.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'tabu',
@@ -22,7 +23,7 @@ export default {
     if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
     if (getGame(from)) {
-      await sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
       return
     }
 

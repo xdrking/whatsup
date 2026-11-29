@@ -3,6 +3,7 @@ import { requireGroup } from '../lib/group.js'
 import { MAX_OYUNCU, MIN_OYUNCU } from '../lib/vampir.js'
 import { getGame } from '../games/gameManager.js'
 import { geceEylemi, geceEylemiMi, rolHatirlat, start } from '../games/vampir.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'vampir',
@@ -36,7 +37,7 @@ export default {
       }
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
       if (getGame(from)) {
-        await sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+        await sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
         return
       }
       await start({ sock, msg, from, sender, senderPn: parsed.senderPn })

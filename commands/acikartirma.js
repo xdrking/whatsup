@@ -3,6 +3,7 @@ import { requireGroupMetadata } from '../lib/group.js'
 import { getStats } from '../lib/stats.js'
 import { getGame } from '../games/gameManager.js'
 import { start } from '../games/acikartirma.js'
+import { t } from '../lib/dil.js'
 
 const MIN_SN = 10
 const MAX_SN = 600
@@ -42,7 +43,7 @@ export default {
     const xp = getStats(from, sender).xp
     if (!isOwner && miktar > xp) return yaz(`❌ O kadar XP'n yok. Senin XP'n: ${binlik(xp)}`)
 
-    if (getGame(from)) return yaz('⚠️ Bu grupta zaten aktif bir oyun var.')
+    if (getGame(from)) return yaz(t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.'))
 
     await start({
       sock, msg, from, sender, miktar, sureSn,

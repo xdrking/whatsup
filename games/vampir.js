@@ -7,6 +7,7 @@ import {
 } from '../lib/vampir.js'
 import { endGame, getGame, setLastMessage, startGame, touchGame } from './gameManager.js'
 import { katla } from './kimim.js'
+import { t } from '../lib/dil.js'
 
 const LOBI_MS = 2 * 60_000
 const GECE_MS = 120_000
@@ -432,7 +433,7 @@ export async function start({ sock, msg, from, sender, senderPn }) {
     },
   })
   if (!state) {
-    await sock.sendMessage(from, { text: '⚠️ Bu grupta zaten aktif bir oyun var.' }, { quoted: msg })
+    await sock.sendMessage(from, { text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') }, { quoted: msg })
     return
   }
   aktifOyunlar.add(state)
