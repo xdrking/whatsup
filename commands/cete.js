@@ -11,51 +11,51 @@ import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
-const KAPALI = '🏴 Sığınak şu an kapalı, sonra dene.'
-const CETESIZ = '🏴 Bir çetede değilsin.'
-const LIDER_DEGIL = '🏴 Bunu yalnızca çete lideri yapabilir.'
+const KAPALI = t('🏴 Sığınak şu an kapalı, sonra dene.', '🏴 The hideout is closed right now, try later.')
+const CETESIZ = t('🏴 Bir çetede değilsin.', '🏴 You are not in a gang.')
+const LIDER_DEGIL = t('🏴 Bunu yalnızca çete lideri yapabilir.', '🏴 Only the gang leader can do that.')
 const MADALYA = ['🥇', '🥈', '🥉']
 
 function kur({ yaz, chatJid, userJid, adMetni }) {
   const ad = ceteAdi(adMetni)
-  if (!ad) return yaz('🏴 Çete adı 2-20 karakter olmalı, yalnızca harf ve rakam: `.çete kur Kara Kediler`')
+  if (!ad) return yaz(t('🏴 Çete adı 2-20 karakter olmalı, yalnızca harf ve rakam: `.çete kur Kara Kediler`', '🏴 A gang name must be 2-20 characters, letters and numbers only: `.gang create Black Cats`'))
 
   const s = ceteKur({ chatJid, userJid, ...ad })
   if (!s) return yaz(KAPALI)
-  if (s.uye) return yaz('🏴 Zaten bir çetedesin, önce `.çete ayrıl`.')
-  if (s.adVar) return yaz('🏴 Bu adda bir çete var.')
-  if (s.yetersiz) return yaz(`🏴 Kuruluş ${binlik(s.ucret)} XP, cüzdanında ${binlik(s.xp)} XP var.`)
-  return yaz(`🏴 *${ad.ad}* kuruldu, lider sensin!\n💸 ${binlik(s.ucret)} XP  •  💰 ${binlik(s.xp)} XP`)
+  if (s.uye) return yaz(t('🏴 Zaten bir çetedesin, önce `.çete ayrıl`.', '🏴 You are already in a gang, first `.gang leave`.'))
+  if (s.adVar) return yaz(t('🏴 Bu adda bir çete var.', '🏴 A gang with this name exists.'))
+  if (s.yetersiz) return yaz(t(`🏴 Kuruluş ${binlik(s.ucret)} XP, cüzdanında ${binlik(s.xp)} XP var.`, `🏴 Creating costs ${binlik(s.ucret)} XP, your wallet has ${binlik(s.xp)} XP.`))
+  return yaz(t(`🏴 *${ad.ad}* kuruldu, lider sensin!\n💸 ${binlik(s.ucret)} XP  •  💰 ${binlik(s.xp)} XP`, `🏴 *${ad.ad}* was founded, you are the leader!\n💸 ${binlik(s.ucret)} XP  •  💰 ${binlik(s.xp)} XP`))
 }
 
 function katil({ yaz, chatJid, userJid, adMetni }) {
   const ad = ceteAdi(adMetni)
-  if (!ad) return yaz('Kullanım: `.çete katıl <ad>`')
+  if (!ad) return yaz(t('Kullanım: `.çete katıl <ad>`', 'Usage: `.gang join <name>`'))
 
   const s = ceteKatil({ chatJid, userJid, anahtar: ad.anahtar })
   if (!s) return yaz(KAPALI)
-  if (s.uye) return yaz('🏴 Zaten bir çetedesin, önce `.çete ayrıl`.')
-  if (s.yok) return yaz('🏴 Böyle bir çete yok.')
-  if (s.dolu) return yaz(`🏴 Çete dolu, en çok ${AZAMI_UYE} üye.`)
-  return yaz(`🏴 *${s.ad}* çetesine katıldın.`)
+  if (s.uye) return yaz(t('🏴 Zaten bir çetedesin, önce `.çete ayrıl`.', '🏴 You are already in a gang, first `.gang leave`.'))
+  if (s.yok) return yaz(t('🏴 Böyle bir çete yok.', '🏴 No such gang.'))
+  if (s.dolu) return yaz(t(`🏴 Çete dolu, en çok ${AZAMI_UYE} üye.`, `🏴 The gang is full, at most ${AZAMI_UYE} members.`))
+  return yaz(t(`🏴 *${s.ad}* çetesine katıldın.`, `🏴 You joined *${s.ad}*.`))
 }
 
 function ayril({ yaz, chatJid, userJid }) {
   const s = ceteAyril({ chatJid, userJid })
   if (!s) return yaz(KAPALI)
   if (s.yok) return yaz(CETESIZ)
-  if (s.kapandi) return yaz(`🏴 Çete kapandı. Kasadan sana kalan: ${binlik(s.iade)} XP`)
-  if (s.yeniLider) return yaz(`🏴 Ayrıldın, yeni lider ${mentionOf(s.yeniLider)}.`, [s.yeniLider])
-  return yaz('🏴 Çeteden ayrıldın.')
+  if (s.kapandi) return yaz(t(`🏴 Çete kapandı. Kasadan sana kalan: ${binlik(s.iade)} XP`, `🏴 The gang closed. Left to you from the vault: ${binlik(s.iade)} XP`))
+  if (s.yeniLider) return yaz(t(`🏴 Ayrıldın, yeni lider ${mentionOf(s.yeniLider)}.`, `🏴 You left, the new leader is ${mentionOf(s.yeniLider)}.`), [s.yeniLider])
+  return yaz(t('🏴 Çeteden ayrıldın.', '🏴 You left the gang.'))
 }
 
 function yatir({ yaz, chatJid, userJid, miktar }) {
   const s = ceteYatir({ chatJid, userJid, miktar })
   if (!s) return yaz(KAPALI)
   if (s.yok) return yaz(CETESIZ)
-  if (s.borclu) return yaz('🏴 Borçluyken kasaya para koyamazsın.')
-  if (s.yetersiz) return yaz(`🏴 O kadar XP'n yok: ${binlik(s.xp)}`)
-  return yaz(`🏴 Kasaya girdi. Kesinti: ${binlik(s.kesinti)} XP\n💼 Kasa: ${binlik(s.kasa)} XP  •  💰 ${binlik(s.xp)} XP`)
+  if (s.borclu) return yaz(t('🏴 Borçluyken kasaya para koyamazsın.', '🏴 You can\'t put money in the vault while in debt.'))
+  if (s.yetersiz) return yaz(t(`🏴 O kadar XP'n yok: ${binlik(s.xp)}`, `🏴 You don\'t have that much XP: ${binlik(s.xp)}`))
+  return yaz(t(`🏴 Kasaya girdi. Kesinti: ${binlik(s.kesinti)} XP\n💼 Kasa: ${binlik(s.kasa)} XP  •  💰 ${binlik(s.xp)} XP`, `🏴 Deposited. Fee: ${binlik(s.kesinti)} XP\n💼 Vault: ${binlik(s.kasa)} XP  •  💰 ${binlik(s.xp)} XP`))
 }
 
 function cek({ yaz, chatJid, userJid, miktar }) {
@@ -63,21 +63,21 @@ function cek({ yaz, chatJid, userJid, miktar }) {
   if (!s) return yaz(KAPALI)
   if (s.yok) return yaz(CETESIZ)
   if (s.liderDegil) return yaz(LIDER_DEGIL)
-  if (s.yetersiz) return yaz(`🏴 Kasada o kadar yok: ${binlik(s.kasa)} XP`)
-  return yaz(`🏴 Kasadan çekildi.\n💼 Kasa: ${binlik(s.kasa)} XP  •  💰 ${binlik(s.xp)} XP`)
+  if (s.yetersiz) return yaz(t(`🏴 Kasada o kadar yok: ${binlik(s.kasa)} XP`, `🏴 The vault doesn\'t have that much: ${binlik(s.kasa)} XP`))
+  return yaz(t(`🏴 Kasadan çekildi.\n💼 Kasa: ${binlik(s.kasa)} XP  •  💰 ${binlik(s.xp)} XP`, `🏴 Withdrawn from the vault.\n💼 Vault: ${binlik(s.kasa)} XP  •  💰 ${binlik(s.xp)} XP`))
 }
 
 function at({ yaz, chatJid, userJid, parsed, metadata }) {
   const [hedef] = resolveTargets(parsed)
   const uye = hedef && uyeKimligiBul(metadata, hedef)
-  if (!uye) return yaz('Kullanım: `.çete at @kişi`')
+  if (!uye) return yaz(t('Kullanım: `.çete at @kişi`', 'Usage: `.gang kick @user`'))
 
   const s = ceteAt({ chatJid, lider: userJid, hedef: uye })
   if (!s) return yaz(KAPALI)
   if (s.yok) return yaz(CETESIZ)
   if (s.liderDegil) return yaz(LIDER_DEGIL)
-  if (s.uyeDegil) return yaz('🏴 Bu kişiyi atamazsın.')
-  return yaz(`🏴 ${mentionOf(uye)} çeteden atıldı.`, [uye])
+  if (s.uyeDegil) return yaz(t('🏴 Bu kişiyi atamazsın.', '🏴 You can\'t kick this person.'))
+  return yaz(t(`🏴 ${mentionOf(uye)} çeteden atıldı.`, `🏴 ${mentionOf(uye)} was kicked from the gang.`), [uye])
 }
 
 const silahYaz = (liste) => liste.map((s) => `${urunKoduyla(s.kod)?.ad ?? s.kod} x${binlik(s.adet)}`).join('  •  ')
@@ -87,19 +87,19 @@ function baskinEngeli({ engel, bitis, eldeki }) {
   return {
     'cete-yok': CETESIZ,
     'lider-degil': LIDER_DEGIL,
-    'rakip-yok': '🏴 Böyle bir çete yok.',
-    kendi: '🏴 Kendi çeteni basamazsın.',
-    hapis: `🚔 Hapisteyken baskın yapılmaz, ${kalan} kaldı.`,
-    bekle: `🏴 Çete yorgun, ${kalan} sonra yeniden basabilirsin.`,
-    korunma: `🚓 Orası polis kaynıyor, ${kalan} basılamaz.`,
-    silahsiz: '🏴 Silahsız baskın olmaz. Silah: `.sulymarket`',
-    'bomba-yok': `💣 O kadar bomba yok. Cephanelikte ${eldeki}, tek baskında en çok ${BASKIN_AZAMI_BOMBA}.`,
+    'rakip-yok': t('🏴 Böyle bir çete yok.', '🏴 No such gang.'),
+    kendi: t('🏴 Kendi çeteni basamazsın.', '🏴 You can\'t raid your own gang.'),
+    hapis: t(`🚔 Hapisteyken baskın yapılmaz, ${kalan} kaldı.`, `🚔 No raids from jail, ${kalan} left.`),
+    bekle: t(`🏴 Çete yorgun, ${kalan} sonra yeniden basabilirsin.`, `🏴 The gang is tired, you can raid again in ${kalan}.`),
+    korunma: t(`🚓 Orası polis kaynıyor, ${kalan} basılamaz.`, `🚓 That place is crawling with police, it can\'t be raided for ${kalan}.`),
+    silahsiz: t('🏴 Silahsız baskın olmaz. Silah: `.sulymarket`', '🏴 No raid without weapons. Weapons: `.sulymarket`'),
+    'bomba-yok': t(`💣 O kadar bomba yok. Cephanelikte ${eldeki}, tek baskında en çok ${BASKIN_AZAMI_BOMBA}.`, `💣 Not that many bombs. ${eldeki} in the armory, at most ${BASKIN_AZAMI_BOMBA} per raid.`),
   }[engel] ?? KAPALI
 }
 
 function baskin({ yaz, chatJid, userJid, adMetni }) {
   const ad = ceteAdi(adMetni)
-  if (!ad) return yaz('Kullanım: `.çete bas <çete adı> [bomba]`')
+  if (!ad) return yaz(t('Kullanım: `.çete bas <çete adı> [bomba]`', 'Usage: `.gang raid <gang name> [bombs]`'))
 
   let s = ceteBaskin({ chatJid, userJid, anahtar: ad.anahtar })
   // Sondaki sayı bombadır (`.çete bas Kara Kediler 2`); önce tam ad denenir, çete adı sayıyla bitebilir.
@@ -110,17 +110,17 @@ function baskin({ yaz, chatJid, userJid, adMetni }) {
   if (s.engel) return yaz(baskinEngeli(s))
 
   botGonderisi(chatJid, s.kazandi
-    ? `🏴 ${s.ad} çetesi ${s.rakip} çetesini bastı, kasadan ${binlik(s.ganimet)} XP götürdü.`
-    : `🏴 ${s.rakip} çetesi ${s.ad} baskınını püskürttü.`)
+    ? t(`🏴 ${s.ad} çetesi ${s.rakip} çetesini bastı, kasadan ${binlik(s.ganimet)} XP götürdü.`, `🏴 ${s.ad} raided ${s.rakip} and took ${binlik(s.ganimet)} XP from the vault.`)
+    : t(`🏴 ${s.rakip} çetesi ${s.ad} baskınını püskürttü.`, `🏴 ${s.rakip} repelled the ${s.ad} raid.`))
   return yaz([
-    `🏴 *BASKIN*  ${s.ad} ⚔️ ${s.rakip}`,
-    `💪 ${binlik(s.guc)} — ${binlik(s.rakipGuc)}  •  kazanma şansı %${s.sans}`,
-    ...(s.bomba ? [`💣 ${s.bomba} bomba patladı`] : []),
+    t(`🏴 *BASKIN*  ${s.ad} ⚔️ ${s.rakip}`, `🏴 *RAID*  ${s.ad} ⚔️ ${s.rakip}`),
+    t(`💪 ${binlik(s.guc)} — ${binlik(s.rakipGuc)}  •  kazanma şansı %${s.sans}`, `💪 ${binlik(s.guc)} — ${binlik(s.rakipGuc)}  •  ${s.sans}% chance to win`),
+    ...(s.bomba ? [t(`💣 ${s.bomba} bomba patladı`, `💣 ${s.bomba} bombs went off`)] : []),
     '',
-    s.kazandi ? `🔥 *${s.ad} kazandı!* Kasadan ${binlik(s.ganimet)} XP alındı.` : `🛡️ *${s.rakip} püskürttü!*`,
-    ...(s.kayip.length ? [`🪦 ${s.ad} kaybı: ${silahYaz(s.kayip)}`] : []),
-    ...(s.rakipKayip.length ? [`🪦 ${s.rakip} kaybı: ${silahYaz(s.rakipKayip)}`] : []),
-    `💼 Kasan: ${binlik(s.kasa)} XP  •  Rakip lider: ${mentionOf(s.rakipLider)}`,
+    s.kazandi ? t(`🔥 *${s.ad} kazandı!* Kasadan ${binlik(s.ganimet)} XP alındı.`, `🔥 *${s.ad} won!* ${binlik(s.ganimet)} XP taken from the vault.`) : t(`🛡️ *${s.rakip} püskürttü!*`, `🛡️ *${s.rakip} held them off!*`),
+    ...(s.kayip.length ? [t(`🪦 ${s.ad} kaybı: ${silahYaz(s.kayip)}`, `🪦 ${s.ad} lost: ${silahYaz(s.kayip)}`)] : []),
+    ...(s.rakipKayip.length ? [t(`🪦 ${s.rakip} kaybı: ${silahYaz(s.rakipKayip)}`, `🪦 ${s.rakip} lost: ${silahYaz(s.rakipKayip)}`)] : []),
+    t(`💼 Kasan: ${binlik(s.kasa)} XP  •  Rakip lider: ${mentionOf(s.rakipLider)}`, `💼 Your vault: ${binlik(s.kasa)} XP  •  Rival leader: ${mentionOf(s.rakipLider)}`),
   ].join('\n'), [s.rakipLider])
 }
 
@@ -132,22 +132,22 @@ function durum({ yaz, chatJid, userJid }) {
   if (s.cete) {
     lines.push(
       `🏴 *${s.cete.ad}*`,
-      `👑 Lider: ${mentionOf(s.cete.lider)}`,
-      `💼 Kasa: ${binlik(s.cete.kasa)} XP`,
+      t(`👑 Lider: ${mentionOf(s.cete.lider)}`, `👑 Leader: ${mentionOf(s.cete.lider)}`),
+      t(`💼 Kasa: ${binlik(s.cete.kasa)} XP`, `💼 Vault: ${binlik(s.cete.kasa)} XP`),
       `👥 ${s.uyeler.map(mentionOf).join(' ')}`,
-      s.silahlar.length ? `🔫 ${silahYaz(s.silahlar)}` : '🔫 Cephanelik boş (`.sulymarket`)',
-      ...(s.bonus ? [`🥷 Üyelere soygunda +%${s.bonus} şans`] : []),
+      s.silahlar.length ? `🔫 ${silahYaz(s.silahlar)}` : t('🔫 Cephanelik boş (`.sulymarket`)', '🔫 The armory is empty (`.sulymarket`)'),
+      ...(s.bonus ? [t(`🥷 Üyelere soygunda +%${s.bonus} şans`, `🥷 Members get +${s.bonus}% robbery chance`)] : []),
       '',
     )
   }
 
-  lines.push('🏆 *Haftalık çete sıralaması*', '')
+  lines.push(t('🏆 *Haftalık çete sıralaması*', '🏆 *Weekly gang ranking*'), '')
   if (s.siralama.length) {
-    lines.push(...s.siralama.map((c, i) => `${MADALYA[i] ?? `${i + 1}.`} ${c.ad} — ${binlik(c.puan)} puan, ${c.uye} üye, 💪 ${binlik(c.guc)}`))
+    lines.push(...s.siralama.map((c, i) => t(`${MADALYA[i] ?? `${i + 1}.`} ${c.ad} — ${binlik(c.puan)} puan, ${c.uye} üye, 💪 ${binlik(c.guc)}`, `${MADALYA[i] ?? `${i + 1}.`} ${c.ad} — ${binlik(c.puan)} points, ${c.uye} members, 💪 ${binlik(c.guc)}`)))
   } else {
-    lines.push('Henüz çete yok.')
+    lines.push(t('Henüz çete yok.', 'No gangs yet.'))
   }
-  if (!s.cete) lines.push('', `Kurmak ${binlik(s.ucret)} XP: \`.çete kur <ad>\`  •  \`.çete katıl <ad>\``)
+  if (!s.cete) lines.push('', t(`Kurmak ${binlik(s.ucret)} XP: \`.çete kur <ad>\`  •  \`.çete katıl <ad>\``, `Creating costs ${binlik(s.ucret)} XP: \`.gang create <name>\`  •  \`.gang join <name>\``))
 
   return yaz(lines.join('\n'), s.cete ? [...new Set([s.cete.lider, ...s.uyeler])] : [])
 }
@@ -155,16 +155,24 @@ function durum({ yaz, chatJid, userJid }) {
 export default {
   name: 'çete',
   aliases: ['cete', 'gang'],
-  description: 'Çete kur, ortak kasa tut, haftalık sıralamada yarış',
-  usage: '.çete  —  .çete kur <ad>  —  .çete katıl <ad>  —  .çete ayrıl  —  .çete yatır <miktar>  —  .çete çek <miktar>  —  .çete at @kişi  —  .çete bas <ad> [bomba]',
-  details: [
+  en: 'gang',
+  description: t('Çete kur, ortak kasa tut, haftalık sıralamada yarış', 'Form a gang, keep a shared vault, race in the weekly ranking'),
+  usage: t('.çete  —  .çete kur <ad>  —  .çete katıl <ad>  —  .çete ayrıl  —  .çete yatır <miktar>  —  .çete çek <miktar>  —  .çete at @kişi  —  .çete bas <ad> [bomba]', '.gang  —  .gang create <name>  —  .gang join <name>  —  .gang leave  —  .gang deposit <amount>  —  .gang withdraw <amount>  —  .gang kick @user  —  .gang raid <name> [bombs]'),
+  details: t([
     `Kurmak coin kurunun %1'idir, ödenen XP yanar. En çok ${AZAMI_UYE} üye, katılım serbesttir, lider istemediğini atar.`,
     `Kasaya yatırılan XP'den %${KASA_KESINTI_YUZDESI} kesilir. Kasadan yalnızca lider çeker, faiz işlemez.`,
     `Sıralama üyelerin \`.sezon\` puanlarının toplamıdır. Haftanın birincisi kasaya kurla büyüyen bir ödül alır (kur 2,3 milyonken ${binlik(oyunOlcegi(CETE_SEZON_ODULU, REFERANS_KUR))} XP).`,
     `Silah \`.sulymarket\`'ten alınır, çetede kalır. Güç = üye başı 5 + silahlar. Silahlı çetenin üyeleri soygunda daha şanslıdır.`,
     `\`.çete bas Kara Kediler 2\` (lider): 2 bombayla baskın. Kazanan rakip kasanın %${GANIMET_YUZDESI}'sini alır, kaybeden silahlarının yaklaşık %${KAYBEDEN_KAYIP_YUZDESI}'ini yitirir. 6 saatte bir, basılan çete 12 saat korunur.`,
     'Lider ayrılırsa en eski üye lider olur, son üye ayrılırsa kasa ona kalır.',
-  ],
+  ], [
+    `Creating one costs 1% of the coin rate, the XP paid is burned. At most ${AZAMI_UYE} members, anyone can join, the leader kicks whoever they don't want.`,
+    `${KASA_KESINTI_YUZDESI}% is taken from XP deposited to the vault. Only the leader withdraws, no interest.`,
+    `The ranking is the sum of members' \`.season\` points. The week's winner gets a reward into the vault that grows with the rate (${binlik(oyunOlcegi(CETE_SEZON_ODULU, REFERANS_KUR))} XP at a 2.3 million rate).`,
+    `Weapons are bought in \`.sulymarket\` and stay with the gang. Power = 5 per member + weapons. Members of an armed gang are luckier at robbery.`,
+    `\`.gang raid Black Cats 2\` (leader): a raid with 2 bombs. The winner takes ${GANIMET_YUZDESI}% of the rival vault, the loser loses about ${KAYBEDEN_KAYIP_YUZDESI}% of their weapons. Once every 6 hours, a raided gang is protected for 12 hours.`,
+    'If the leader leaves, the oldest member becomes leader; if the last member leaves, the vault goes to them.',
+  ]),
   category: 'toplum',
   ownerOnly: false,
 
@@ -175,7 +183,7 @@ export default {
       const metadata = await requireGroupMetadata({ sock, msg, from, parsed })
       if (!metadata) return
 
-      const islem = trLower(args[0] || '')
+      const islem = { create: 'kur', join: 'katıl', leave: 'ayrıl', raid: 'bas', kick: 'at', deposit: 'yatır', withdraw: 'çek' }[trLower(args[0] || '')] ?? trLower(args[0] || '')
       const ortak = { yaz, chatJid: from, userJid: sender }
       const adMetni = text.slice((args[0] || '').length)
       const miktar = Number(args[1])
@@ -187,7 +195,7 @@ export default {
       if (islem === 'at') return await at({ ...ortak, parsed, metadata })
 
       if (['yatır', 'yatir', 'çek', 'cek'].includes(islem)) {
-        if (!tutarGecerli(miktar) || miktar < 1) return await yaz(`Kullanım: \`.çete ${islem} <miktar>\``)
+        if (!tutarGecerli(miktar) || miktar < 1) return await yaz(t(`Kullanım: \`.çete ${islem} <miktar>\``, `Usage: \`.gang ${['yatır', 'yatir'].includes(islem) ? 'deposit' : 'withdraw'} <amount>\``))
         return await (['yatır', 'yatir'].includes(islem) ? yatir : cek)({ ...ortak, miktar })
       }
 
