@@ -10,12 +10,16 @@ import { t } from '../lib/dil.js'
 export default {
   name: 'servet',
   aliases: ['varlık', 'varlik', 'networth'],
-  description: 'Cüzdan, banka, coin, mülk, hisse ve borçlarla net servet',
-  usage: '.servet  —  .servet @kişi  —  .servet top',
-  details: [
+  en: 'wealth',
+  description: t('Cüzdan, banka, coin, mülk, hisse ve borçlarla net servet', 'Net worth with wallet, bank, coins, property, shares and debts'),
+  usage: t('.servet  —  .servet @kişi  —  .servet top', '.wealth  —  .wealth @user  —  .wealth top'),
+  details: t([
     'Her şey bugün nakde çevrilse ne edeceğiyle sayılır: coin ve mülk satış fiyatından (%90), hisse son fiyatından.',
     'Kredi, tefeci borcu ve eksi cüzdan düşülür. `.servet top` gerçek zengin sıralamasıdır, `.tüik` yalnızca cüzdan ve bankaya bakar.',
-  ],
+  ], [
+    'Everything is counted at what it would fetch in cash today: coins and property at the sale price (90%), shares at the last price.',
+    'Loans, loan-shark debt and a negative wallet are subtracted. `.wealth top` is the real rich list, `.economy` only looks at wallet and bank.',
+  ]),
   category: 'ekonomi',
   cooldown: 5,
   ownerOnly: false,
@@ -26,11 +30,11 @@ export default {
     try {
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
-      if (['top', 'sıralama', 'siralama'].includes(trLower(args[0] || ''))) {
+      if (['top', 'sıralama', 'siralama', 'rank'].includes(trLower(args[0] || ''))) {
         const liste = servetSiralama({ chatJid: from })
-        if (!liste.length) return await yaz('💎 Henüz servet sahibi yok.')
+        if (!liste.length) return await yaz(t('💎 Henüz servet sahibi yok.', '💎 Nobody has any wealth yet.'))
         return await yaz(
-          ['💎 *En zenginler (net servet)*', '', ...liste.map((r, i) => `${i + 1}. ${displayName(r.user_jid)} — ${binlik(r.net)} XP`)].join('\n'),
+          [t('💎 *En zenginler (net servet)*', '💎 *Richest (net worth)*'), '', ...liste.map((r, i) => `${i + 1}. ${displayName(r.user_jid)} — ${binlik(r.net)} XP`)].join('\n'),
         )
       }
 
@@ -38,28 +42,28 @@ export default {
       if (botHesabiMi(jid) && jid !== parsed.sender && !isOwner) return await yaz(t('🤖 Botun hesabı gizli.', '🤖 The bot\'s account is private.'))
 
       const s = servetDurumu({ chatJid: from, userJid: jid })
-      if (!s) return await yaz('💎 Servet şu an hesaplanamıyor.')
+      if (!s) return await yaz(t('💎 Servet şu an hesaplanamıyor.', '💎 Wealth can\'t be calculated right now.'))
 
       const satir = (emoji, ad, n) => (n ? [`${emoji} ${ad}: ${binlik(n)} XP`] : [])
       const ad = jid === parsed.sender && parsed.pushName ? parsed.pushName : displayName(jid)
 
       await yaz([
-        `💎 *${ad}* servet dökümü`,
+        t(`💎 *${ad}* servet dökümü`, `💎 *${ad}*\'s wealth breakdown`),
         '',
-        ...satir('👛', 'Cüzdan', Math.max(0, s.cuzdan)),
-        ...satir('🏦', 'Banka', s.banka),
-        ...(s.coinAdet ? [`🪙 Coin: ${binlik(s.coinAdet)} adet ≈ ${binlik(s.coin)} XP`] : []),
+        ...satir('👛', t('Cüzdan', 'Wallet'), Math.max(0, s.cuzdan)),
+        ...satir('🏦', t('Banka', 'Bank'), s.banka),
+        ...(s.coinAdet ? [t(`🪙 Coin: ${binlik(s.coinAdet)} adet ≈ ${binlik(s.coin)} XP`, `🪙 Coins: ${binlik(s.coinAdet)} ≈ ${binlik(s.coin)} XP`)] : []),
         ...(s.kriptoBirim ? [`🟠 Suly: ${sulyYaz(s.kriptoBirim)} ≈ ${binlik(s.kripto)} XP`] : []),
-        ...satir('🖼️', `NFT (${s.nftAdet} adet, geri alım)`, s.nft),
-        ...satir('🏠', 'Mülk ve kira', s.mulk),
-        ...satir('📈', 'Hisse', s.borsa),
-        ...satir('💼', 'Yatırım', s.yatirim),
-        ...satir('🤝', 'Tefeci alacağı', s.alacak),
+        ...satir('🖼️', t(`NFT (${s.nftAdet} adet, geri alım)`, `NFT (${s.nftAdet}, buyback)`), s.nft),
+        ...satir('🏠', t('Mülk ve kira', 'Property and rent'), s.mulk),
+        ...satir('📈', t('Hisse', 'Shares'), s.borsa),
+        ...satir('💼', t('Yatırım', 'Investment'), s.yatirim),
+        ...satir('🤝', t('Tefeci alacağı', 'Loan-shark credit'), s.alacak),
         ...(s.borc
-          ? ['', ...satir('📉', 'Eksi cüzdan', Math.max(0, -s.cuzdan)), ...satir('💳', 'Kredi borcu', s.kredi), ...satir('🦈', 'Tefeci borcu', s.tefeci)]
+          ? ['', ...satir('📉', t('Eksi cüzdan', 'Negative wallet'), Math.max(0, -s.cuzdan)), ...satir('💳', t('Kredi borcu', 'Loan debt'), s.kredi), ...satir('🦈', t('Tefeci borcu', 'Loan-shark debt'), s.tefeci)]
           : []),
         '',
-        `🧾 *Net servet: ${binlik(s.net)} XP*`,
+        t(`🧾 *Net servet: ${binlik(s.net)} XP*`, `🧾 *Net worth: ${binlik(s.net)} XP*`),
       ].join('\n'), [jid])
     } catch (err) {
       logger.error({ err, from }, '.servet başarısız')

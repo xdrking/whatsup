@@ -7,18 +7,23 @@ import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
-const KAPALI = '🏦 Hazine şu an kapalı, sonra dene.'
+const KAPALI = t('🏦 Hazine şu an kapalı, sonra dene.', '🏦 The treasury is closed right now, try later.')
 
 export default {
   name: 'hazine',
   aliases: [],
-  description: 'Hazine: başkan üyelere XP aktarır, kumar ve kira buradan ödenir',
-  usage: '.hazine  —  .hazine ver @kişi <miktar>',
-  details: [
+  en: 'treasury',
+  description: t('Hazine: başkan üyelere XP aktarır, kumar ve kira buradan ödenir', 'Treasury: the president sends XP to members, gambling and rent are paid from here'),
+  usage: t('.hazine  —  .hazine ver @kişi <miktar>', '.treasury  —  .treasury give @user <amount>'),
+  details: t([
     `Başkan günde en çok ${HAZINE_KISI} kişiye aktarır, bir kişiye günde o anki piyasanın %${HAZINE_YUZDESI}'sinden fazlasını veremez.`,
     'Başkan kendine aktaramaz. Hazine botun kasasıdır, `.tüik`\'te görünür.',
     'Kumar kazançları ve kiralar hazineden ödenir, yetmezse yeni para basılır. Kumar kayıpları ve vergiler hazineye girer.',
-  ],
+  ], [
+    `The president can send to at most ${HAZINE_KISI} people a day, no more than ${HAZINE_YUZDESI}% of the current money supply to one person per day.`,
+    'The president can\'t send to themselves. The treasury is the bot\'s vault, it shows in `.economy`.',
+    'Gambling wins and rent are paid from the treasury; if it runs short new money is printed. Gambling losses and taxes go into it.',
+  ]),
   category: 'ekonomi',
   cooldown: 5,
   ownerOnly: false,
@@ -35,33 +40,33 @@ export default {
         if (!d) return await yaz(KAPALI)
         const baskan = d.baskan ?? sahipUyeKimligi(metadata)
         return await yaz([
-          '🏦 *Hazine*',
+          t('🏦 *Hazine*', '🏦 *Treasury*'),
           '',
-          `🏛️ Başkan: ${baskan ? displayName(baskan) : 'yok'}${d.darbe ? ' 🪖' : ''}`,
-          `💰 Kasa: ${binlik(d.kasa)} XP`,
-          `📤 Kişi başı sınır: ${binlik(d.limit)} XP (piyasanın %${HAZINE_YUZDESI}'si, anlık)`,
-          `📊 Bugün aktarılan: ${binlik(d.kullanilan)} XP (${d.kisiler.length}/${HAZINE_KISI} kişi)`,
+          t(`🏛️ Başkan: ${baskan ? displayName(baskan) : 'yok'}${d.darbe ? ' 🪖' : ''}`, `🏛️ President: ${baskan ? displayName(baskan) : 'none'}${d.darbe ? ' 🪖' : ''}`),
+          t(`💰 Kasa: ${binlik(d.kasa)} XP`, `💰 Vault: ${binlik(d.kasa)} XP`),
+          t(`📤 Kişi başı sınır: ${binlik(d.limit)} XP (piyasanın %${HAZINE_YUZDESI}'si, anlık)`, `📤 Limit per person: ${binlik(d.limit)} XP (${HAZINE_YUZDESI}% of the money supply, live)`),
+          t(`📊 Bugün aktarılan: ${binlik(d.kullanilan)} XP (${d.kisiler.length}/${HAZINE_KISI} kişi)`, `📊 Sent today: ${binlik(d.kullanilan)} XP (${d.kisiler.length}/${HAZINE_KISI} people)`),
           ...(d.kisiler.length ? [`👥 ${d.kisiler.map(displayName).join(', ')}`] : []),
         ].join('\n'))
       }
 
       const [ham] = resolveTargets(parsed)
       const miktar = Number(args.at(-1))
-      if (!ham || !tutarGecerli(miktar) || miktar < 1) return await yaz('Kullanım: `.hazine ver @kişi <miktar>`')
+      if (!ham || !tutarGecerli(miktar) || miktar < 1) return await yaz(t('Kullanım: `.hazine ver @kişi <miktar>`', 'Usage: `.treasury give @user <amount>`'))
       const hedef = uyeKimligiBul(metadata, ham)
       if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
-      if (botHesabiMi(hedef)) return await yaz('🤖 Hazine zaten botta.')
+      if (botHesabiMi(hedef)) return await yaz(t('🤖 Hazine zaten botta.', '🤖 The treasury is already with the bot.'))
 
       const s = hazineAktar({ chatJid: from, userJid: sender, hedef, miktar, sahip: isOwner })
       if (!s) return await yaz(KAPALI)
-      if (s.degil) return await yaz('🏦 Hazineden yalnızca başkan aktarabilir.')
-      if (s.kendine) return await yaz('🏦 Başkan kendine aktaramaz.')
-      if (s.kisiSiniri) return await yaz(`🏦 Bugün ${HAZINE_KISI} kişiye aktardın, yarın tekrar.`)
-      if (s.kasaYetersiz) return await yaz(`🏦 Hazinede o kadar yok: ${binlik(s.kasa)} XP`)
-      if (s.limit !== undefined) return await yaz(`🏦 Bir kişiye günlük sınır ${binlik(s.limit)} XP, bu kişiye kalan ${binlik(s.kalan)} XP.`)
+      if (s.degil) return await yaz(t('🏦 Hazineden yalnızca başkan aktarabilir.', '🏦 Only the president can send from the treasury.'))
+      if (s.kendine) return await yaz(t('🏦 Başkan kendine aktaramaz.', '🏦 The president can\'t send to themselves.'))
+      if (s.kisiSiniri) return await yaz(t(`🏦 Bugün ${HAZINE_KISI} kişiye aktardın, yarın tekrar.`, `🏦 You sent to ${HAZINE_KISI} people today, try again tomorrow.`))
+      if (s.kasaYetersiz) return await yaz(t(`🏦 Hazinede o kadar yok: ${binlik(s.kasa)} XP`, `🏦 The treasury doesn\'t have that much: ${binlik(s.kasa)} XP`))
+      if (s.limit !== undefined) return await yaz(t(`🏦 Bir kişiye günlük sınır ${binlik(s.limit)} XP, bu kişiye kalan ${binlik(s.kalan)} XP.`, `🏦 The daily limit per person is ${binlik(s.limit)} XP, ${binlik(s.kalan)} XP left for this person.`))
 
       await yaz(
-        `🏦 Hazineden ${mentionOf(hedef)} kişisine *${binlik(s.miktar)} XP* aktarıldı.\n📤 Bu kişiye bugün kalan: ${binlik(s.kalan)} XP  •  ${s.kisi}/${HAZINE_KISI} kişi`,
+        t(`🏦 Hazineden ${mentionOf(hedef)} kişisine *${binlik(s.miktar)} XP* aktarıldı.\n📤 Bu kişiye bugün kalan: ${binlik(s.kalan)} XP  •  ${s.kisi}/${HAZINE_KISI} kişi`, `🏦 *${binlik(s.miktar)} XP* sent from the treasury to ${mentionOf(hedef)}.\n📤 Left for this person today: ${binlik(s.kalan)} XP  •  ${s.kisi}/${HAZINE_KISI} people`),
         [hedef],
       )
     } catch (err) {
