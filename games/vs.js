@@ -19,15 +19,15 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const secim = trLower(body.trim())
   const oyuncular = [state.starterJid, state.rakip]
 
-  if (['red', 'hayır', 'hayir', 'yok'].includes(secim)) {
+  if (['red', 'hayır', 'hayir', 'yok', 'decline', 'no'].includes(secim)) {
     state.finished = true
     endGame(from)
-    await yaz({ text: `🙅 ${mentionOf(state.rakip)} reddetti.`, mentions: [state.rakip] })
+    await yaz({ text: t(`🙅 ${mentionOf(state.rakip)} reddetti.`, `🙅 ${mentionOf(state.rakip)} declined.`), mentions: [state.rakip] })
     return
   }
 
-  if (!['kabul', 'evet', 'tamam'].includes(secim)) {
-    const result = await yaz({ text: '⚔️ `kabul` ya da `red` yaz.' })
+  if (!['kabul', 'evet', 'tamam', 'accept', 'yes'].includes(secim)) {
+    const result = await yaz({ text: t('⚔️ `kabul` ya da `red` yaz.', '⚔️ Type `accept` or `decline`.') })
     setLastMessage(from, result?.key?.id)
     return
   }
@@ -38,7 +38,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const fakir = oyuncular.find((jid) => kumarEngeli(getStats(from, jid).xp, kumarYasagi(from, jid)))
   if (fakir) {
     await yaz({
-      text: `❌ ${mentionOf(fakir)} kumar oynayamıyor: cüzdanında ${MIN_KUMAR_BAKIYESI} XP yok ya da kumar yasağı var. Bahis iptal.`,
+      text: t(`❌ ${mentionOf(fakir)} kumar oynayamıyor: cüzdanında ${MIN_KUMAR_BAKIYESI} XP yok ya da kumar yasağı var. Bahis iptal.`, `❌ ${mentionOf(fakir)} can\'t gamble: no ${MIN_KUMAR_BAKIYESI} XP in the wallet or a gambling ban. Bet cancelled.`),
       mentions: [fakir],
     })
     return
@@ -53,13 +53,13 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   })
 
   if (!s) {
-    await yaz({ text: '❌ Bahis yazılamadı.' })
+    await yaz({ text: t('❌ Bahis yazılamadı.', '❌ Could not record the bet.') })
     return
   }
 
   if (s.yetersiz) {
     await yaz({
-      text: `❌ ${mentionOf(s.yetersiz)} kişisinin XP'si yetmiyor (${binlik(s.xp)}). Bahis iptal.`,
+      text: t(`❌ ${mentionOf(s.yetersiz)} kişisinin XP'si yetmiyor (${binlik(s.xp)}). Bahis iptal.`, `❌ ${mentionOf(s.yetersiz)} doesn\'t have enough XP (${binlik(s.xp)}). Bet cancelled.`),
       mentions: [s.yetersiz],
     })
     return
@@ -67,10 +67,10 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   await yaz({
     text: [
-      '⚔️ *VS BİTTİ*',
+      t('⚔️ *VS BİTTİ*', '⚔️ *VS OVER*'),
       '',
-      `🏆 ${mentionOf(s.kazanan)} kazandı: *+${binlik(state.miktar)} XP* (${binlik(s.kazananXp)})`,
-      `💀 ${mentionOf(s.kaybeden)} kaybetti: *-${binlik(state.miktar)} XP* (${binlik(s.kaybedenXp)})`,
+      t(`🏆 ${mentionOf(s.kazanan)} kazandı: *+${binlik(state.miktar)} XP* (${binlik(s.kazananXp)})`, `🏆 ${mentionOf(s.kazanan)} won: *+${binlik(state.miktar)} XP* (${binlik(s.kazananXp)})`),
+      t(`💀 ${mentionOf(s.kaybeden)} kaybetti: *-${binlik(state.miktar)} XP* (${binlik(s.kaybedenXp)})`, `💀 ${mentionOf(s.kaybeden)} lost: *-${binlik(state.miktar)} XP* (${binlik(s.kaybedenXp)})`),
     ].join('\n'),
     mentions: oyuncular,
   })
@@ -87,9 +87,9 @@ export async function start({ sock, msg, from, sender, rakip, miktar }) {
     timeoutMs: SURE_MS,
     finished: false,
     onAnswer: cevapAl,
-    summarize: () => ({ text: '🛑 Meydan okuma iptal edildi.' }),
+    summarize: () => ({ text: t('🛑 Meydan okuma iptal edildi.', '🛑 The challenge was cancelled.') }),
     onTimeout: async () => {
-      await sock.sendMessage(from, { text: '⏱️ Meydan okuma cevapsız kaldı, XP\'ye dokunulmadı.' })
+      await sock.sendMessage(from, { text: t('⏱️ Meydan okuma cevapsız kaldı, XP\'ye dokunulmadı.', '⏱️ The challenge went unanswered, no XP was touched.') })
     },
   })
 
@@ -102,12 +102,12 @@ export async function start({ sock, msg, from, sender, rakip, miktar }) {
     from,
     {
       text: [
-        '⚔️ *MEYDAN OKUMA*',
+        t('⚔️ *MEYDAN OKUMA*', '⚔️ *CHALLENGE*'),
         '',
         `${mentionOf(sender)}  🆚  ${mentionOf(rakip)}`,
-        `💰 Ortaya: *${binlik(miktar)} XP*, kazanan rakibinkini alır.`,
+        t(`💰 Ortaya: *${binlik(miktar)} XP*, kazanan rakibinkini alır.`, `💰 At stake: *${binlik(miktar)} XP*, the winner takes the other\'s.`),
         '',
-        `↩️ ${mentionOf(rakip)} bu mesaja \`kabul\` ya da \`red\` yaz. ⏱️ 60 sn`,
+        t(`↩️ ${mentionOf(rakip)} bu mesaja \`kabul\` ya da \`red\` yaz. ⏱️ 60 sn`, `↩️ ${mentionOf(rakip)}, reply \`accept\` or \`decline\` to this message. ⏱️ 60 s`),
       ].join('\n'),
       mentions: [sender, rakip],
     },

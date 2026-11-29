@@ -7,8 +7,8 @@ import { trLower } from '../lib/turkishWords.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
 import { t } from '../lib/dil.js'
 
-const HAKLI = new Set(['haklı', 'hakli', 'evet'])
-const HAKSIZ = new Set(['haksız', 'haksiz', 'hayır', 'hayir'])
+const HAKLI = new Set(['haklı', 'hakli', 'evet', 'guilty', 'yes'])
+const HAKSIZ = new Set(['haksız', 'haksiz', 'hayır', 'hayir', 'innocent', 'no'])
 
 function sayim(state) {
   const oylar = [...state.oylar.values()]
@@ -19,25 +19,25 @@ function kararMetni(state) {
   const { starterJid: davaci, sanik, miktar } = state
   const { hakli, haksiz } = sayim(state)
   const taraflar = [davaci, sanik]
-  const baslik = `⚖️ *KARAR*  •  ${hakli} haklı, ${haksiz} haksız`
+  const baslik = t(`⚖️ *KARAR*  •  ${hakli} haklı, ${haksiz} haksız`, `⚖️ *VERDICT*  •  ${hakli} guilty, ${haksiz} innocent`)
 
   const karar = davaKarari(hakli, haksiz)
   if (!karar) {
-    const neden = hakli + haksiz < MIN_OY ? `en az ${MIN_OY} oy gerekiyordu` : 'oylar eşit'
-    return { text: `${baslik}\n\nDava düştü, ${neden}. Harç iade edilmez.`, mentions: taraflar }
+    const neden = hakli + haksiz < MIN_OY ? t(`en az ${MIN_OY} oy gerekiyordu`, `at least ${MIN_OY} votes were needed`) : t('oylar eşit', 'the votes were tied')
+    return { text: t(`${baslik}\n\nDava düştü, ${neden}. Harç iade edilmez.`, `${baslik}\n\nThe case was dropped, ${neden}. The fee is not refunded.`), mentions: taraflar }
   }
 
   const [kazanan, kaybeden] = karar === 'davaci' ? taraflar : [sanik, davaci]
   const s = davaOde({ chatJid: state.chatJid, kazanan, kaybeden, miktar })
-  if (!s) return { text: `${baslik}\n\nKarar yazılamadı, XP'ye dokunulmadı.`, mentions: taraflar }
-  if (s.borclu) return { text: `${baslik}\n\n${mentionOf(kaybeden)} borçlu çıktı, ödeme yapılmadı.`, mentions: taraflar }
+  if (!s) return { text: t(`${baslik}\n\nKarar yazılamadı, XP'ye dokunulmadı.`, `${baslik}\n\nThe verdict could not be recorded, no XP was touched.`), mentions: taraflar }
+  if (s.borclu) return { text: t(`${baslik}\n\n${mentionOf(kaybeden)} borçlu çıktı, ödeme yapılmadı.`, `${baslik}\n\n${mentionOf(kaybeden)} turned out to be in debt, nothing was paid.`), mentions: taraflar }
 
   return {
     text: [
       baslik,
       '',
-      `🏆 ${mentionOf(kazanan)} kazandı: *+${binlik(s.odenen)} XP* (${binlik(s.kazananXp)})`,
-      `💀 ${mentionOf(kaybeden)} ödedi: *-${binlik(s.odenen)} XP* (${binlik(s.kaybedenXp)})`,
+      t(`🏆 ${mentionOf(kazanan)} kazandı: *+${binlik(s.odenen)} XP* (${binlik(s.kazananXp)})`, `🏆 ${mentionOf(kazanan)} won: *+${binlik(s.odenen)} XP* (${binlik(s.kazananXp)})`),
+      t(`💀 ${mentionOf(kaybeden)} ödedi: *-${binlik(s.odenen)} XP* (${binlik(s.kaybedenXp)})`, `💀 ${mentionOf(kaybeden)} paid: *-${binlik(s.odenen)} XP* (${binlik(s.kaybedenXp)})`),
     ].join('\n'),
     mentions: taraflar,
   }
@@ -50,22 +50,22 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const oy = trLower(body.trim())
 
   if (parsed.sender === state.starterJid || parsed.sender === state.sanik) {
-    await yaz('⚖️ Taraflar oy veremez.')
+    await yaz(t('⚖️ Taraflar oy veremez.', '⚖️ The parties can\'t vote.'))
     return
   }
   if (!HAKLI.has(oy) && !HAKSIZ.has(oy)) {
-    await yaz('⚖️ `haklı` ya da `haksız` yaz.')
+    await yaz(t('⚖️ `haklı` ya da `haksız` yaz.', '⚖️ Type `guilty` or `innocent`.'))
     return
   }
   if (state.oylar.has(parsed.sender)) {
-    await yaz('⚖️ Oyunu kullandın.')
+    await yaz(t('⚖️ Oyunu kullandın.', '⚖️ You already voted.'))
     return
   }
 
   state.oylar.set(parsed.sender, HAKLI.has(oy))
   // setLastMessage çağrılmaz: herkes baştaki mesaja yanıt versin, `.açıkartırma` gibi.
   const { hakli, haksiz } = sayim(state)
-  await yaz(`⚖️ Oy sayıldı: ${hakli} haklı, ${haksiz} haksız`)
+  await yaz(t(`⚖️ Oy sayıldı: ${hakli} haklı, ${haksiz} haksız`, `⚖️ Vote counted: ${hakli} guilty, ${haksiz} innocent`))
 }
 
 /** `.dava` gövdesi. Çağıran tarafları denetlemiş, harcı almıştır. */
@@ -80,7 +80,7 @@ export async function start({ sock, msg, from, sender, sanik, miktar, harc, sebe
     timeoutMs: DAVA_SURE_DK * 60_000,
     finished: false,
     onAnswer: cevapAl,
-    summarize: () => ({ text: '🛑 Dava düşürüldü, XP\'ye dokunulmadı. Harç iade edilmez.' }),
+    summarize: () => ({ text: t('🛑 Dava düşürüldü, XP\'ye dokunulmadı. Harç iade edilmez.', '🛑 The case was dropped, no XP was touched. The fee is not refunded.') }),
     onTimeout: async () => {
       state.finished = true
       await sock.sendMessage(from, kararMetni(state))
@@ -96,14 +96,14 @@ export async function start({ sock, msg, from, sender, sanik, miktar, harc, sebe
     from,
     {
       text: [
-        '⚖️ *DAVA AÇILDI*',
+        t('⚖️ *DAVA AÇILDI*', '⚖️ *CASE OPENED*'),
         '',
-        `👤 Davacı: ${mentionOf(sender)}`,
-        `🧍 Sanık: ${mentionOf(sanik)}`,
-        `💰 Tutar: *${binlik(miktar)} XP*  •  Harç: ${binlik(harc)} XP`,
-        ...(sebep ? [`📜 Sebep: ${sebep}`] : []),
+        t(`👤 Davacı: ${mentionOf(sender)}`, `👤 Plaintiff: ${mentionOf(sender)}`),
+        t(`🧍 Sanık: ${mentionOf(sanik)}`, `🧍 Defendant: ${mentionOf(sanik)}`),
+        t(`💰 Tutar: *${binlik(miktar)} XP*  •  Harç: ${binlik(harc)} XP`, `💰 Amount: *${binlik(miktar)} XP*  •  Fee: ${binlik(harc)} XP`),
+        ...(sebep ? [t(`📜 Sebep: ${sebep}`, `📜 Reason: ${sebep}`)] : []),
         '',
-        `↩️ Bu mesaja \`haklı\` ya da \`haksız\` yaz. ⏱️ ${DAVA_SURE_DK} dk`,
+        t(`↩️ Bu mesaja \`haklı\` ya da \`haksız\` yaz. ⏱️ ${DAVA_SURE_DK} dk`, `↩️ Reply \`guilty\` or \`innocent\` to this message. ⏱️ ${DAVA_SURE_DK} min`),
       ].join('\n'),
       mentions: [sender, sanik],
     },

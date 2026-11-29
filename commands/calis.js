@@ -10,9 +10,12 @@ import { t } from '../lib/dil.js'
 export default {
   name: 'çalış',
   aliases: ['calis', 'work', 'mesai'],
-  description: 'Mesleğinde çalışıp maaş alır',
-  usage: '.çalış',
-  details: [`${CALISMA_DAKIKASI} dakikada bir çalışılır. Önce \`.meslek seç <meslek>\`. Hapisteyken çalışılmaz.`],
+  en: 'work',
+  description: t('Mesleğinde çalışıp maaş alır', 'Work your job and get paid'),
+  usage: t('.çalış', '.work'),
+  details: t([`${CALISMA_DAKIKASI} dakikada bir çalışılır. Önce \`.meslek seç <meslek>\`. Hapisteyken çalışılmaz.`], [
+    `You can work once every ${CALISMA_DAKIKASI} minutes. First \`.job pick <job>\`. No work while in jail.`,
+  ]),
   category: 'ekonomi',
   cooldown: 5,
   ownerOnly: false,
@@ -24,17 +27,17 @@ export default {
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
       const s = calis({ chatJid: from, userJid: sender, rnd: randomInt })
-      if (!s) return await yaz('💼 Bugün dükkân kapalı, sonra dene.')
-      if (s.kariyerBitti) return await yaz(`💼 ${s.kariyerBitti.ad} kariyerin bitti, bir daha seçemezsin. Yeni meslek: \`.meslek\``)
-      if (s.meslekYok) return await yaz('💼 Önce meslek seç: `.meslek`')
-      if (s.hapis) return await yaz(`🚔 Hapistesin, ${sureYaz(s.hapis - Date.now())} kaldı.`)
-      if (s.bekle) return await yaz(`💼 Mesain bitmedi, ${sureYaz(s.bekle - Date.now())} sonra gel.`)
+      if (!s) return await yaz(t('💼 Bugün dükkân kapalı, sonra dene.', '💼 The workplace is closed today, try later.'))
+      if (s.kariyerBitti) return await yaz(t(`💼 ${s.kariyerBitti.ad} kariyerin bitti, bir daha seçemezsin. Yeni meslek: \`.meslek\``, `💼 Your ${s.kariyerBitti.ad} career is over, you can\'t pick it again. New job: \`.job\``))
+      if (s.meslekYok) return await yaz(t('💼 Önce meslek seç: `.meslek`', '💼 Pick a job first: `.job`'))
+      if (s.hapis) return await yaz(t(`🚔 Hapistesin, ${sureYaz(s.hapis - Date.now())} kaldı.`, `🚔 You are in jail, ${sureYaz(s.hapis - Date.now())} left.`))
+      if (s.bekle) return await yaz(t(`💼 Mesain bitmedi, ${sureYaz(s.bekle - Date.now())} sonra gel.`, `💼 Your shift isn\'t over, come back in ${sureYaz(s.bekle - Date.now())}.`))
 
       await yaz([
-        `${s.meslek.ad}: ${s.meslek.is}.`,
-        s.maas ? `💵 Maaş: *+${binlik(s.maas)} XP*` : '💸 Bu sefer para çıkmadı.',
-        ...(s.esBonusu ? [`💍 Evlilik bonusu: +${binlik(s.esBonusu)} XP`] : []),
-        `💰 XP'n: ${binlik(s.xp)}`,
+        t(`${s.meslek.ad}: ${s.meslek.is}.`, `${s.meslek.ad}: you ${s.meslek.is}.`),
+        s.maas ? t(`💵 Maaş: *+${binlik(s.maas)} XP*`, `💵 Salary: *+${binlik(s.maas)} XP*`) : t('💸 Bu sefer para çıkmadı.', '💸 No money this time.'),
+        ...(s.esBonusu ? [t(`💍 Evlilik bonusu: +${binlik(s.esBonusu)} XP`, `💍 Marriage bonus: +${binlik(s.esBonusu)} XP`)] : []),
+        t(`💰 XP'n: ${binlik(s.xp)}`, `💰 Your XP: ${binlik(s.xp)}`),
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.çalış başarısız')

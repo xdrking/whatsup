@@ -29,8 +29,9 @@ export function grupIdCoz(arg) {
 export default {
   name: 'xpver',
   aliases: ['xpekle'],
-  description: 'Bot sahibi: gruptaki kişiye özelden XP verir/alır',
-  usage: '.xpver <grup id> <numara ya da @lid id> <miktar>',
+  en: 'givexp',
+  description: t('Bot sahibi: gruptaki kişiye özelden XP verir/alır', 'Bot owner: give or take XP from a group member in private'),
+  usage: t('.xpver <grup id> <numara ya da @lid id> <miktar>', '.givexp <group id> <number or @lid id> <amount>'),
   category: 'istatistik',
   // .help'te hiç görünmez (sahibe de); kullanımı yalnızca README'de.
   hidden: true,
@@ -53,7 +54,7 @@ export default {
       const miktar = /^[+-]?\d+$/.test(miktarArg || '') ? Number(miktarArg) : NaN
 
       if (!grup || !numara || !tutarGecerli(miktar) || miktar === 0) {
-        await yaz('Kullanım: `.xpver <grup id> <numara ya da @lid id> <miktar>`\nÖrnek: `.xpver 120363012345678901@g.us 905551234567 100`')
+        await yaz(t('Kullanım: `.xpver <grup id> <numara ya da @lid id> <miktar>`\nÖrnek: `.xpver 120363012345678901@g.us 905551234567 100`', 'Usage: `.givexp <group id> <number or @lid id> <amount>`\nExample: `.givexp 120363012345678901@g.us 905551234567 100`'))
         return
       }
 
@@ -62,19 +63,19 @@ export default {
         metadata = await groupMetadata(sock, grup)
       } catch (err) {
         logger.warn({ err, grup }, '.xpver: grup bilgisi alınamadı')
-        await yaz('❌ Grup bulunamadı. Id doğru mu, bot o grupta mı?')
+        await yaz(t('❌ Grup bulunamadı. Id doğru mu, bot o grupta mı?', '❌ Group not found. Is the id right, is the bot in that group?'))
         return
       }
 
       const kimlik = uyeKimligiBul(metadata, numara)
       if (!kimlik) {
-        await yaz(`❌ ${numara} bu grupta bulunamadı.\n(WhatsApp bazı gruplarda üyelerin numarasını göstermeyebilir.)`)
+        await yaz(t(`❌ ${numara} bu grupta bulunamadı.\n(WhatsApp bazı gruplarda üyelerin numarasını göstermeyebilir.)`, `❌ ${numara} was not found in this group.\n(WhatsApp may hide member numbers in some groups.)`))
         return
       }
 
       const sonuc = xpAyarla({ chatJid: grup, userJid: kimlik, miktar })
       if (!sonuc) {
-        await yaz('❌ Veritabanına yazılamadı.')
+        await yaz(t('❌ Veritabanına yazılamadı.', '❌ Could not write to the database.'))
         return
       }
 

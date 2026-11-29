@@ -5,14 +5,17 @@ import { tesvikDagit } from '../lib/stats.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
-const KAPALI = '🎁 Teşvik şu an dağıtılamıyor.'
+const KAPALI = t('🎁 Teşvik şu an dağıtılamıyor.', '🎁 The stimulus can\'t be paid right now.')
 
 export default {
   name: 'teşvik',
   aliases: ['tesvik'],
-  description: 'Bot sahibi: kasadan aktif üyelere eşit XP dağıtır',
-  usage: '.teşvik <miktar>',
-  details: [`Son ${TESVIK_AKTIF_GUN} günde yazan üyelere eşit bölünür, bot hariç. Eksi cüzdana giden pay önce eksiyi kapatır.`],
+  en: 'stimulus',
+  description: t('Bot sahibi: kasadan aktif üyelere eşit XP dağıtır', 'Bot owner: split XP from the treasury equally among active members'),
+  usage: t('.teşvik <miktar>', '.stimulus <amount>'),
+  details: t([`Son ${TESVIK_AKTIF_GUN} günde yazan üyelere eşit bölünür, bot hariç. Eksi cüzdana giden pay önce eksiyi kapatır.`], [
+    `Split equally among members who wrote in the last ${TESVIK_AKTIF_GUN} days, except the bot. A share going to a negative wallet pays off the negative first.`,
+  ]),
   category: 'ekonomi',
   ownerOnly: true,
 
@@ -24,18 +27,18 @@ export default {
       if (!metadata) return
 
       const miktar = Number(args[0])
-      if (!tutarGecerli(miktar) || miktar < 1) return await yaz('Kullanım: `.teşvik <miktar>`')
+      if (!tutarGecerli(miktar) || miktar < 1) return await yaz(t('Kullanım: `.teşvik <miktar>`', 'Usage: `.stimulus <amount>`'))
 
       const s = tesvikDagit({ chatJid: from, uyeler: digerUyeler(metadata, ''), miktar })
       if (!s || s.kapali) return await yaz(KAPALI)
-      if (s.yetersiz) return await yaz(`🎁 Kasada o kadar yok: ${binlik(s.kasa)} XP`)
-      if (s.kimseYok) return await yaz('🎁 Dağıtılacak aktif üye yok ya da tutar kişi başına 1 XP etmiyor.')
+      if (s.yetersiz) return await yaz(t(`🎁 Kasada o kadar yok: ${binlik(s.kasa)} XP`, `🎁 The treasury doesn\'t have that much: ${binlik(s.kasa)} XP`))
+      if (s.kimseYok) return await yaz(t('🎁 Dağıtılacak aktif üye yok ya da tutar kişi başına 1 XP etmiyor.', '🎁 No active members, or the amount is under 1 XP per person.'))
 
       await yaz([
-        '🎁 *DEVLET TEŞVİĞİ*',
+        t('🎁 *DEVLET TEŞVİĞİ*', '🎁 *GOVERNMENT STIMULUS*'),
         '',
-        `👥 ${binlik(s.kisi)} aktif üyeye kişi başı *${binlik(s.pay)} XP*`,
-        `💰 Toplam: ${binlik(s.toplam)} XP`,
+        t(`👥 ${binlik(s.kisi)} aktif üyeye kişi başı *${binlik(s.pay)} XP*`, `👥 *${binlik(s.pay)} XP* each to ${binlik(s.kisi)} active members`),
+        t(`💰 Toplam: ${binlik(s.toplam)} XP`, `💰 Total: ${binlik(s.toplam)} XP`),
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.teşvik başarısız')

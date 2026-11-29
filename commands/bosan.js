@@ -10,12 +10,16 @@ import { t } from '../lib/dil.js'
 export default {
   name: 'boşan',
   aliases: ['bosan', 'boşanma', 'bosanma'],
-  description: 'Evliliği bitirir, nafakayı isteyen öder',
-  usage: '.boşan  —  .boşan onay',
-  details: [
+  en: 'divorce',
+  description: t('Evliliği bitirir, nafakayı isteyen öder', 'End your marriage, whoever asks pays alimony'),
+  usage: t('.boşan  —  .boşan onay', '.divorce  —  .divorce confirm'),
+  details: t([
     `Cüzdan ve bankanın toplamının %${NAFAKA_YUZDESI}'si eşine geçer, önce cüzdandan alınır.`,
     '`.boşan` tutarı gösterir, `.boşan onay` uygular. Açık kredi ya da eksi cüzdanla boşanılamaz.',
-  ],
+  ], [
+    `${NAFAKA_YUZDESI}% of your wallet and bank goes to your spouse, taken from the wallet first.`,
+    '`.divorce` shows the amount, `.divorce confirm` does it. You can\'t divorce with an open loan or a negative wallet.',
+  ]),
   category: 'toplum',
   ownerOnly: false,
 
@@ -25,22 +29,22 @@ export default {
     try {
       if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
-      const s = bosan({ chatJid: from, userJid: sender, onay: trLower(args[0] || '') === 'onay' })
-      if (!s) return await yaz('⚖️ Mahkeme şu an kapalı, sonra dene.')
-      if (s.bekar) return await yaz('💍 Zaten bekârsın.')
-      if (s.borclu) return await yaz('⚖️ Borçluyken boşanamazsın, önce borcunu kapat.')
+      const s = bosan({ chatJid: from, userJid: sender, onay: ['onay', 'confirm', 'yes'].includes(trLower(args[0] || '')) })
+      if (!s) return await yaz(t('⚖️ Mahkeme şu an kapalı, sonra dene.', '⚖️ The court is closed right now, try later.'))
+      if (s.bekar) return await yaz(t('💍 Zaten bekârsın.', '💍 You are already single.'))
+      if (s.borclu) return await yaz(t('⚖️ Borçluyken boşanamazsın, önce borcunu kapat.', '⚖️ You can\'t divorce while in debt, pay it off first.'))
       if (s.onayGerek) {
         return await yaz(
-          `⚖️ ${mentionOf(s.es)} kişisine *${binlik(s.nafaka)} XP* nafaka ödersin.\nEminsen: \`.boşan onay\``,
+          t(`⚖️ ${mentionOf(s.es)} kişisine *${binlik(s.nafaka)} XP* nafaka ödersin.\nEminsen: \`.boşan onay\``, `⚖️ You will pay ${mentionOf(s.es)} *${binlik(s.nafaka)} XP* alimony.\nIf you are sure: \`.divorce confirm\``),
           [s.es],
         )
       }
 
       await yaz(
         [
-          '💔 *BOŞANDINIZ*',
-          `💸 ${mentionOf(s.es)} kişisine ${binlik(s.nafaka)} XP nafaka ödendi.`,
-          `💰 Cüzdanın: ${binlik(s.xp)} XP`,
+          t('💔 *BOŞANDINIZ*', '💔 *YOU ARE DIVORCED*'),
+          t(`💸 ${mentionOf(s.es)} kişisine ${binlik(s.nafaka)} XP nafaka ödendi.`, `💸 ${binlik(s.nafaka)} XP alimony paid to ${mentionOf(s.es)}.`),
+          t(`💰 Cüzdanın: ${binlik(s.xp)} XP`, `💰 Your wallet: ${binlik(s.xp)} XP`),
         ].join('\n'),
         [s.es],
       )

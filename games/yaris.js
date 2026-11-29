@@ -14,10 +14,10 @@ const PIST = 12
 /** `sans` yüzde olarak kazanma olasılığıdır, toplamı 100. Sıra numarası bahiste kullanılır. */
 export const ATLAR = [
   { ad: 'Gülbatur', sans: 35 },
-  { ad: 'Karayel', sans: 25 },
-  { ad: 'Şimşek', sans: 20 },
+  { ad: t('Karayel', 'Northwind'), sans: 25 },
+  { ad: t('Şimşek', 'Lightning'), sans: 20 },
   { ad: 'Tosun', sans: 12 },
-  { ad: 'Kara Kartal', sans: 8 },
+  { ad: t('Kara Kartal', 'Black Eagle'), sans: 8 },
 ]
 
 export const atOrani = (at) => Math.floor((DONUS * 100 * 100) / at.sans) / 100
@@ -45,7 +45,7 @@ export function atListesi() {
 }
 
 function bahisOzeti(state) {
-  if (!state.bahisler.size) return 'Henüz bahis yok.'
+  if (!state.bahisler.size) return t('Henüz bahis yok.', 'No bets yet.')
   return [...state.bahisler].map(([jid, b]) => `${mentionOf(jid)}: ${binlik(b.miktar)} XP → ${ATLAR[b.at].ad}`).join('\n')
 }
 
@@ -59,18 +59,18 @@ function kostur(state) {
   for (const [jid, b] of state.bahisler) {
     const odeme = b.at === kazanan ? Math.floor(b.miktar * oran) : 0
     const s = kumarOde({ oyun: 'yarış', chatJid: state.chatJid, userJid: jid, bahis: b.miktar, odeme })
-    if (!s) satirlar.push(`${mentionOf(jid)}: ❌ sonuç yazılamadı`)
-    else if (s.fark > 0) satirlar.push(`✅ ${mentionOf(jid)}: *+${binlik(s.fark)} XP*${s.kesilen ? ` (günlük tavan, ${binlik(s.kesilen)} XP kasada kaldı)` : ''}${s.kasa ? ` 🎁 ${s.kasa.ad} düştü!` : ''}`)
+    if (!s) satirlar.push(t(`${mentionOf(jid)}: ❌ sonuç yazılamadı`, `${mentionOf(jid)}: ❌ could not record the result`))
+    else if (s.fark > 0) satirlar.push(`✅ ${mentionOf(jid)}: *+${binlik(s.fark)} XP*${s.kesilen ? t(` (günlük tavan, ${binlik(s.kesilen)} XP kasada kaldı)`, ` (daily cap, ${binlik(s.kesilen)} XP stayed with the house)`) : ''}${s.kasa ? t(` 🎁 ${s.kasa.ad} düştü!`, ` 🎁 ${s.kasa.ad} dropped!`) : ''}`)
     else satirlar.push(`❌ ${mentionOf(jid)}: ${binlik(s.fark)} XP`)
   }
 
   return {
     text: [
-      '🏇 *AT YARIŞI*',
+      t('🏇 *AT YARIŞI*', '🏇 *HORSE RACE*'),
       '',
       pist(kazanan),
       '',
-      `🏆 Kazanan: *${kazanan + 1}. ${ATLAR[kazanan].ad}* (${oran}x)`,
+      t(`🏆 Kazanan: *${kazanan + 1}. ${ATLAR[kazanan].ad}* (${oran}x)`, `🏆 Winner: *${kazanan + 1}. ${ATLAR[kazanan].ad}* (${oran}x)`),
       '',
       ...satirlar,
     ].join('\n'),
@@ -88,12 +88,12 @@ export async function bahisYap({ sock, msg, from, sender, miktar, at }) {
   const mevcut = getGame(from)
   if (mevcut && mevcut.type !== 'yaris') return yaz({ text: t('⚠️ Bu grupta zaten aktif bir oyun var.', '⚠️ There is already an active game in this group.') })
   // Koşu bitti ama sonuç mesajı gönderilirken yuva hâlâ dolu: bu bahis hiç ödenmezdi.
-  if (mevcut?.finished) return yaz({ text: '🏇 Atlar koşuyor, sonuç gelince yeni yarış açabilirsin.' })
-  if (mevcut?.bahisler.has(sender)) return yaz({ text: '🏇 Bu yarışa zaten bastın.' })
+  if (mevcut?.finished) return yaz({ text: t('🏇 Atlar koşuyor, sonuç gelince yeni yarış açabilirsin.', '🏇 The horses are running, you can open a new race when the result is in.') })
+  if (mevcut?.bahisler.has(sender)) return yaz({ text: t('🏇 Bu yarışa zaten bastın.', '🏇 You already bet on this race.') })
 
   const cekim = xpCek({ chatJid: from, userJid: sender, miktar })
-  if (!cekim) return yaz({ text: '🏇 Hipodrom şu an kapalı, sonra dene.' })
-  if (cekim.yetersiz) return yaz({ text: `🏇 O kadar XP'n yok. Senin XP'n: ${binlik(cekim.xp)}` })
+  if (!cekim) return yaz({ text: t('🏇 Hipodrom şu an kapalı, sonra dene.', '🏇 The racetrack is closed right now, try later.') })
+  if (cekim.yetersiz) return yaz({ text: t(`🏇 O kadar XP'n yok. Senin XP'n: ${binlik(cekim.xp)}`, `🏇 You don\'t have that much XP. You have: ${binlik(cekim.xp)}`) })
 
   // getGame'den buraya kadar await yok: yarış bu arada bitip başlayamaz.
   let state = mevcut
@@ -125,13 +125,13 @@ export async function bahisYap({ sock, msg, from, sender, miktar, at }) {
   const kalan = Math.max(0, Math.ceil((state.expiresAt - Date.now()) / 1000))
   await yaz({
     text: [
-      yeni ? '🏇 *AT YARIŞI AÇILDI*' : '🏇 *Bahis alındı*',
+      yeni ? t('🏇 *AT YARIŞI AÇILDI*', '🏇 *HORSE RACE OPEN*') : t('🏇 *Bahis alındı*', '🏇 *Bet placed*'),
       '',
       `${mentionOf(sender)}: ${binlik(miktar)} XP → *${ATLAR[at].ad}* (${atOrani(ATLAR[at])}x)`,
       '',
       yeni ? atListesi() : bahisOzeti(state),
       '',
-      `⏱️ ${kalan} sn sonra koşu başlıyor. Katılmak için \`.yarış <miktar> <at no>\``,
+      t(`⏱️ ${kalan} sn sonra koşu başlıyor. Katılmak için \`.yarış <miktar> <at no>\``, `⏱️ The race starts in ${kalan} s. To join: \`.race <amount> <horse no>\``),
     ].join('\n'),
     mentions: yeni ? [sender] : [...state.bahisler.keys()],
   })
@@ -140,10 +140,10 @@ export async function bahisYap({ sock, msg, from, sender, miktar, at }) {
 /** Açık yarışın bahisleri; yarış yoksa at listesi. */
 export function yarisDurumu(from) {
   const state = getGame(from)
-  if (state?.type !== 'yaris') return { text: `🏇 *ATLAR*\n\n${atListesi()}\n\nYarış açmak için \`.yarış <miktar> <at no>\`` }
+  if (state?.type !== 'yaris') return { text: t(`🏇 *ATLAR*\n\n${atListesi()}\n\nYarış açmak için \`.yarış <miktar> <at no>\``, `🏇 *HORSES*\n\n${atListesi()}\n\nTo open a race: \`.race <amount> <horse no>\``) }
   const kalan = Math.max(0, Math.ceil((state.expiresAt - Date.now()) / 1000))
   return {
-    text: ['🏇 *AÇIK YARIŞ*', '', atListesi(), '', bahisOzeti(state), '', `⏱️ ${kalan} sn kaldı`].join('\n'),
+    text: [t('🏇 *AÇIK YARIŞ*', '🏇 *OPEN RACE*'), '', atListesi(), '', bahisOzeti(state), '', t(`⏱️ ${kalan} sn kaldı`, `⏱️ ${kalan} s left`)].join('\n'),
     mentions: [...state.bahisler.keys()],
   }
 }

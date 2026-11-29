@@ -25,14 +25,20 @@ function koleksiyon(sahip, chatJid) {
 export default {
   name: 'kart',
   aliases: ['kartlar', 'koleksiyon', 'cards'],
-  description: 'Key\'lerden çıkan kartları topla, seti bitirip XP al',
-  usage: '.kart  —  .kart @kişi  —  .kart ver @kişi <no>  —  .kart tamamla <set no>',
-  details: [
+  en: 'cards',
+  description: t('Key\'lerden çıkan kartları topla, seti bitirip XP al', 'Collect cards from keys, finish a set for XP'),
+  usage: t('.kart  —  .kart @kişi  —  .kart ver @kişi <no>  —  .kart tamamla <set no>', '.cards  —  .cards @user  —  .cards give @user <no>  —  .cards complete <set no>'),
+  details: t([
     'Kartlar `.market`\'teki random key\'lerden çıkar: Bronz-Gümüş 1. set, Altın-Platin 2. set, Elmas-Efsane 3. set.',
     'Seti bitirince `.kart tamamla 1` ödülü verir, kullanılan kartlardan birer tane gider. Set tekrar toplanabilir.',
     'Takas: `.kart ver @ali 7` kartı verir. Karşılığını `.devret` ile alırsın, bot arada durmaz.',
     '⭐ kartlar nadirdir. Set ödülü key fiyatları gibi kurla büyür, güncel tutar `.kart`\'ta yazar.',
-  ],
+  ], [
+    'Cards come from the random keys in `.shop`: Bronze-Silver set 1, Gold-Platinum set 2, Diamond-Legendary set 3.',
+    'When a set is finished, `.cards complete 1` pays the reward and one of each card used is removed. A set can be collected again.',
+    'Trade: `.cards give @ali 7` gives the card. Get paid back with `.transfer`, the bot doesn\'t sit in between.',
+    '⭐ cards are rare. The set reward grows with the rate like key prices, `.cards` shows the current amount.',
+  ]),
   category: 'ekonomi',
   cooldown: 5,
   ownerOnly: false,
@@ -46,29 +52,29 @@ export default {
 
       const islem = trLower(args[0] || '')
 
-      if (['tamamla', 'bitir'].includes(islem)) {
+      if (['tamamla', 'bitir', 'complete', 'finish'].includes(islem)) {
         const set = SETLER[Number(args[1]) - 1]
-        if (!set) return await yaz(`🃏 Set numarası yaz: \`.kart tamamla 1\` (1-${SETLER.length})`)
+        if (!set) return await yaz(t(`🃏 Set numarası yaz: \`.kart tamamla 1\` (1-${SETLER.length})`, `🃏 Write a set number: \`.cards complete 1\` (1-${SETLER.length})`))
 
         const s = setTamamla({ chatJid: from, userJid: sender, set })
-        if (!s) return await yaz('🃏 Kartlar şu an okunamıyor, sonra dene.')
-        if (s.eksik) return await yaz(`🃏 Eksik kartlar: ${s.eksik.map((k) => k.ad).join(', ')}`)
+        if (!s) return await yaz(t('🃏 Kartlar şu an okunamıyor, sonra dene.', '🃏 Cards can\'t be read right now, try later.'))
+        if (s.eksik) return await yaz(t(`🃏 Eksik kartlar: ${s.eksik.map((k) => k.ad).join(', ')}`, `🃏 Missing cards: ${s.eksik.map((k) => k.ad).join(', ')}`))
 
-        return await yaz(`🎉 *${set.ad}* tamamlandı!\n💰 +${sayi.format(s.odul)} XP  •  XP'n: ${sayi.format(s.xp)}`)
+        return await yaz(t(`🎉 *${set.ad}* tamamlandı!\n💰 +${sayi.format(s.odul)} XP  •  XP'n: ${sayi.format(s.xp)}`, `🎉 *${set.ad}* completed!\n💰 +${sayi.format(s.odul)} XP  •  Your XP: ${sayi.format(s.xp)}`))
       }
 
-      if (['ver', 'gönder', 'gonder'].includes(islem)) {
+      if (['ver', 'gönder', 'gonder', 'give', 'send'].includes(islem)) {
         const [hedefHam] = resolveTargets(parsed)
         const kart = kartBul(Number(args.slice(1).find((a) => /^\d{1,2}$/.test(a))))
-        if (!hedefHam || !kart) return await yaz('Kullanım: `.kart ver @kişi <kart no>`')
+        if (!hedefHam || !kart) return await yaz(t('Kullanım: `.kart ver @kişi <kart no>`', 'Usage: `.cards give @user <card no>`'))
 
         const hedef = uyeKimligiBul(metadata, hedefHam)
         if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
-        if (hedef === sender) return await yaz('Kendine kart veremezsin 🙃')
+        if (hedef === sender) return await yaz(t('Kendine kart veremezsin 🙃', 'You can\'t give a card to yourself 🙃'))
 
         const s = kartVer({ chatJid: from, kaynak: sender, hedef, no: kart.no })
-        if (!s) return await yaz('🃏 Kartlar şu an okunamıyor, sonra dene.')
-        if (s.yok) return await yaz(`🃏 Sende ${kart.ad} yok.`)
+        if (!s) return await yaz(t('🃏 Kartlar şu an okunamıyor, sonra dene.', '🃏 Cards can\'t be read right now, try later.'))
+        if (s.yok) return await yaz(t(`🃏 Sende ${kart.ad} yok.`, `🃏 You don\'t have ${kart.ad}.`))
 
         return await yaz(`🃏 ${mentionOf(sender)} → ${mentionOf(hedef)}: *${kart.ad}*`, [sender, hedef])
       }
@@ -78,7 +84,7 @@ export default {
       const sahip = new Map(kartlariOku(from, hedef).map((k) => [k.no, k.adet]))
 
       await yaz(
-        [`🃏 *Koleksiyon*  ${mentionOf(hedef)}`, ...koleksiyon(sahip, from)].join('\n'),
+        [t(`🃏 *Koleksiyon*  ${mentionOf(hedef)}`, `🃏 *Collection*  ${mentionOf(hedef)}`), ...koleksiyon(sahip, from)].join('\n'),
         [hedef],
       )
     } catch (err) {
