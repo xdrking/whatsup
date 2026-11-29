@@ -1,20 +1,25 @@
 import { ROZETLER } from '../lib/rozet.js'
 import { getBusiestHour, getDailyStreak, getStats, seviye } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 
 export default {
   name: 'rozet',
-  aliases: ['rozetler', 'başarım', 'basarim'],
-  description: 'Kazanılan rozetleri ve sıradakileri gösterir',
-  usage: '.rozet  —  .rozet @kişi',
-  details: [
+  en: 'badges',
+  aliases: ['rozetler', 'başarım', 'basarim', 'achievements'],
+  description: t('Kazanılan rozetleri ve sıradakileri gösterir', 'Shows the badges you earned and the next ones'),
+  usage: t('.rozet  —  .rozet @kişi', '.badges  —  .badges @someone'),
+  details: t([
     'Rozetler mesaj, sticker, ses sayılarından, seviyeden, `.günlük` serisinden ve en aktif saatten hesaplanır.',
     'Kazanılmamış rozetlerin yanında ne kadar kaldığı yazar.',
     'Başkasının rozetleri için etiketle ya da mesajını yanıtla.',
-  ],
+  ], [
+    'Badges come from message, sticker and voice counts, level, `.daily` streak and most active hour.',
+    'Locked badges show how much is left.',
+    'Tag someone or reply to their message to see their badges.',
+  ]),
   category: 'istatistik',
   ownerOnly: false,
 
@@ -37,13 +42,13 @@ export default {
       r.hedef > 1 ? ` (${sayi.format(r.deger(veri))}/${sayi.format(r.hedef)})` : ''
 
     const lines = [
-      `🏆 *${ad}*  ${mentionOf(jid)} — ${kazanilan.length}/${ROZETLER.length} rozet`,
+      `🏆 *${ad}*  ${mentionOf(jid)} — ${kazanilan.length}/${ROZETLER.length} ${t('rozet', 'badges')}`,
       '',
-      ...(kazanilan.length ? kazanilan.map((r) => `${r.ad} — ${r.aciklama}`) : ['Henüz rozet yok, yazmaya devam!']),
+      ...(kazanilan.length ? kazanilan.map((r) => `${r.ad} — ${r.aciklama}`) : [t('Henüz rozet yok, yazmaya devam!', 'No badges yet, keep chatting!')]),
     ]
 
     if (kalan.length) {
-      lines.push('', '🔒 *Sıradakiler*', ...kalan.map((r) => `${r.ad} — ${r.aciklama}${ilerleme(r)}`))
+      lines.push('', t('🔒 *Sıradakiler*', '🔒 *Up next*'), ...kalan.map((r) => `${r.ad} — ${r.aciklama}${ilerleme(r)}`))
     }
 
     await sock.sendMessage(from, { text: lines.join('\n'), mentions: [jid] }, { quoted: msg })

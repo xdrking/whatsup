@@ -1,25 +1,32 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
-import { argumanlariAyir, kumarOyna, MIN_BAHIS, ruletCevir, ruletSecimCoz } from '../lib/kumar.js'
+import { argumanlariAyir, degerAdi, kumarOyna, MIN_BAHIS, ruletCevir, ruletSecimCoz } from '../lib/kumar.js'
+import { t } from '../lib/dil.js'
 
 const RENK_EMOJI = { kırmızı: '🔴', siyah: '⚫', yeşil: '🟢' }
 
 function secimMetni(secim) {
-  if (secim.tur === 'sayi') return `${secim.deger} numara`
-  return secim.deger
+  if (secim.tur === 'sayi') return t(`${secim.deger} numara`, `number ${secim.deger}`)
+  return degerAdi(secim.deger)
 }
 
 export default {
   name: 'rulet',
-  aliases: ['roulette', 'rulo'],
-  description: 'XP\'ne rulet oyna — renk, tek/çift ya da sayı',
-  usage: '.rulet <miktar|hepsi|yarısı> <kırmızı|siyah|tek|çift|yeşil|0-36>',
-  details: [
+  en: 'roulette',
+  aliases: ['rulo'],
+  description: t('XP\'ne rulet oyna — renk, tek/çift ya da sayı', 'Play roulette with your XP — color, odd/even or a number'),
+  usage: t('.rulet <miktar|hepsi|yarısı> <kırmızı|siyah|tek|çift|yeşil|0-36>', '.roulette <amount|all|half> <red|black|odd|even|green|0-36>'),
+  details: t([
     'Örnek: `.rulet 100 kırmızı`, `.rulet 50 çift`, `.rulet 20 17`',
     'Renk ve tek/çift bahsi 2x öder, tek sayı bahsi 36x. `yeşil` sıfıra oynamaktır (36x).',
     '0 (yeşil) gelirse renk ve tek/çift bahisleri kaybeder.',
     `İkisi de sayıysa önce miktar yazılır. En az ${MIN_BAHIS} XP.`,
-  ],
+  ], [
+    'Examples: `.roulette 100 red`, `.roulette 50 even`, `.roulette 20 17`',
+    'Color and odd/even pay 2x, a single number 36x. `green` bets on zero (36x).',
+    'If 0 (green) comes up, color and odd/even bets lose.',
+    `If both are numbers, the amount comes first. Minimum ${MIN_BAHIS} XP.`,
+  ]),
   category: 'kumar',
   cooldown: 5,
   ownerOnly: false,
@@ -32,7 +39,7 @@ export default {
     if (!secim) {
       await sock.sendMessage(
         from,
-        { text: '🎡 Neye basıyorsun? `kırmızı`, `siyah`, `tek`, `çift`, `yeşil` ya da 0-36 arası bir sayı.\nÖrnek: `.rulet 100 kırmızı`' },
+        { text: t('🎡 Neye basıyorsun? `kırmızı`, `siyah`, `tek`, `çift`, `yeşil` ya da 0-36 arası bir sayı.\nÖrnek: `.rulet 100 kırmızı`', '🎡 What are you betting on? `red`, `black`, `odd`, `even`, `green` or a number from 0-36.\nExample: `.roulette 100 red`') },
         { quoted: msg },
       )
       return
@@ -45,8 +52,8 @@ export default {
       miktarArg: miktar,
       cevir: () => ruletCevir(secim),
       anlat: (s) => [
-        `🎡 Senin bahsin: *${secimMetni(secim)}*`,
-        `Top durdu… ${RENK_EMOJI[s.renk]} *${s.sayi}* (${s.renk})`,
+        `🎡 ${t('Senin bahsin', 'Your bet')}: *${secimMetni(secim)}*`,
+        `${t('Top durdu…', 'The ball stops…')} ${RENK_EMOJI[s.renk]} *${s.sayi}* (${degerAdi(s.renk)})`,
       ],
     })
   },

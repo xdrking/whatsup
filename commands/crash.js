@@ -7,6 +7,7 @@ import {
 } from '../lib/kumar.js'
 import { REBORN_CRASH_SANSI } from '../lib/reborn.js'
 import { kumarOyunSayisi, rebornSansiVar } from '../lib/stats.js'
+import { t } from '../lib/dil.js'
 
 /** Roketin yolu: patlama noktasına kadar birkaç ara çarpan. */
 function ucus(nokta, hedef) {
@@ -16,10 +17,11 @@ function ucus(nokta, hedef) {
 
 export default {
   name: 'crash',
-  aliases: ['roket'],
-  description: 'Roket hedef çarpana varmadan patlamazsa kazanırsın',
-  usage: '.crash <miktar|hepsi|yarısı> <hedef çarpan>',
-  details: [
+  en: 'crash',
+  aliases: ['roket', 'rocket'],
+  description: t('Roket hedef çarpana varmadan patlamazsa kazanırsın', 'You win if the rocket reaches your target multiplier before it crashes'),
+  usage: t('.crash <miktar|hepsi|yarısı> <hedef çarpan>', '.crash <amount|all|half> <target multiplier>'),
+  details: t([
     '🚀 *Nasıl oynanır*',
     '1. `.crash <miktar> <hedef>` yaz. Hedef, roketin varmasını beklediğin çarpandır.',
     '2. Roket 1x\'ten kalkar, çarpan yükselir ve rastgele bir noktada patlar.',
@@ -30,7 +32,18 @@ export default {
     '📝 *Örnek*: `.crash 1000 2` → roket 3.4x\'te patlarsa 2.000 XP alırsın, 1.7x\'te patlarsa 1.000 XP gider.',
     `Hedef ${CRASH_EN_AZ}x-${binlik(CRASH_EN_COK)}x, ondalık \`2.5\` ya da \`2,5\` yazılır. Önce miktar, sonra hedef.`,
     `En az ${MIN_BAHIS} XP basılır, cüzdanda en az ${MIN_KUMAR_BAKIYESI} XP olmalı.`,
-  ],
+  ], [
+    '🚀 *How to play*',
+    '1. Type `.crash <amount> <target>`. The target is the multiplier you expect the rocket to reach.',
+    '2. The rocket starts at 1x, the multiplier climbs and it explodes at a random point.',
+    '3. If it reaches your target first you get your bet times the target, otherwise the bet is lost.',
+    'One-message game: there is no live "cash out", the target is your automatic cash out.',
+    '📊 *Chance to hit* (higher targets pay more but hit less often)',
+    [1.5, 2, 5, 10, 100].map((h) => `${h}x → ${Math.round(CRASH_DONUS * 1000 / h) / 10}%`).join('  •  '),
+    '📝 *Example*: `.crash 1000 2` → if it explodes at 3.4x you get 2,000 XP, at 1.7x you lose 1,000 XP.',
+    `Target ${CRASH_EN_AZ}x-${binlik(CRASH_EN_COK)}x, decimals as \`2.5\`. Amount first, then the target.`,
+    `Minimum bet ${MIN_BAHIS} XP, and you need at least ${MIN_KUMAR_BAKIYESI} XP in your wallet.`,
+  ]),
   category: 'kumar',
   cooldown: 5,
   ownerOnly: false,
@@ -43,7 +56,7 @@ export default {
     if (!hedef) {
       await sock.sendMessage(
         from,
-        { text: `🚀 Hedef çarpanı yaz (${CRASH_EN_AZ}-${CRASH_EN_COK}). Örnek: \`.crash 1000 2.5\`` },
+        { text: t(`🚀 Hedef çarpanı yaz (${CRASH_EN_AZ}-${CRASH_EN_COK}). Örnek: \`.crash 1000 2.5\``, `🚀 Type the target multiplier (${CRASH_EN_AZ}-${CRASH_EN_COK}). Example: \`.crash 1000 2.5\``) },
         { quoted: msg },
       )
       return
@@ -61,11 +74,11 @@ export default {
       // Reborn'dan sonraki gizli şans: mesajda görünmez (lib/reborn.js).
       cevir: rebornSansiVar(from) ? sansliCevir(cevir, REBORN_CRASH_SANSI) : cevir,
       anlat: (s) => [
-        `🚀 *CRASH*  •  hedef ${s.hedef}x`,
+        `🚀 *CRASH*  •  ${t('hedef', 'target')} ${s.hedef}x`,
         '',
         ucus(s.nokta, s.hedef),
         '',
-        s.carpan ? `Roket ${s.hedef}x'i geçti, ${s.nokta}x'te patladı.` : `Roket ${s.nokta}x'te patladı.`,
+        s.carpan ? t(`Roket ${s.hedef}x'i geçti, ${s.nokta}x'te patladı.`, `The rocket passed ${s.hedef}x and exploded at ${s.nokta}x.`) : t(`Roket ${s.nokta}x'te patladı.`, `The rocket exploded at ${s.nokta}x.`),
       ],
     })
   },

@@ -8,6 +8,7 @@ import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
+import { t } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat('tr-TR')
 const yuzde = (n) => `%${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(n)}`
@@ -123,7 +124,7 @@ const RENK = ['#7c3aed', '#1d4ed8', '#0f766e', '#b45309', '#be123c', '#4338ca', 
 const KISA = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 })
 
 // Dilim yazısı dar: XP ödülü kısa sayıyla yazılır (`+1,2 Mn`), tutar kurla değiştiği için durumdan gelir.
-const dilimYazisi = (o, dilim) => (dilim?.xp ? `+${KISA.format(dilim.xp)}` : o.etiket.split(' ').slice(1).join(' ').replace(/1 saat oyunlardan /, '').slice(0, 12))
+const dilimYazisi = (o, dilim) => (dilim?.xp ? `+${KISA.format(dilim.xp)}` : o.bonus ? `${(100 + o.bonus) / 100}${t(' kat XP', 'x XP')}` : o.etiket.split(' ').slice(1).join(' ').slice(0, 12))
 
 function carkSvg(donus, dilimler) {
   const r = 140

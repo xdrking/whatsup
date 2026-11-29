@@ -1,6 +1,6 @@
 import { bankaBakiyesi, botHesabiMi, coinDurumu, getStats, mulkDurumu, marketDurumu, nftListesi, rebornYildizi, sampiyonlukSayisi, seviyeIlerlemesi, sosyalDurum } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 
@@ -12,13 +12,17 @@ function cubuk(kazanilan, gereken) {
 
 export default {
   name: 'profil',
-  aliases: ['profile', 'level', 'seviye'],
-  description: 'Kullanıcının seviye ve XP profilini gösterir',
-  usage: '.profil  —  .profil @kişi  —  bir mesajı yanıtlayarak .profil',
-  details: [
+  en: 'profile',
+  aliases: ['level', 'seviye', 'rank'],
+  description: t('Kullanıcının seviye ve XP profilini gösterir', 'Shows a user\'s level and XP profile'),
+  usage: t('.profil  —  .profil @kişi  —  bir mesajı yanıtlayarak .profil', '.profile  —  .profile @someone  —  reply to a message with .profile'),
+  details: t([
     'Kendin için `.profil`; başkası için etiketle ya da mesajını yanıtla.',
-    'XP: mesaj +1, sticker/ses +2 (30 sn\'de bir), `.günlük` 20-50, oyunlar +3/+5/+10.',
-  ],
+    'XP: mesaj +1, sticker/ses +2 (30 sn\'de bir); `.günlük`, `.görev`, `.çark` ve oyunlar kurla büyüyen ödül verir.',
+  ], [
+    '`.profile` for yourself; tag someone or reply to their message for others.',
+    'XP: message +1, sticker/voice +2 (once per 30 s); `.daily`, `.quests`, `.wheel` and games give rewards that grow with the coin rate.',
+  ]),
   category: 'istatistik',
   ownerOnly: false,
 
@@ -26,7 +30,7 @@ export default {
     const [jid] = resolveTargets(parsed, { args, limit: 1, includeSender: true })
 
     if (botHesabiMi(jid) && jid !== parsed.sender && !isOwner) {
-      await sock.sendMessage(from, { text: '🤖 Botun hesabı gizli.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('🤖 Botun hesabı gizli.', '🤖 The bot\'s account is private.') }, { quoted: msg })
       return
     }
 
@@ -49,23 +53,23 @@ export default {
     const lines = [
       `👤 *${ad}*  ${mentionOf(jid)}`,
       ...(unvan ? [unvan] : []),
-      ...(sampiyonluk ? [`🏆 Sezon şampiyonu (${sampiyonluk} kez)`] : []),
-      ...(yildiz ? [`⭐ Devir zengini${yildiz > 1 ? ` (${yildiz} kez)` : ''}`] : []),
-      ...(sosyal.baskan ? ['🏛️ Merkez Bankası Başkanı'] : []),
-      ...(sosyal.hapis ? ['🚔 Hapiste'] : []),
-      `🏅 Seviye ${level}  •  ${sayi.format(veri.xp)} XP`,
+      ...(sampiyonluk ? [t(`🏆 Sezon şampiyonu (${sampiyonluk} kez)`, `🏆 Season champion (${sampiyonluk}x)`)] : []),
+      ...(yildiz ? [`${t('⭐ Devir zengini', '⭐ Era tycoon')}${yildiz > 1 ? ` (${yildiz}${t(' kez', 'x')})` : ''}`] : []),
+      ...(sosyal.baskan ? [t('🏛️ Merkez Bankası Başkanı', '🏛️ Central Bank President')] : []),
+      ...(sosyal.hapis ? [t('🚔 Hapiste', '🚔 In jail')] : []),
+      `🏅 ${t('Seviye', 'Level')} ${level}  •  ${sayi.format(veri.xp)} XP`,
       `${cubuk(kazanilan, gereken)}  ${sayi.format(kazanilan)}/${sayi.format(gereken)}`,
-      `⬆️ Sonraki seviye: ${sayi.format(Math.max(0, sonraki - veri.xp))} XP kaldı`,
-      ...(banka ? [`🏦 Bankada: ${sayi.format(banka)} XP`] : []),
+      t(`⬆️ Sonraki seviye: ${sayi.format(Math.max(0, sonraki - veri.xp))} XP kaldı`, `⬆️ Next level: ${sayi.format(Math.max(0, sonraki - veri.xp))} XP to go`),
+      ...(banka ? [`🏦 ${t('Bankada', 'In the bank')}: ${sayi.format(banka)} XP`] : []),
       ...(coin ? [`🪙 Coin: ${sayi.format(coin)}`] : []),
       ...(mulkler.length ? [mulkler.map((m) => `${m.mulk.ad} x${m.adet}`).join('  •  ')] : []),
       ...(nftler.length ? [`🖼️ NFT: ${nftler.map((n) => `#${n.no}`).join(' ')}`] : []),
       ...(sosyal.meslek ? [sosyal.meslek.ad] : []),
-      ...(sosyal.cete ? [`🏴 Çete: ${sosyal.cete}`] : []),
-      ...(sosyal.es ? [`💍 Eşi: ${mentionOf(sosyal.es)}`] : []),
+      ...(sosyal.cete ? [`🏴 ${t('Çete', 'Gang')}: ${sosyal.cete}`] : []),
+      ...(sosyal.es ? [`💍 ${t('Eşi', 'Spouse')}: ${mentionOf(sosyal.es)}`] : []),
       '',
-      `💬 ${sayi.format(veri.messages)} mesaj  •  😂 ${sayi.format(veri.stickers)} sticker` +
-        `  •  🎤 ${sayi.format(veri.voices)} ses`,
+      `💬 ${sayi.format(veri.messages)} ${t('mesaj', 'messages')}  •  😂 ${sayi.format(veri.stickers)} ${t('sticker', 'stickers')}` +
+        `  •  🎤 ${sayi.format(veri.voices)} ${t('ses', 'voice notes')}`,
     ]
 
     await sock.sendMessage(

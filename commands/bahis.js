@@ -1,18 +1,25 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
-import { argumanlariAyir, kumarOyna, MIN_BAHIS, yaziTura, yuzCoz } from '../lib/kumar.js'
+import { argumanlariAyir, degerAdi, kumarOyna, MIN_BAHIS, yaziTura, yuzCoz } from '../lib/kumar.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'bahis',
-  aliases: ['bet', 'yazıturabahis'],
-  description: 'XP\'ne yazı-tura bahsi — bilirsen ikiye katlanır',
-  usage: '.bahis <miktar|hepsi|yarısı> [yazı|tura]',
-  details: [
+  en: 'bet',
+  aliases: ['yazıturabahis', 'coinbet'],
+  description: t('XP\'ne yazı-tura bahsi — bilirsen ikiye katlanır', 'Bet your XP on a coin flip — double it if you guess right'),
+  usage: t('.bahis <miktar|hepsi|yarısı> [yazı|tura]', '.bet <amount|all|half> [heads|tails]'),
+  details: t([
     `Örnek: \`.bahis 100 tura\` — tura gelirse +100 XP, yazı gelirse −100 XP.`,
     'Yüz yazılmazsa senin yerine rastgele seçilir.',
     `\`hepsi\` bütün XP'ni, \`yarısı\` yarısını basar. En az ${MIN_BAHIS} XP.`,
     'Kaybedilen XP seviyeni de düşürebilir. Kasa her grupta ayrıdır.',
-  ],
+  ], [
+    'Example: `.bet 100 tails` — tails wins +100 XP, heads loses 100 XP.',
+    'If you don\'t pick a side, one is picked for you.',
+    `\`all\` bets all your XP, \`half\` bets half. Minimum ${MIN_BAHIS} XP.`,
+    'Lost XP can lower your level. The house is separate in every group.',
+  ]),
   category: 'kumar',
   cooldown: 5,
   ownerOnly: false,
@@ -22,7 +29,7 @@ export default {
 
     const { miktar, secim } = argumanlariAyir(args)
     if (secim && !yuzCoz(secim)) {
-      await sock.sendMessage(from, { text: '🪙 `yazı` ya da `tura` yaz. Örnek: `.bahis 100 tura`' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('🪙 `yazı` ya da `tura` yaz. Örnek: `.bahis 100 tura`', '🪙 Type `heads` or `tails`. Example: `.bet 100 tails`') }, { quoted: msg })
       return
     }
     const yuz = yuzCoz(secim) || (Math.random() < 0.5 ? 'Yazı' : 'Tura')
@@ -33,7 +40,7 @@ export default {
       sahip: sansliMi(sender, parsed.senderPn),
       miktarArg: miktar,
       cevir: () => yaziTura(yuz),
-      anlat: (s) => [`🪙 Senin seçimin: *${yuz}*`, `Para döndü… *${s.sonuc}*!`],
+      anlat: (s) => [t(`🪙 Senin seçimin: *${yuz}*`, `🪙 Your pick: *${degerAdi(yuz)}*`), t(`Para döndü… *${s.sonuc}*!`, `The coin flips… *${degerAdi(s.sonuc)}*!`)],
     })
   },
 }

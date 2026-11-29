@@ -1,7 +1,7 @@
 import { requireGroup } from '../lib/group.js'
 import { getLeaderboard, seviye } from '../lib/stats.js'
 import { displayName } from '../lib/target.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 const MADALYA = ['🥇', '🥈', '🥉']
@@ -10,13 +10,17 @@ const MAX_LIMIT = 25
 
 export default {
   name: 'top',
-  aliases: ['sıralama', 'siralama', 'liderlik'],
-  description: 'Gruptaki en yüksek XP\'ye sahip kullanıcıları sıralar',
+  en: 'top',
+  aliases: ['sıralama', 'siralama', 'liderlik', 'leaderboard'],
+  description: t('Gruptaki en yüksek XP\'ye sahip kullanıcıları sıralar', 'Ranks the users with the most XP in the group'),
   usage: '.top  —  .top 5',
-  details: [
+  details: t([
     '`.top` → ilk 10, `.top 5` → ilk 5 (en fazla 25).',
     'Sıralama XP\'ye göredir ve her grupta ayrıdır.',
-  ],
+  ], [
+    '`.top` → top 10, `.top 5` → top 5 (at most 25).',
+    'The ranking is by XP and separate per group.',
+  ]),
   category: 'istatistik',
   ownerOnly: false,
 
@@ -33,7 +37,7 @@ export default {
     if (!sira.length) {
       await sock.sendMessage(
         from,
-        { text: 'Henüz XP kaydı yok. Biraz sohbet edin, tablo dolmaya başlar.' },
+        { text: t('Henüz XP kaydı yok. Biraz sohbet edin, tablo dolmaya başlar.', 'No XP recorded yet. Chat a bit and the table fills up.') },
         { quoted: msg },
       )
       return
@@ -42,13 +46,13 @@ export default {
     const lines = sira.map((row, index) => {
       const isaret = MADALYA[index] || `${index + 1}.`
       return `${isaret} ${displayName(row.user_jid)} — ${sayi.format(row.xp)} XP ` +
-        `(Sv ${seviye(row.xp)})`
+        `(${t('Sv', 'Lv')} ${seviye(row.xp)})`
     })
 
     await sock.sendMessage(
       from,
       {
-        text: [`🏆 *XP Sıralaması* (ilk ${sira.length})`, '', ...lines].join('\n'),
+        text: [t(`🏆 *XP Sıralaması* (ilk ${sira.length})`, `🏆 *XP Ranking* (top ${sira.length})`), '', ...lines].join('\n'),
       },
       { quoted: msg },
     )

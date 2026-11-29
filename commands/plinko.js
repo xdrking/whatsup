@@ -1,6 +1,7 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
-import { argumanlariAyir, kumarOyna, MIN_BAHIS, MIN_KUMAR_BAKIYESI, PLINKO_RISK, PLINKO_SIRA, plinkoAt, plinkoRiskCoz } from '../lib/kumar.js'
+import { argumanlariAyir, degerAdi, kumarOyna, MIN_BAHIS, MIN_KUMAR_BAKIYESI, PLINKO_RISK, PLINKO_SIRA, plinkoAt, plinkoRiskCoz } from '../lib/kumar.js'
+import { t } from '../lib/dil.js'
 
 const tablo = (risk, kutu = -1) =>
   PLINKO_RISK[risk].map((c, i) => (i === kutu ? `[${c}]` : String(c))).join(' ')
@@ -8,9 +9,10 @@ const tablo = (risk, kutu = -1) =>
 export default {
   name: 'plinko',
   aliases: ['pachinko'],
-  description: 'Topu bırak, çivilerden sekip düştüğü kutunun çarpanını al',
-  usage: '.plinko <miktar|hepsi|yarısı> [düşük|orta|yüksek]',
-  details: [
+  en: 'plinko',
+  description: t('Topu bırak, çivilerden sekip düştüğü kutunun çarpanını al', 'Drop the ball, it bounces off the pegs and pays the box it lands in'),
+  usage: t('.plinko <miktar|hepsi|yarısı> [düşük|orta|yüksek]', '.plinko <amount|all|half> [low|medium|high]'),
+  details: t([
     '🎯 *Nasıl oynanır*',
     '1. `.plinko <miktar> <risk>` yaz, top hemen düşer. Tek mesajlık oyun, cevap beklemez.',
     `2. Top ${PLINKO_SIRA} sıra çividen geçer, her çivide rastgele sola (↙) ya da sağa (↘) seker.`,
@@ -21,7 +23,18 @@ export default {
     'Risk büyüdükçe kenarlar büyür, orta küçülür.',
     '📝 *Örnek*: `.plinko 1000` (orta risk), `.plinko hepsi yüksek`',
     `En az ${MIN_BAHIS} XP basılır, cüzdanda en az ${MIN_KUMAR_BAKIYESI} XP olmalı.`,
-  ],
+  ], [
+    '🎯 *How to play*',
+    '1. Type `.plinko <amount> <risk>`, the ball drops right away. One-message game, no waiting.',
+    `2. The ball passes ${PLINKO_SIRA} rows of pegs and bounces left (↙) or right (↘) at random.`,
+    '3. You get the multiplier of the box it lands in: bet 1000 XP, land on 5x → 5,000 XP.',
+    'Boxes under 1x return part of the bet: 0.5x means half.',
+    '📊 *Boxes* (left to right; the middle ones are common, the edges rare)',
+    ...Object.keys(PLINKO_RISK).map((r) => `${degerAdi(r)}: ${tablo(r)}`),
+    'Higher risk makes the edges bigger and the middle smaller.',
+    '📝 *Example*: `.plinko 1000` (medium risk), `.plinko all high`',
+    `Minimum bet ${MIN_BAHIS} XP, and you need at least ${MIN_KUMAR_BAKIYESI} XP in your wallet.`,
+  ]),
   category: 'kumar',
   cooldown: 5,
   ownerOnly: false,
@@ -32,7 +45,7 @@ export default {
     const { miktar, secim } = argumanlariAyir(args)
     const risk = plinkoRiskCoz(secim)
     if (!risk) {
-      await sock.sendMessage(from, { text: '🔴 Risk `düşük`, `orta` ya da `yüksek` olmalı.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('🔴 Risk `düşük`, `orta` ya da `yüksek` olmalı.', '🔴 Risk must be `low`, `medium` or `high`.') }, { quoted: msg })
       return
     }
 
@@ -43,12 +56,12 @@ export default {
       miktarArg: miktar,
       cevir: () => plinkoAt(risk),
       anlat: (s) => [
-        `🔴 *PLINKO* (${risk} risk)`,
+        `🔴 *PLINKO* (${degerAdi(risk)} risk)`,
         '',
         s.yol.map((x) => (x ? '↘' : '↙')).join(' '),
         tablo(risk, s.kutu),
         '',
-        `Top *${s.carpan}x* kutusuna düştü.`,
+        t(`Top *${s.carpan}x* kutusuna düştü.`, `The ball landed in the *${s.carpan}x* box.`),
       ],
     })
   },

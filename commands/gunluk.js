@@ -1,16 +1,22 @@
 import { binlik } from '../lib/sayi.js'
 import { claimDaily, getStats, seviye } from '../lib/stats.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'günlük',
-  aliases: ['gunluk', 'daily'],
-  description: 'Günde bir kez XP ödülü — her gün üst üste alırsan büyür',
-  usage: '.günlük',
-  details: [
+  en: 'daily',
+  aliases: ['gunluk'],
+  description: t('Günde bir kez XP ödülü — her gün üst üste alırsan büyür', 'XP reward once a day — grows if you claim it every day'),
+  usage: t('.günlük', '.daily'),
+  details: t([
     'Günde bir kez XP verir; gün Türkiye saatiyle 00:00\'da yenilenir.',
-    'Üst üste her gün alırsan ödül büyür: 1. gün 20, 2. gün 25 … 7. günden itibaren 50 XP.',
+    'Üst üste her gün alırsan ödül 7. güne kadar büyür; tutar oyun ödülleri gibi coin kuruyla artar.',
     'Bir gün kaçırırsan seri 1\'den başlar. Seri her grupta ayrı tutulur.',
-  ],
+  ], [
+    'Gives XP once a day; the day resets at 00:00 Turkey time.',
+    'Claim it every day and the reward grows until day 7; the amount grows with the coin rate like game rewards.',
+    'Miss a day and the streak starts again from 1. Streaks are separate per group.',
+  ]),
   category: 'ekonomi',
   ownerOnly: false,
 
@@ -19,7 +25,7 @@ export default {
     const sonuc = claimDaily({ chatJid: from, userJid: sender })
 
     if (!sonuc) {
-      await sock.sendMessage(from, { text: '🎁 Günlük ödül şu an kullanılamıyor.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('🎁 Günlük ödül şu an kullanılamıyor.', '🎁 The daily reward is not available right now.') }, { quoted: msg })
       return
     }
 
@@ -28,8 +34,8 @@ export default {
         from,
         {
           text: [
-            '🎁 Bugünkü ödülünü zaten aldın.',
-            `🔥 Seri: ${sonuc.seri} gün  •  Yarın: +${binlik(sonuc.yarin)} XP`,
+            t('🎁 Bugünkü ödülünü zaten aldın.', '🎁 You already claimed today\'s reward.'),
+            t(`🔥 Seri: ${sonuc.seri} gün  •  Yarın: +${binlik(sonuc.yarin)} XP`, `🔥 Streak: ${sonuc.seri} days  •  Tomorrow: +${binlik(sonuc.yarin)} XP`),
           ].join('\n'),
         },
         { quoted: msg },
@@ -39,13 +45,13 @@ export default {
 
     const lines = [
       `🎁 *+${binlik(sonuc.miktar)} XP*`,
-      `🔥 Seri: ${sonuc.seri} gün`,
+      t(`🔥 Seri: ${sonuc.seri} gün`, `🔥 Streak: ${sonuc.seri} days`),
     ]
 
     const yeniSeviye = seviye(once + sonuc.miktar)
-    if (yeniSeviye > seviye(once)) lines.push(`🆙 Seviye ${yeniSeviye} oldun!`)
+    if (yeniSeviye > seviye(once)) lines.push(t(`🆙 Seviye ${yeniSeviye} oldun!`, `🆙 You reached level ${yeniSeviye}!`))
 
-    lines.push('', 'Yarın da gel, seri bozulmasın.')
+    lines.push('', t('Yarın da gel, seri bozulmasın.', 'Come back tomorrow to keep the streak.'))
 
     await sock.sendMessage(from, { text: lines.join('\n') }, { quoted: msg })
   },

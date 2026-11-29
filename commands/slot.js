@@ -1,18 +1,24 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
 import { IKILI_CARPAN, kumarOyna, MIN_BAHIS, SEMBOLLER, slotCevir } from '../lib/kumar.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'slot',
+  en: 'slot',
   aliases: ['slots', 'kumar', 'makine'],
-  description: 'XP\'ne slot makinesi çevir',
-  usage: '.slot <miktar|hepsi|yarısı>',
-  details: [
+  description: t('XP\'ne slot makinesi çevir', 'Spin the slot machine with your XP'),
+  usage: t('.slot <miktar|hepsi|yarısı>', '.slot <amount|all|half>'),
+  details: t([
     'Üç makara döner. Üçü aynı gelirse büyük ödül, ikisi aynıysa bahsin ' +
       `${IKILI_CARPAN} katı geri döner.`,
     'Üçlü ödüller: ' + SEMBOLLER.map((x) => `${x.s} ${x.uclu}x`).join('  '),
     `\`hepsi\` bütün XP'ni, \`yarısı\` yarısını basar. En az ${MIN_BAHIS} XP.`,
-  ],
+  ], [
+    `Three reels spin. Three of a kind pays big, two of a kind returns ${IKILI_CARPAN}x your bet.`,
+    'Three of a kind: ' + SEMBOLLER.map((x) => `${x.s} ${x.uclu}x`).join('  '),
+    `\`all\` bets all your XP, \`half\` bets half. Minimum ${MIN_BAHIS} XP.`,
+  ]),
   category: 'kumar',
   cooldown: 5,
   ownerOnly: false,
@@ -29,8 +35,8 @@ export default {
       anlat: (s) => {
         const satir = [`🎰 [ ${s.makaralar.join(' | ')} ]`]
         if (s.carpan >= 25) satir.push('💥 *JACKPOT!*')
-        else if (s.carpan > IKILI_CARPAN) satir.push(`🔥 Üçlü! *${s.carpan}x*`)
-        else if (s.carpan) satir.push(`İkili: *${s.carpan}x*`)
+        else if (s.carpan > IKILI_CARPAN) satir.push(t(`🔥 Üçlü! *${s.carpan}x*`, `🔥 Three of a kind! *${s.carpan}x*`))
+        else if (s.carpan) satir.push(t(`İkili: *${s.carpan}x*`, `Pair: *${s.carpan}x*`))
         return satir
       },
     })

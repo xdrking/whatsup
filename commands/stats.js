@@ -1,7 +1,7 @@
 import { formatAgo } from '../lib/activity.js'
 import { botHesabiMi, getBusiestHour, getStats, seviye } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 
@@ -15,13 +15,17 @@ function saatAraligi(hour) {
 
 export default {
   name: 'stats',
+  en: 'stats',
   aliases: ['istatistik', 'ist'],
-  description: 'Kullanıcının mesaj/sticker/ses istatistiklerini gösterir',
-  usage: '.stats  —  .stats @kişi  —  bir mesajı yanıtlayarak .stats',
-  details: [
+  description: t('Kullanıcının mesaj/sticker/ses istatistiklerini gösterir', 'Shows a user\'s message/sticker/voice stats'),
+  usage: t('.stats  —  .stats @kişi  —  bir mesajı yanıtlayarak .stats', '.stats  —  .stats @someone  —  reply to a message with .stats'),
+  details: t([
     'Kendin için `.stats`; başkası için etiketle ya da mesajını yanıtla.',
     'Mesaj, sticker, ses sayıları ve en aktif olduğun saat. Sayaçlar her grupta ayrıdır.',
-  ],
+  ], [
+    '`.stats` for yourself; tag someone or reply to their message for others.',
+    'Message, sticker and voice counts and your most active hour. Counters are separate per group.',
+  ]),
   category: 'istatistik',
   ownerOnly: false,
 
@@ -29,7 +33,7 @@ export default {
     const [jid] = resolveTargets(parsed, { args, limit: 1, includeSender: true })
 
     if (botHesabiMi(jid) && jid !== parsed.sender && !isOwner) {
-      await sock.sendMessage(from, { text: '🤖 Botun hesabı gizli.' }, { quoted: msg })
+      await sock.sendMessage(from, { text: t('🤖 Botun hesabı gizli.', '🤖 The bot\'s account is private.') }, { quoted: msg })
       return
     }
 
@@ -41,8 +45,9 @@ export default {
       await sock.sendMessage(
         from,
         {
-          text: `${mentionOf(jid)} için henüz kayıt yok. İstatistikler bot bu sohbette ` +
-            'çalışmaya başladıktan sonraki mesajlardan toplanır.',
+          text: t(`${mentionOf(jid)} için henüz kayıt yok. İstatistikler bot bu sohbette ` +
+            'çalışmaya başladıktan sonraki mesajlardan toplanır.', `No records for ${mentionOf(jid)} yet. Stats are collected from messages ` +
+            'sent after the bot started running in this chat.'),
           mentions: [jid],
         },
         { quoted: msg },
@@ -52,14 +57,14 @@ export default {
 
     const lines = [
       `👤 ${mentionOf(jid)}`,
-      `💬 ${sayi.format(veri.messages)} mesaj`,
-      `😂 ${sayi.format(veri.stickers)} sticker`,
-      `🎤 ${sayi.format(veri.voices)} ses`,
-      `🕐 En aktif saat: ${enAktif ? saatAraligi(enAktif.hour) : 'bilinmiyor'}`,
-      `🏆 XP: ${sayi.format(veri.xp)}  (Seviye ${seviye(veri.xp)})`,
+      `💬 ${sayi.format(veri.messages)} ${t('mesaj', 'messages')}`,
+      `😂 ${sayi.format(veri.stickers)} ${t('sticker', 'stickers')}`,
+      `🎤 ${sayi.format(veri.voices)} ${t('ses', 'voice notes')}`,
+      `🕐 ${t('En aktif saat', 'Most active hour')}: ${enAktif ? saatAraligi(enAktif.hour) : t('bilinmiyor', 'unknown')}`,
+      `🏆 XP: ${sayi.format(veri.xp)}  (${t('Seviye', 'Level')} ${seviye(veri.xp)})`,
     ]
 
-    if (veri.last_seen) lines.push(`🕒 Son mesaj: ${formatAgo(veri.last_seen)}`)
+    if (veri.last_seen) lines.push(`🕒 ${t('Son mesaj', 'Last message')}: ${formatAgo(veri.last_seen)}`)
 
     await sock.sendMessage(
       from,

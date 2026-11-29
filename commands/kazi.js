@@ -1,17 +1,23 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
 import { argumanlariAyir, KAZI_ODULLERI, kaziCevir, kumarOyna, MIN_BAHIS } from '../lib/kumar.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'kazı',
-  aliases: ['kazi', 'kazıkazan', 'kazikazan'],
-  description: 'Kazı kazan kartı — 3 aynı sembol kazandırır',
-  usage: '.kazı <miktar|hepsi|yarısı>',
-  details: [
+  en: 'scratch',
+  aliases: ['kazi', 'kazıkazan', 'kazikazan', 'scratchcard'],
+  description: t('Kazı kazan kartı — 3 aynı sembol kazandırır', 'Scratch card — 3 matching symbols win'),
+  usage: t('.kazı <miktar|hepsi|yarısı>', '.scratch <amount|all|half>'),
+  details: t([
     '9 kutulu kart açılır, 3 aynı sembol çıkarsa ödül senindir.',
     'Ödüller: ' + KAZI_ODULLERI.map((o) => `${o.s} ${o.carpan}x`).join('  '),
     `\`hepsi\` bütün XP'ni, \`yarısı\` yarısını basar. En az ${MIN_BAHIS} XP.`,
-  ],
+  ], [
+    'A 9-box card is revealed; 3 matching symbols win.',
+    'Prizes: ' + KAZI_ODULLERI.map((o) => `${o.s} ${o.carpan}x`).join('  '),
+    `\`all\` bets all your XP, \`half\` bets half. Minimum ${MIN_BAHIS} XP.`,
+  ]),
   category: 'kumar',
   cooldown: 5,
   ownerOnly: false,
@@ -27,8 +33,8 @@ export default {
       cevir: () => kaziCevir(),
       anlat: (s) => {
         const k = s.kutular
-        const satir = ['🎟️ *KAZI KAZAN*', '', k.slice(0, 3).join(' '), k.slice(3, 6).join(' '), k.slice(6).join(' ')]
-        if (s.sembol) satir.push('', `Üç ${s.sembol}: *${s.carpan}x*`)
+        const satir = [t('🎟️ *KAZI KAZAN*', '🎟️ *SCRATCH CARD*'), '', k.slice(0, 3).join(' '), k.slice(3, 6).join(' '), k.slice(6).join(' ')]
+        if (s.sembol) satir.push('', t(`Üç ${s.sembol}: *${s.carpan}x*`, `Three ${s.sembol}: *${s.carpan}x*`))
         return satir
       },
     })
