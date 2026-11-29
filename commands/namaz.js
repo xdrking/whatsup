@@ -60,7 +60,7 @@ export default {
         await sock.sendMessage(from, { text: t(`🕌 "${yer}" diye bir yer bulamadım.`, `🕌 I could not find a place called "${yer}".`) }, { quoted: msg })
         return
       }
-      logger.error({ err, yer }, 'Namaz vakitleri alınamadı')
+      logger.error({ err, yer }, t('Namaz vakitleri alınamadı', 'Could not fetch prayer times'))
       await sock.sendMessage(from, { text: t('🕌 Namaz vakti servisi şu an cevap vermiyor.', '🕌 The prayer time service is not answering right now.') }, { quoted: msg })
       return
     }

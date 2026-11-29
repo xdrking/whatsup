@@ -85,9 +85,9 @@ export default {
         `👛 ${t('Cüzdan', 'Wallet')}: ${binlik(s.xp)} XP`,
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.yatırım başarısız')
+      logger.error({ err, from }, t('.yatırım başarısız', '.yatırım failed'))
       await yaz(t('📊 Bir şeyler ters gitti.', '📊 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.yatırım hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.yatırım hata mesajı gönderilemedi', '.yatırım could not send error message')),
       )
     }
   },

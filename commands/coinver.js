@@ -22,7 +22,7 @@ export default {
 
     // Grupta yazılırsa hiçbir iz bırakmadan düşer: kimin coin bastığı görünmesin.
     if (parsed.isGroup) {
-      logger.info({ from }, '.coinver grupta yazıldı, yok sayıldı')
+      logger.info({ from }, t('.coinver grupta yazıldı, yok sayıldı', '.coinver typed in a group, ignored'))
       return
     }
 
@@ -41,7 +41,7 @@ export default {
       try {
         metadata = await groupMetadata(sock, grup)
       } catch (err) {
-        logger.warn({ err, grup }, '.coinver: grup bilgisi alınamadı')
+        logger.warn({ err, grup }, t('.coinver: grup bilgisi alınamadı', '.coinver: could not fetch group info'))
         await yaz(t('❌ Grup bulunamadı. Id doğru mu, bot o grupta mı?', '❌ Group not found. Is the id right, is the bot in that group?'))
         return
       }
@@ -65,7 +65,7 @@ export default {
         t(`🪙 Coin: ${sonuc.once} → ${sonuc.bakiye}`, `🪙 Coins: ${sonuc.once} → ${sonuc.bakiye}`),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err }, '.coinver başarısız')
+      logger.error({ err }, t('.coinver başarısız', '.coinver failed'))
       await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.'))
     }
   },

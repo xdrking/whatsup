@@ -52,7 +52,7 @@ async function karakterleriYukle() {
   if (!items.length) throw new Error('games/kimim.json kullanılabilir karakter içermiyor')
 
   if (items.length !== parsed.length) {
-    logger.warn({ atlanan: parsed.length - items.length }, 'Kimim havuzunda geçersiz kayıtlar atlandı')
+    logger.warn({ atlanan: parsed.length - items.length }, t('Kimim havuzunda geçersiz kayıtlar atlandı', 'Skipped invalid entries in whoami pool'))
   }
 
   karakterler = items
@@ -198,7 +198,7 @@ export async function start({ sock, msg, from, sender }) {
   try {
     await karakterleriYukle()
   } catch (err) {
-    logger.error({ err }, 'Kimim veri dosyası okunamadı')
+    logger.error({ err }, t('Kimim veri dosyası okunamadı', 'Could not read whoami data file'))
     await cevapla(sock, msg, from, { text: veriHatasi })
     return false
   }
@@ -238,7 +238,7 @@ export async function start({ sock, msg, from, sender }) {
   const id = result?.key?.id
   if (!id) {
     endGame(from)
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, kimim oyunu iptal edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, kimim oyunu iptal edildi', 'Could not get game message id, whoami cancelled'))
     await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }

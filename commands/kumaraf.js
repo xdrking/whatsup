@@ -46,8 +46,8 @@ export default {
       const hak = s.kalan === null ? '' : t(`\n(Bugün kalan hakkın: ${s.kalan})`, `\n(Rights left today: ${s.kalan})`)
       await yaz(t(`🎰 ${mentionOf(sender)}, ${mentionOf(hedef)} için kumar affı çıkardı. Masalar yeniden açık!${hak}`, `🎰 ${mentionOf(sender)} pardoned ${mentionOf(hedef)}\'s gambling. The tables are open again!${hak}`), [sender, hedef])
     } catch (err) {
-      logger.error({ err, from }, '.kumaraf başarısız')
-      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.kumaraf hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.kumaraf başarısız', '.kumaraf failed'))
+      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.kumaraf hata mesajı gönderilemedi', '.kumaraf could not send error message')))
     }
   },
 }

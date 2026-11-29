@@ -47,8 +47,8 @@ export default {
 
       await start({ sock, msg, from, sender, senderPn: parsed.senderPn, giris })
     } catch (err) {
-      logger.error({ err, from }, '.poker başarısız')
-      await yaz(t('🃏 Bir şeyler ters gitti.', '🃏 Something went wrong.')).catch((e) => logger.error({ err: e }, '.poker hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.poker başarısız', '.poker failed'))
+      await yaz(t('🃏 Bir şeyler ters gitti.', '🃏 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.poker hata mesajı gönderilemedi', '.poker could not send error message')))
     }
   },
 }

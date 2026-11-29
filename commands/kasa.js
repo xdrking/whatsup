@@ -147,8 +147,8 @@ export default {
       if (!d) return await yaz(KAPALI)
       await yaz(durumMetni(d))
     } catch (err) {
-      logger.error({ err, from }, '.kasa başarısız')
-      await yaz(t('🎁 Bir şeyler ters gitti.', '🎁 Something went wrong.')).catch((e) => logger.error({ err: e }, '.kasa hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.kasa başarısız', '.kasa failed'))
+      await yaz(t('🎁 Bir şeyler ters gitti.', '🎁 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.kasa hata mesajı gönderilemedi', '.kasa could not send error message')))
     }
   },
 }

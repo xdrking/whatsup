@@ -93,7 +93,7 @@ export function sosyalMotoru({ saat = Date.now } = {}) {
       try {
         return await S.medyaKaydet(dosya, ayar)
       } catch (err) {
-        logger.warn({ err: err.message }, 'Yüklenen dosya görsel değil')
+        logger.warn({ err: err.message }, t('Yüklenen dosya görsel değil', 'Uploaded file is not an image'))
         return null
       }
     },
@@ -339,7 +339,7 @@ function medyaGonder(res, ortak, ad, onbellek) {
   if (!ad || !existsSync(S.medyaYolu(ad))) return ortak.gonder(res, 404, '', DUZ)
   res.writeHead(200, { ...ortak.guvenlik, 'Content-Type': 'image/webp', 'Cache-Control': onbellek })
   createReadStream(S.medyaYolu(ad)).on('error', (err) => {
-    logger.error({ err }, 'Medya gönderilemedi')
+    logger.error({ err }, t('Medya gönderilemedi', 'Could not send media'))
     res.destroy()
   }).pipe(res)
 }
@@ -484,7 +484,7 @@ export async function sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor
       try {
         S.gazeteKontrol(chat, now, xpVer)
       } catch (err) {
-        logger.error({ err, chat }, 'Haftalık gazete yazılamadı')
+        logger.error({ err, chat }, t('Haftalık gazete yazılamadı', 'Could not write weekly gazette'))
       }
       const once = Number(url.searchParams.get('once')) || 0
       const gonderiler = S.akis(chat, kim.user, { once })

@@ -150,9 +150,9 @@ export default {
         t('Kullanım: `.mülk al ev`  •  `.mülk sat ev`  •  `.mülk topla`  •  `.mülk devret @kişi ev`  •  `.mülk yükselt ev 4`', 'Usage: `.property buy house`  •  `.property sell house`  •  `.property collect`  •  `.property give @user house`  •  `.property upgrade house 4`'),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.mülk başarısız')
+      logger.error({ err, from }, t('.mülk başarısız', '.mülk failed'))
       await yaz(t('🏠 Bir şeyler ters gitti.', '🏠 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.mülk hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.mülk hata mesajı gönderilemedi', '.mülk could not send error message')),
       )
     }
   },

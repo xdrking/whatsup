@@ -107,9 +107,9 @@ export default {
 
       await yaz(lines.join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.çark başarısız')
+      logger.error({ err, from }, t('.çark başarısız', '.çark failed'))
       await yaz(t('🎡 Bir şeyler ters gitti.', '🎡 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.çark hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.çark hata mesajı gönderilemedi', '.çark could not send error message')),
       )
     }
   },

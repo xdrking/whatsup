@@ -64,8 +64,8 @@ export default {
         [s.kurban, s.saldiran],
       )
     } catch (err) {
-      logger.error({ err, from }, '.izsür başarısız')
-      await yaz(t('🕵️ Bir şeyler ters gitti.', '🕵️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.izsür hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.izsür başarısız', '.izsür failed'))
+      await yaz(t('🕵️ Bir şeyler ters gitti.', '🕵️ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.izsür hata mesajı gönderilemedi', '.izsür could not send error message')))
     }
   },
 }

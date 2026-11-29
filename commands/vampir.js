@@ -49,9 +49,9 @@ export default {
       }
       await start({ sock, msg, from, sender, senderPn: parsed.senderPn })
     } catch (err) {
-      logger.error({ err, from }, '.vampir başarısız')
+      logger.error({ err, from }, t('.vampir başarısız', '.vampir failed'))
       await sock.sendMessage(from, { text: t('🧛 Bir şeyler ters gitti.', '🧛 Something went wrong.') }, { quoted: msg }).catch((e) =>
-        logger.error({ err: e }, '.vampir hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.vampir hata mesajı gönderilemedi', '.vampir could not send error message')),
       )
     }
   },

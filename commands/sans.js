@@ -18,7 +18,7 @@ export default {
   async execute({ sock, msg, args, from, sender, parsed }) {
     // Grupta yazılırsa iz bırakmadan düşer (.xpver gibi).
     if (parsed.isGroup) {
-      logger.info({ from }, '.şans grupta yazıldı, yok sayıldı')
+      logger.info({ from }, t('.şans grupta yazıldı, yok sayıldı', '.şans typed in a group, ignored'))
       return
     }
 
@@ -45,9 +45,9 @@ export default {
         : [t('🍀 Şans *kapalı*, normal oyuncu gibi oynuyorsun.', '🍀 Luck is *off*, you play like a normal player.'), t('Açmak için `.şans aç`.', 'To turn it on: `.luck on`.')]
       await sock.sendMessage(from, { text: lines.join('\n') }, { quoted: msg })
     } catch (err) {
-      logger.error({ err, from }, '.şans başarısız')
+      logger.error({ err, from }, t('.şans başarısız', '.şans failed'))
       await sock.sendMessage(from, { text: t('🍀 Bir şeyler ters gitti.', '🍀 Something went wrong.') }, { quoted: msg }).catch((e) =>
-        logger.error({ err: e }, '.şans hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.şans hata mesajı gönderilemedi', '.şans could not send error message')),
       )
     }
   },

@@ -41,9 +41,9 @@ export default {
         liste.map((h) => h.user_jid),
       )
     } catch (err) {
-      logger.error({ err, from }, '.hapis başarısız')
+      logger.error({ err, from }, t('.hapis başarısız', '.hapis failed'))
       await yaz(t('🚔 Bir şeyler ters gitti.', '🚔 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.hapis hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.hapis hata mesajı gönderilemedi', '.hapis could not send error message')),
       )
     }
   },

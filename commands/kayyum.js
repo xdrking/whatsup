@@ -78,8 +78,8 @@ export default {
         mentions,
       )
     } catch (err) {
-      logger.error({ err, from }, '.kayyum başarısız')
-      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.kayyum hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.kayyum başarısız', '.kayyum failed'))
+      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.kayyum hata mesajı gönderilemedi', '.kayyum could not send error message')))
     }
   },
 }

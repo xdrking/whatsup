@@ -66,9 +66,9 @@ export default {
         [hedef],
       )
     } catch (err) {
-      logger.error({ err, from }, '.ödül başarısız')
+      logger.error({ err, from }, t('.ödül başarısız', '.ödül failed'))
       await yaz(t('🎯 Bir şeyler ters gitti.', '🎯 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.ödül hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.ödül hata mesajı gönderilemedi', '.ödül could not send error message')),
       )
     }
   },

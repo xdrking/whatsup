@@ -30,7 +30,7 @@ export default {
 
   async execute({ sock, msg, from, args, parsed }) {
     if (parsed.isGroup) {
-      logger.info({ from }, '.yonetim grupta yazıldı, yok sayıldı')
+      logger.info({ from }, t('.yonetim grupta yazıldı, yok sayıldı', '.yonetim typed in a group, ignored'))
       return
     }
     const yaz = (text) => sock.sendMessage(from, { text }, { quoted: msg })
@@ -74,7 +74,7 @@ export default {
 
       return await yaz(KULLANIM)
     } catch (err) {
-      logger.error({ err, from }, '.yonetim başarısız')
+      logger.error({ err, from }, t('.yonetim başarısız', '.yonetim failed'))
       await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.'))
     }
   },

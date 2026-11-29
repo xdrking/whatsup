@@ -45,8 +45,8 @@ export default {
         ? t(`🔒 Bankan kilitli: ${sureYaz(d.bitis - Date.now())} kaldı.\nHemen açmak için \`.fidye öde\` (${binlik(d.tutar)} XP)`, `🔒 Your bank is locked: ${sureYaz(d.bitis - Date.now())} left.\nTo unlock now: \`.ransom pay\` (${binlik(d.tutar)} XP)`)
         : t('🔓 Bankan kilitli değil.', '🔓 Your bank is not locked.'))
     } catch (err) {
-      logger.error({ err, from }, '.fidye başarısız')
-      await yaz(t('🔒 Bir şeyler ters gitti.', '🔒 Something went wrong.')).catch((e) => logger.error({ err: e }, '.fidye hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.fidye başarısız', '.fidye failed'))
+      await yaz(t('🔒 Bir şeyler ters gitti.', '🔒 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.fidye hata mesajı gönderilemedi', '.fidye could not send error message')))
     }
   },
 }

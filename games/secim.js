@@ -28,7 +28,7 @@ export function secimSonucunuZamanla({ sock, chatJid, makam, bitis }) {
 
   const zamanlayici = setTimeout(() => {
     kurulu.delete(anahtar)
-    duyur(sock, chatJid).catch((err) => logger.error({ err, chatJid }, 'Seçim sonucu gönderilemedi'))
+    duyur(sock, chatJid).catch((err) => logger.error({ err, chatJid }, t('Seçim sonucu gönderilemedi', 'Could not send election result')))
   }, Math.max(0, bitis - Date.now()) + 1000)
   zamanlayici.unref?.()
 }

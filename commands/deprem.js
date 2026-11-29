@@ -74,7 +74,7 @@ export default {
     try {
       olaylar = await getJson(`${AFAD_URL}?${params}`, { timeoutMs: 10_000 })
     } catch (err) {
-      logger.error({ err }, 'Deprem listesi alınamadı')
+      logger.error({ err }, t('Deprem listesi alınamadı', 'Could not fetch earthquake list'))
       await sock.sendMessage(from, { text: t('🌍 AFAD servisi şu an cevap vermiyor.', '🌍 The AFAD service is not answering right now.') }, { quoted: msg })
       return
     }

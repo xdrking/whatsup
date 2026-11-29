@@ -45,7 +45,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   // Seyirciler oyun mesajına yanıt verse de düelloya karışamaz.
   if (!state.oyuncular.includes(parsed.sender)) {
-    logger.debug({ from, sender: parsed.sender }, 'Düelloda oyuncu olmayan yanıtı yok sayıldı')
+    logger.debug({ from, sender: parsed.sender }, t('Düelloda oyuncu olmayan yanıtı yok sayıldı', 'Ignored duel reply from non-player'))
     return
   }
 
@@ -158,7 +158,7 @@ export async function start({ sock, msg, from, sender, rakip }) {
   const id = result?.key?.id
   if (!id) {
     endGame(from)
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, düello iptal edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, düello iptal edildi', 'Could not get game message id, duel cancelled'))
     await cevapla(sock, msg, from, { text: t('Düello başlatılamadı, tekrar dener misin?', 'The duel could not start, can you try again?') })
     return false
   }

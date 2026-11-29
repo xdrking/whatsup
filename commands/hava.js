@@ -97,7 +97,7 @@ export default {
         { quoted: msg },
       )
     } catch (err) {
-      logger.error({ err, sehir }, 'Hava durumu alınamadı')
+      logger.error({ err, sehir }, t('Hava durumu alınamadı', 'Could not fetch weather'))
       await sock.sendMessage(
         from,
         { text: t('🌡️ Hava durumu servisi şu an cevap vermiyor.', '🌡️ The weather service is not answering right now.') },

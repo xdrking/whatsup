@@ -104,7 +104,7 @@ export default {
     } catch (err) {
       // Tepki temizlenmezse mesajda kalıcı olarak ⏳ görünür.
       await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
-      logger.error({ err, efekt: ad }, 'Fotoğraf efekti uygulanamadı')
+      logger.error({ err, efekt: ad }, t('Fotoğraf efekti uygulanamadı', 'Could not apply photo effect'))
       throw err
     }
   },

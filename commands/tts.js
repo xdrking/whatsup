@@ -71,7 +71,7 @@ export default {
     } catch (err) {
       // Tepki temizlenmezse mesajda kalıcı olarak ⏳ görünür.
       await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
-      logger.error({ err, lang, chars: text.length }, 'Seslendirme başarısız')
+      logger.error({ err, lang, chars: text.length }, t('Seslendirme başarısız', 'Text to speech failed'))
       throw err
     }
   },

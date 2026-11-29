@@ -56,7 +56,7 @@ export default {
     const yaz = (text) => sock.sendMessage(from, { text }, { quoted: msg })
 
     if (parsed.isGroup) {
-      logger.info({ from }, '.reborn grupta yazıldı, yok sayıldı')
+      logger.info({ from }, t('.reborn grupta yazıldı, yok sayıldı', '.reborn typed in a group, ignored'))
       return
     }
 
@@ -76,7 +76,7 @@ export default {
       try {
         metadata = await groupMetadata(sock, grup)
       } catch (err) {
-        logger.error({ err, grup }, '.reborn grup bilgisi alınamadı')
+        logger.error({ err, grup }, t('.reborn grup bilgisi alınamadı', '.reborn could not fetch group info'))
         return await yaz(t('❌ Grup bulunamadı ya da bot grupta değil.', '❌ Group not found or the bot is not in it.'))
       }
       const ad = metadata.subject || 'Grup'
@@ -107,8 +107,8 @@ export default {
 
       await yaz(t(`♻️ *${ad}* grubunda oylama başladı. Sonuç ${DAKIKA} dakika sonra grupta. Durdurmak için: \`.reborn iptal ${grup}\``, `♻️ The vote started in *${ad}*. The result comes in the group in ${DAKIKA} minutes. To stop: \`.reborn cancel ${grup}\``))
     } catch (err) {
-      logger.error({ err }, '.reborn başarısız')
-      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.reborn hata mesajı gönderilemedi'))
+      logger.error({ err }, t('.reborn başarısız', '.reborn failed'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.reborn hata mesajı gönderilemedi', '.reborn could not send error message')))
     }
   },
 }

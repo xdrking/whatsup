@@ -115,7 +115,7 @@ export async function wordleOyna({ from, sender, tahmin, now = new Date() }) {
       if (!(await kelimeGecerli(kelime))) return { text: t(`🟩 *${trUpper(kelime)}* sözlükte yok, hakkın yanmadı.`, `🟩 *${trUpper(kelime)}* is not in the dictionary, no guess used.`) }
     } catch (err) {
       if (!(err instanceof WordServiceError)) throw err
-      logger.warn({ err, from }, 'Wordle kelimesi doğrulanamadı')
+      logger.warn({ err, from }, t('Wordle kelimesi doğrulanamadı', 'Could not validate wordle word'))
       return { text: t('🟩 Sözlük servisine ulaşılamıyor, hakkın yanmadı. Birazdan tekrar dene.', '🟩 The dictionary is not reachable, no guess used. Try again shortly.') }
     }
   }

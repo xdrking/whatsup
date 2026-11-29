@@ -142,7 +142,7 @@ export function buyukVurgunlar(chat, adet = 12) {
       WHERE k.chat_jid = ? AND k.user_jid != ? AND k.en_buyuk > 0
       ORDER BY k.en_buyuk DESC LIMIT ?`).all(chat, bot, adet)
   } catch (err) {
-    logger.error({ err, chat }, 'Büyük vurgunlar okunamadı')
+    logger.error({ err, chat }, t('Büyük vurgunlar okunamadı', 'Could not read big wins'))
     return []
   }
 }
@@ -235,7 +235,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if ((sonReborn(el.chat)?.no ?? 0) !== el.reborn) return sonucYaz(k, { oyun: el.oyun, hata: t('Reborn geldi, açık elin kapandı.', 'Reborn happened, your open hand was closed.') })
     const s = kumarOde({ oyun: el.oyun, chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme, tavansiz: true })
     if (!s) {
-      logger.error({ chat: el.chat, oyun: el.oyun }, 'Panel kumar ödemesi yazılamadı')
+      logger.error({ chat: el.chat, oyun: el.oyun }, t('Panel kumar ödemesi yazılamadı', 'Could not write panel gambling payout'))
       return sonucYaz(k, { oyun: el.oyun, hata: t('Sonuç yazılamadı.', 'The result could not be saved.'), el: gorunum(el, true) })
     }
     sonucYaz(k, { oyun: el.oyun, bahis: el.bahis, taban: el.taban, sebep, el: gorunum(el, true), once: s.xp - s.fark, xp: s.xp, fark: s.fark, kesilen: s.kesilen })

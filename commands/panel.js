@@ -46,7 +46,7 @@ export default {
         // Şifre grupta göründü: mesajı silmeyi dene, şifreyi kaydetme.
         if (args.length > 1) {
           await sock.sendMessage(from, { delete: msg.key }).catch((err) =>
-            logger.warn({ err, from }, '.panel: grupta yazılan şifre silinemedi'),
+            logger.warn({ err, from }, t('.panel: grupta yazılan şifre silinemedi', '.panel: could not delete password typed in the group')),
           )
           return await yaz(t('🔐 Şifreni grupta yazdın, kaydetmedim. Bota *özelden* başka bir şifreyle yaz.', '🔐 You wrote your password in the group, I didn\'t save it. DM the bot with a different password.'))
         }
@@ -84,8 +84,8 @@ export default {
         t('Açık oturumların kapandı, yeni şifreyle gir.', 'Your open sessions were closed, log in with the new password.'),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.panel başarısız')
-      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.panel hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.panel başarısız', '.panel failed'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.panel hata mesajı gönderilemedi', '.panel could not send error message')))
     }
   },
 }

@@ -46,9 +46,9 @@ export default {
 
       await yaz(lines.join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.özet başarısız')
+      logger.error({ err, from }, t('.özet başarısız', '.özet failed'))
       await yaz(t('📰 Bir şeyler ters gitti.', '📰 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.özet hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.özet hata mesajı gönderilemedi', '.özet could not send error message')),
       )
     }
   },

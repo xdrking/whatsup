@@ -115,7 +115,7 @@ export async function start({ sock, msg, from, sender, senderPn }) {
   try {
     await kartlariYukle()
   } catch (err) {
-    logger.error({ err }, 'games/tabu.json okunamadı')
+    logger.error({ err }, t('games/tabu.json okunamadı', 'Could not read games/tabu.json'))
     await sock.sendMessage(from, { text: t('❌ Tabu kartları okunamadı.', '❌ Could not read the taboo cards.') }, { quoted: msg })
     return
   }
@@ -145,7 +145,7 @@ export async function start({ sock, msg, from, sender, senderPn }) {
   try {
     await sock.sendMessage(state.dmJid, { text: kartMetni(state.kart, t('🤫 *Tabu kartın*', '🤫 *Your taboo card*')) })
   } catch (err) {
-    logger.error({ err, from }, 'Tabu kartı özelden gönderilemedi')
+    logger.error({ err, from }, t('Tabu kartı özelden gönderilemedi', 'Could not send taboo card privately'))
     endGame(from)
     await sock.sendMessage(from, { text: t('❌ Kartı özelden gönderemedim. Bota bir kez özelden yazıp tekrar dene.', '❌ I could not send you the card in private. Message the bot privately once and try again.') }, { quoted: msg })
     return
@@ -167,7 +167,7 @@ export async function start({ sock, msg, from, sender, senderPn }) {
 
   const id = result?.key?.id
   if (!id) {
-    logger.error({ from }, 'Tabu mesajının id\'si alınamadı, oyun iptal edildi')
+    logger.error({ from }, t('Tabu mesajının id\'si alınamadı, oyun iptal edildi', 'Could not get taboo message id, game cancelled'))
     endGame(from)
     return
   }

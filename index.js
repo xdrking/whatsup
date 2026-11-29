@@ -11,6 +11,7 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys'
 import qrcode from 'qrcode-terminal'
 import logger, { baileysLogger } from './lib/logger.js'
+import { t } from './lib/dil.js'
 import { handleMessage } from './lib/handler.js'
 import { gonderilenMesaj, trackOutgoing } from './lib/outgoing.js'
 import { grupOnbellekSil, soketGrupBilgisi } from './lib/group.js'
@@ -69,14 +70,14 @@ async function connect() {
 
     // printQRInTerminal deprecated; QR bu event'ten alınıp elle basılır.
     if (qr) {
-      logger.info('QR kodu telefondan okut: WhatsApp > Bağlı cihazlar > Cihaz bağla')
+      logger.info(t('QR kodu telefondan okut: WhatsApp > Bağlı cihazlar > Cihaz bağla', 'Scan the QR code with your phone: WhatsApp > Linked devices > Link a device'))
       qrcode.generate(qr, { small: true })
     }
 
     if (connection === 'open') {
       reconnectAttempts = 0
       acikSoket = sock
-      logger.info('Bağlantı kuruldu. Bot hazır.')
+      logger.info(t('Bağlantı kuruldu. Bot hazır.', 'Connected. Bot ready.'))
     }
 
     if (connection === 'close') {
@@ -87,17 +88,17 @@ async function connect() {
       // bilgileri artık geçersiz, yeni QR gerekiyor.
       if (statusCode === DisconnectReason.loggedOut) {
         logger.error(
-          `Oturum kapatıldı. "${AUTH_DIR}" klasörünü sil ve botu yeniden başlatıp yeni QR okut.`,
+          t(`Oturum kapatıldı. "${AUTH_DIR}" klasörünü sil ve botu yeniden başlatıp yeni QR okut.`, `Logged out. Delete the "${AUTH_DIR}" folder, restart the bot and scan a new QR.`),
         )
         return
       }
 
       const delay = Math.min(2 ** reconnectAttempts * 1000, MAX_BACKOFF_MS)
       reconnectAttempts += 1
-      logger.warn({ statusCode, delay }, 'Bağlantı koptu, yeniden bağlanılacak')
+      logger.warn({ statusCode, delay }, t('Bağlantı koptu, yeniden bağlanılacak', 'Connection lost, reconnecting'))
 
       setTimeout(() => {
-        connect().catch((err) => logger.error({ err }, 'Yeniden bağlanma başarısız'))
+        connect().catch((err) => logger.error({ err }, t('Yeniden bağlanma başarısız', 'Reconnect failed')))
       }, delay)
     }
   })
@@ -130,7 +131,7 @@ async function connect() {
       try {
         await handleMessage({ sock, msg, commands })
       } catch (err) {
-        logger.error({ err }, 'Mesaj işlenirken beklenmeyen hata')
+        logger.error({ err }, t('Mesaj işlenirken beklenmeyen hata', 'Unexpected error while handling message'))
       }
     }
   })
@@ -140,12 +141,12 @@ async function connect() {
 
 async function main() {
   commands = await loadCommands()
-  logger.info(`${new Set(commands.values()).size} komut yüklendi`)
+  logger.info(t(`${new Set(commands.values()).size} komut yüklendi`, `${new Set(commands.values()).size} commands loaded`))
   yonetimDongusu(() => acikSoket)
   await connect()
 }
 
 main().catch((err) => {
-  logger.error({ err }, 'Bot başlatılamadı')
+  logger.error({ err }, t('Bot başlatılamadı', 'Could not start bot'))
   process.exit(1)
 })

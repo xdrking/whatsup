@@ -113,8 +113,8 @@ export default {
       )
       await yaz(satirlar.join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.kripto başarısız')
-      await yaz(t('🟠 Bir şeyler ters gitti.', '🟠 Something went wrong.')).catch((e) => logger.error({ err: e }, '.kripto hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.kripto başarısız', '.kripto failed'))
+      await yaz(t('🟠 Bir şeyler ters gitti.', '🟠 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.kripto hata mesajı gönderilemedi', '.kripto could not send error message')))
     }
   },
 }

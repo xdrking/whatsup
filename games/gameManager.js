@@ -1,4 +1,5 @@
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 // Oyun durumu bilerek yalnızca bellekte: bot yeniden başlarsa yarım kalan
 // oyunlar düşer, bu kabul edilen davranıştır (bkz. CLAUDE.md, durum tablosu).
@@ -28,7 +29,7 @@ function zamanlayiciKur(state) {
     // grup kalıcı olarak "zaten aktif bir oyun var" durumunda kilitlenir.
     Promise.resolve()
       .then(() => state.onTimeout?.())
-      .catch((err) => logger.error({ err, chatJid: state.chatJid }, 'Oyun zaman aşımı mesajı gönderilemedi'))
+      .catch((err) => logger.error({ err, chatJid: state.chatJid }, t('Oyun zaman aşımı mesajı gönderilemedi', 'Could not send game timeout message')))
       .finally(() => endGame(state.chatJid))
   }, sure)
 
@@ -46,7 +47,7 @@ export function startGame(chatJid, state) {
   activeGames.set(chatJid, oyun)
   zamanlayiciKur(oyun)
 
-  logger.info({ chatJid, tip: oyun.type }, 'Oyun başladı')
+  logger.info({ chatJid, tip: oyun.type }, t('Oyun başladı', 'Game started'))
   return oyun
 }
 
@@ -62,10 +63,10 @@ export function endGame(chatJid) {
   try {
     state.onEnd?.(state)
   } catch (err) {
-    logger.error({ err, chatJid, tip: state.type }, 'Oyun kapanış kancası çalışmadı')
+    logger.error({ err, chatJid, tip: state.type }, t('Oyun kapanış kancası çalışmadı', 'Game end hook failed'))
   }
 
-  logger.info({ chatJid, tip: state.type }, 'Oyun bitti')
+  logger.info({ chatJid, tip: state.type }, t('Oyun bitti', 'Game ended'))
   return state
 }
 
@@ -117,7 +118,7 @@ export async function handleGameReply({ sock, msg, parsed }) {
   try {
     await state.onAnswer({ sock, msg, parsed, state, body })
   } catch (err) {
-    logger.error({ err, chatJid: parsed.from, tip: state.type }, 'Oyun cevabı işlenemedi')
+    logger.error({ err, chatJid: parsed.from, tip: state.type }, t('Oyun cevabı işlenemedi', 'Could not process game answer'))
   }
 
   // Hata olsa bile mesaj tüketilmiş sayılır: oyun cevabı komut olarak

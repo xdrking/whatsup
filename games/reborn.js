@@ -39,7 +39,7 @@ async function ozeldenBildir({ sock, chatJid, state, hedefler, metin }) {
     try {
       await sock.sendMessage(dmAdresi(uye), { text: metin })
     } catch (err) {
-      logger.warn({ err, uye: uye.id }, 'Reborn özel mesajı gönderilemedi')
+      logger.warn({ err, uye: uye.id }, t('Reborn özel mesajı gönderilemedi', 'Could not send reborn DM'))
     }
   }
 }
@@ -70,9 +70,9 @@ async function bitir(sock, chatJid) {
 
   // Yedek alınamazsa sıfırlama yapılmaz: geri dönüşü olmayan işlem yedeksiz başlamasın.
   try {
-    logger.info({ chatJid, dosya: await yedekAl() }, 'Reborn öncesi yedek alındı')
+    logger.info({ chatJid, dosya: await yedekAl() }, t('Reborn öncesi yedek alındı', 'Pre-reborn backup taken'))
   } catch (err) {
-    logger.error({ err, chatJid }, 'Reborn öncesi yedek alınamadı')
+    logger.error({ err, chatJid }, t('Reborn öncesi yedek alınamadı', 'Could not take pre-reborn backup'))
     await sock.sendMessage(chatJid, { text: t(`♻️ Oylama kabul etti ama yedek alınamadı, reborn *yapılmadı*.\n${sayim}`, `♻️ The vote passed but the backup failed, the reborn was *not* applied.\n${sayim}`) })
     return
   }
@@ -149,7 +149,7 @@ export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
 
   const state = { uyeler, mesajId, oylar: new Map(), timer: null }
   state.timer = setTimeout(() => {
-    bitir(sock, chatJid).catch((err) => logger.error({ err, chatJid }, 'Reborn sonucu işlenemedi'))
+    bitir(sock, chatJid).catch((err) => logger.error({ err, chatJid }, t('Reborn sonucu işlenemedi', 'Could not process reborn result')))
   }, REBORN_SURE_MS)
   state.timer.unref?.()
   oylamalar.set(chatJid, state)
@@ -166,7 +166,7 @@ export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
   // Oylamayı başlatan zaten biliyor, ona yazılmaz.
   const hedefler = katilimcilar.filter((u) => jidNormalizedUser(u.id) !== sahip)
   ozeldenBildir({ sock, chatJid, state, hedefler, metin: dm })
-    .catch((err) => logger.error({ err, chatJid }, 'Reborn özel mesajları yarıda kaldı'))
+    .catch((err) => logger.error({ err, chatJid }, t('Reborn özel mesajları yarıda kaldı', 'Reborn DMs interrupted')))
 
   return true
 }
@@ -203,7 +203,7 @@ export async function rebornYaniti({ sock, msg, parsed }) {
     state.oylar.set(parsed.sender, oy)
     await sock.sendMessage(parsed.from, { react: { text: oy === 'evet' ? '✅' : '❌', key: msg.key } })
   } catch (err) {
-    logger.error({ err, chatJid: parsed.from }, 'Reborn yanıtı işlenemedi')
+    logger.error({ err, chatJid: parsed.from }, t('Reborn yanıtı işlenemedi', 'Could not process reborn reply'))
   }
   return true
 }

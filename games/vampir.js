@@ -36,7 +36,7 @@ function fazZamanla(state, ms, faz, fn) {
   state.fazTimer = setTimeout(() => {
     if (!oyunda(state)) return temizle(state)
     if (state.faz !== faz) return
-    fn().catch((err) => logger.error({ err, chatJid: state.chatJid, faz }, 'Vampir fazı ilerletilemedi'))
+    fn().catch((err) => logger.error({ err, chatJid: state.chatJid, faz }, t('Vampir fazı ilerletilemedi', 'Could not advance vampire phase')))
   }, ms)
   state.fazTimer.unref?.()
   touchGame(state.chatJid)
@@ -139,7 +139,7 @@ async function geceBaslat(state, giris = '') {
     try {
       await state.sock.sendMessage(o.pn, { text: [t(`🌙 *Gece ${state.gece}*`, `🌙 *Night ${state.gece}*`), '', ozelListe(state, o)].join('\n') })
     } catch (err) {
-      logger.error({ err, chatJid: state.chatJid }, 'Vampir gece listesi özelden gönderilemedi')
+      logger.error({ err, chatJid: state.chatJid }, t('Vampir gece listesi özelden gönderilemedi', 'Could not send vampire night list privately'))
     }
   }
   // Listeler giderken herkes eylemini yapmış olabilir: gece o zaman zaten kapanmıştır.
@@ -235,7 +235,7 @@ async function lobiBitir(state) {
     try {
       await sock.sendMessage(o.pn, { text: rolMetni(state, o) })
     } catch (err) {
-      logger.error({ err, chatJid }, 'Vampir rolü özelden gönderilemedi')
+      logger.error({ err, chatJid }, t('Vampir rolü özelden gönderilemedi', 'Could not send vampire role privately'))
       ulasmayan.push(o)
     }
   }
@@ -442,7 +442,7 @@ export async function start({ sock, msg, from, sender, senderPn }) {
   const result = await sock.sendMessage(from, { text: lobiMetni(state), mentions: [sender] }, { quoted: msg })
   const id = result?.key?.id
   if (!id) {
-    logger.error({ from }, 'Vampir lobi mesajının id\'si alınamadı, oyun iptal edildi')
+    logger.error({ from }, t('Vampir lobi mesajının id\'si alınamadı, oyun iptal edildi', 'Could not get vampire lobby message id, game cancelled'))
     temizle(state)
     endGame(from)
     return

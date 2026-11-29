@@ -38,7 +38,7 @@ export default {
       const cevap = await wordleOyna({ from, sender, tahmin: args.length > 1 ? args.join(' ') : args[0] })
       await sock.sendMessage(from, cevap, { quoted: msg })
     } catch (err) {
-      logger.error({ err, from }, '.wordle başarısız')
+      logger.error({ err, from }, t('.wordle başarısız', '.wordle failed'))
       await sock.sendMessage(from, { text: t('🟩 Wordle şu an açılamadı.', '🟩 Wordle could not be opened right now.') }, { quoted: msg })
     }
   },

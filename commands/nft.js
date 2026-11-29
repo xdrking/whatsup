@@ -149,8 +149,8 @@ export default {
 
       await yaz(t(`🖼️ Fiyatlar: ${Object.values(NADIRLIK).map((n) => `${n.ad} ${sulyYaz(n.fiyat * BIRIM)}`).join(', ')}\nKullanım: \`.nft\``, `🖼️ Prices: ${Object.values(NADIRLIK).map((n) => `${n.ad} ${sulyYaz(n.fiyat * BIRIM)}`).join(', ')}\nUsage: \`.nft\``))
     } catch (err) {
-      logger.error({ err, from }, '.nft başarısız')
-      await yaz(t('🖼️ Bir şeyler ters gitti.', '🖼️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.nft hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.nft başarısız', '.nft failed'))
+      await yaz(t('🖼️ Bir şeyler ters gitti.', '🖼️ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.nft hata mesajı gönderilemedi', '.nft could not send error message')))
     }
   },
 }

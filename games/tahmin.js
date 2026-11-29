@@ -83,7 +83,7 @@ export async function start({ sock, msg, from, sender }) {
 
   const id = result?.key?.id
   if (!id) {
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, tahmin iptal edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, tahmin iptal edildi', 'Could not get game message id, guess game cancelled'))
     endGame(from)
     return
   }

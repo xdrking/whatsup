@@ -112,7 +112,7 @@ export async function start({ sock, msg, from, sender, sanik, miktar, harc, sebe
 
   const id = result?.key?.id
   if (!id) {
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, .dava iptal edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, .dava iptal edildi', 'Could not get game message id, .sue cancelled'))
     endGame(from)
     return
   }

@@ -83,8 +83,8 @@ export default {
         [hedef],
       )
     } catch (err) {
-      logger.error({ err, from }, '.sustur başarısız')
-      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.sustur hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.sustur başarısız', '.sustur failed'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.sustur hata mesajı gönderilemedi', '.sustur could not send error message')))
     }
   },
 }

@@ -92,8 +92,8 @@ export default {
       }
       await yaz(durumMetni(d))
     } catch (err) {
-      logger.error({ err, from }, '.offshore başarısız')
-      await yaz(t('🏝️ Bir şeyler ters gitti.', '🏝️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.offshore hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.offshore başarısız', '.offshore failed'))
+      await yaz(t('🏝️ Bir şeyler ters gitti.', '🏝️ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.offshore hata mesajı gönderilemedi', '.offshore could not send error message')))
     }
   },
 }

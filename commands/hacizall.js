@@ -51,9 +51,9 @@ export default {
         [sender, ...s.kurbanlar.map((k) => k.jid), ...s.sigortalilar],
       )
     } catch (err) {
-      logger.error({ err, from }, '.hacizall başarısız')
+      logger.error({ err, from }, t('.hacizall başarısız', '.hacizall failed'))
       await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.hacizall hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.hacizall hata mesajı gönderilemedi', '.hacizall could not send error message')),
       )
     }
   },

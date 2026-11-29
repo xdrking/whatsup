@@ -93,7 +93,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     try {
       yonetimM.uyariTuru()
     } catch (err) {
-      logger.error({ err }, 'Yönetim uyarı turu başarısız')
+      logger.error({ err }, t('Yönetim uyarı turu başarısız', 'Admin alert cycle failed'))
     }
   }, 60_000).unref()
   // Kimliği bulunmayan girişte de scrypt çalışır: yanıt süresinden hesabın varlığı anlaşılmasın.
@@ -138,7 +138,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     const ip = istemciIp(req)
     const { izin, bekleMs } = sinir.dene(ip)
     if (!izin) {
-      logger.warn({ ip }, 'Panel girişi sınıra takıldı')
+      logger.warn({ ip }, t('Panel girişi sınıra takıldı', 'Panel login hit the rate limit'))
       return gonder(res, 429, girisSayfasi(bekleMetni(bekleMs)), { 'Retry-After': String(Math.ceil(bekleMs / 1000)) })
     }
 
@@ -148,23 +148,23 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     // Kimlik boşsa yönetici girişidir (eski panel şifresi), doluysa oyuncu.
     if (!kimlik) {
       if (!(await sifreDogru(sifre, sifreHash))) {
-        logger.warn({ ip }, 'Panelde yanlış şifre')
+        logger.warn({ ip }, t('Panelde yanlış şifre', 'Wrong panel password'))
         return gonder(res, 401, girisSayfasi(t('Şifre yanlış.', 'Wrong password.')))
       }
       sinir.basarili(ip)
-      logger.info({ ip }, 'Panele yönetici girişi yapıldı')
+      logger.info({ ip }, t('Panele yönetici girişi yapıldı', 'Admin logged in to panel'))
       return yonlendir(res, '/', { 'Set-Cookie': cerez(oturum.ac({ tur: 'yonetici' }), OTURUM_SANIYE) })
     }
 
     const hesaplar = girisHesaplari(kimlik)
     const hesap = hesaplar[0]
     if (!(await sifreDogru(sifre, hesap?.sifre ?? (await sahteHash))) || !hesap) {
-      logger.warn({ ip }, 'Panelde yanlış oyuncu girişi')
+      logger.warn({ ip }, t('Panelde yanlış oyuncu girişi', 'Wrong player login on panel'))
       return gonder(res, 401, girisSayfasi(t('Numara, LID ya da şifre yanlış.', 'Wrong number, LID or password.'), kimlik))
     }
 
     sinir.basarili(ip)
-    logger.info({ ip }, 'Panele oyuncu girişi yapıldı')
+    logger.info({ ip }, t('Panele oyuncu girişi yapıldı', 'Player logged in to panel'))
     const veriler = { tur: 'oyuncu', numara: hesap.numara, lid: hesap.lid, surum: hesap.surum }
     return yonlendir(res, '/s', { 'Set-Cookie': cerez(oturum.ac(veriler), OTURUM_SANIYE) })
   }
@@ -280,7 +280,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     })
     createReadStream(dosya)
       .on('error', (err) => {
-        logger.error({ err }, 'Yedek gönderilemedi')
+        logger.error({ err }, t('Yedek gönderilemedi', 'Could not send backup'))
         res.destroy()
       })
       .pipe(res)
@@ -407,7 +407,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
 
   const sunucu = http.createServer((req, res) => {
     isle(req, res).catch((err) => {
-      logger.error({ err, url: req.url }, 'Panel isteği başarısız')
+      logger.error({ err, url: req.url }, t('Panel isteği başarısız', 'Panel request failed'))
       if (!res.headersSent) gonder(res, 500, hataSayfasi(t('Bir şeyler ters gitti.', 'Something went wrong.')))
       else res.destroy()
     })

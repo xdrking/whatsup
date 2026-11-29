@@ -19,7 +19,7 @@ async function pickMeme() {
     const data = await fetchJson(API_URL)
 
     if (data?.nsfw || data?.spoiler) {
-      logger.info({ subreddit: data.subreddit }, 'NSFW/spoiler meme atlandı')
+      logger.info({ subreddit: data.subreddit }, t('NSFW/spoiler meme atlandı', 'Skipped NSFW/spoiler meme'))
       continue
     }
 
@@ -69,7 +69,7 @@ export default {
     } catch (err) {
       // Dış servis: yavaşlık ve kesinti beklenen durum, bot bunun için çökmez.
       await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
-      logger.error({ err }, 'Meme alınamadı')
+      logger.error({ err }, t('Meme alınamadı', 'Could not fetch meme'))
       await sock.sendMessage(
         from,
         { text: t('Meme servisi şu an cevap vermiyor. Biraz sonra tekrar dene.', 'The meme service is not answering right now. Try again in a bit.') },

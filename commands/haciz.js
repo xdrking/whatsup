@@ -87,9 +87,9 @@ export default {
         [hedef],
       )
     } catch (err) {
-      logger.error({ err, from }, '.haciz başarısız')
+      logger.error({ err, from }, t('.haciz başarısız', '.haciz failed'))
       await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.haciz hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.haciz hata mesajı gönderilemedi', '.haciz could not send error message')),
       )
     }
   },

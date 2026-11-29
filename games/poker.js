@@ -47,7 +47,7 @@ function zamanla(state, ms, fn) {
   const adim = ++state.adim
   state.timer = setTimeout(() => {
     if (!masada(state) || state.adim !== adim) return
-    fn().catch((err) => logger.error({ err, chatJid: state.chatJid }, 'Poker zamanlayıcısı işlenemedi'))
+    fn().catch((err) => logger.error({ err, chatJid: state.chatJid }, t('Poker zamanlayıcısı işlenemedi', 'Could not process poker timer')))
   }, ms)
   state.timer.unref?.()
   touchGame(state.chatJid)
@@ -168,7 +168,7 @@ async function kartlariGonder(state) {
         text: t(`🃏 El ${state.masa.el}\nKartların: *${kartlarYaz(o.kartlar)}*\nÖnündeki çip: ${binlik(o.stack)}`, `🃏 Hand ${state.masa.el}\nYour cards: *${kartlarYaz(o.kartlar)}*\nYour chips: ${binlik(o.stack)}`),
       })
     } catch (err) {
-      logger.error({ err, chatJid: state.chatJid }, 'Poker kartları özelden gönderilemedi')
+      logger.error({ err, chatJid: state.chatJid }, t('Poker kartları özelden gönderilemedi', 'Could not send poker cards privately'))
       ulasmayan.push(o)
     }
   }
@@ -386,7 +386,7 @@ export async function start({ sock, msg, from, sender, senderPn, giris }) {
   const result = await sock.sendMessage(from, { text: lobiMetni(state), mentions: [sender] }, { quoted: msg })
   const id = result?.key?.id
   if (!id) {
-    logger.error({ from }, 'Poker lobi mesajının id\'si alınamadı, masa kapatıldı')
+    logger.error({ from }, t('Poker lobi mesajının id\'si alınamadı, masa kapatıldı', 'Could not get poker lobby message id, table closed'))
     temizle(state)
     endGame(from)
     kapanisMetni(state, '')

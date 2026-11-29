@@ -63,7 +63,7 @@ export default {
         : t('✅ Akışa düştü.', '✅ Posted to the feed.'))
     } catch (err) {
       if (medya) medyaSil(medya)
-      logger.error({ err }, 'Mesaj akışa paylaşılamadı')
+      logger.error({ err }, t('Mesaj akışa paylaşılamadı', 'Could not share message to feed'))
       await yanit(t('❌ Paylaşılamadı, biraz sonra yeniden dene.', '❌ Could not share, try again in a bit.'))
     }
   },

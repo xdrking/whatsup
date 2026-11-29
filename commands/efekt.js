@@ -89,7 +89,7 @@ export default {
     } catch (err) {
       // Tepki temizlenmezse mesajda kalıcı olarak ⏳ görünür.
       await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
-      logger.error({ err, efekt: ad }, 'Ses efekti uygulanamadı')
+      logger.error({ err, efekt: ad }, t('Ses efekti uygulanamadı', 'Could not apply sound effect'))
       throw err
     }
   },

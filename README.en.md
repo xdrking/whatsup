@@ -64,7 +64,7 @@ PANEL_PORT=
 
 `OWNER_NUMBER` defines the bot owner: only they run `ownerOnly` commands, they skip cooldowns and
 can use `.endgame`, `.mute` and `.unmute` in every group. If WhatsApp only sends a `...@lid` id in
-private chats, put that value (from the log line `Yetkisiz komut denemesi` (logs stay in Turkish), or the "You" line
+private chats, put that value (from the log line `Unauthorised command attempt`, or the "You" line
 of `.id` in a group) into `OWNER_LID`.
 
 ## Language
@@ -88,7 +88,7 @@ With `BOT_DIL=en`:
 - Fun pools (`data/en/`) and game pools (`games/en/`: words, quiz, who-am-I, emoji, taboo) are English.
   `.word` and `.wordle` check words against an English dictionary instead of the Turkish TDK.
 - Numbers are written as `1,000,000`; amounts can be typed as `50 million`, `1.5 billion`, `50m`.
-- The web panel is still in Turkish for now.
+- The web panel (casino, social section, admin panel) and the log lines are in English too.
 
 ## Defaults of a new installation
 

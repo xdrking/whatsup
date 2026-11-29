@@ -45,7 +45,7 @@ export default {
     try {
       satir = await pickRandom(dosya, from)
     } catch (err) {
-      logger.error({ err, dosya }, 'Doğruluk/cesaret havuzu okunamadı')
+      logger.error({ err, dosya }, t('Doğruluk/cesaret havuzu okunamadı', 'Could not read truth/dare pool'))
       await sock.sendMessage(
         from,
         { text: t(`\`data/${dosya}\` okunamadı; dosya eksik, bozuk ya da boş olabilir.`, `Could not read \`data/${dosya}\`; the file may be missing, broken or empty.`) },

@@ -22,7 +22,7 @@ export default {
     try {
       cevap = await pickRandom('8top.json', from)
     } catch (err) {
-      logger.error({ err }, '8top havuzu okunamadı')
+      logger.error({ err }, t('8top havuzu okunamadı', 'Could not read 8ball pool'))
       await sock.sendMessage(
         from,
         { text: t('`data/8top.json` okunamadı; dosya eksik, bozuk ya da boş olabilir.', 'Could not read `data/8top.json`; the file may be missing, broken or empty.') },

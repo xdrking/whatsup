@@ -6,6 +6,7 @@ import { etkinlikHatirlat } from '../lib/sosyal.js'
 import { sunucuKur } from './sunucu.js'
 import { DATA_DIR, veriAc } from './veri.js'
 import { yedekAl } from './yedek.js'
+import { t } from '../lib/dil.js'
 
 const SAAT_MS = 60 * 60 * 1000
 const port = Number(process.env.PANEL_PORT) || 8787
@@ -13,7 +14,7 @@ const sifreHash = process.env.PANEL_SIFRE_HASH
 const yedekKlasoru = path.join(DATA_DIR, 'yedek')
 
 if (!sifreHash) {
-  logger.error('PANEL_SIFRE_HASH yok. `npm run panel:sifre` çalıştırıp çıkan satırı .env dosyasına ekle.')
+  logger.error(t('PANEL_SIFRE_HASH yok. `npm run panel:sifre` çalıştırıp çıkan satırı .env dosyasına ekle.', 'PANEL_SIFRE_HASH missing. Run `npm run panel:sifre` and add the printed line to .env.'))
   process.exit(1)
 }
 
@@ -22,9 +23,9 @@ const veri = veriAc()
 async function yedekle() {
   try {
     const alinan = await yedekAl(veri.db, yedekKlasoru)
-    if (alinan) logger.info({ alinan }, 'Veritabanı yedeklendi')
+    if (alinan) logger.info({ alinan }, t('Veritabanı yedeklendi', 'Database backed up'))
   } catch (err) {
-    logger.error({ err }, 'Veritabanı yedeklenemedi')
+    logger.error({ err }, t('Veritabanı yedeklenemedi', 'Could not back up database'))
   }
 }
 
@@ -36,10 +37,10 @@ setInterval(() => {
   try {
     etkinlikHatirlat()
   } catch (err) {
-    logger.error({ err }, 'Etkinlik hatırlatması yazılamadı')
+    logger.error({ err }, t('Etkinlik hatırlatması yazılamadı', 'Could not write event reminder'))
   }
 }, 5 * 60 * 1000)
 
 sunucuKur({ sifreHash, veri, yedekKlasoru }).listen(port, '127.0.0.1', () => {
-  logger.info({ port }, 'Panel hazır')
+  logger.info({ port }, t('Panel hazır', 'Panel ready'))
 })

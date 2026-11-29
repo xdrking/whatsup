@@ -46,9 +46,9 @@ export default {
           : t(`🕶️ Plan hazır. Bir sonraki vergide %${KACIS_YUZDESI} şansla kaçarsın, yakalanırsan ${KACIS_CEZA_KATI} kat ceza ve ${HAPIS_SAATI} saat hapis.`, `🕶️ Plan set. On your next tax you escape with a ${KACIS_YUZDESI}% chance; if caught, a ${KACIS_CEZA_KATI}x fine and ${HAPIS_SAATI} hours in jail.`),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.vergikaçır başarısız')
+      logger.error({ err, from }, t('.vergikaçır başarısız', '.vergikaçır failed'))
       await yaz(t('🕶️ Bir şeyler ters gitti.', '🕶️ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.vergikaçır hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.vergikaçır hata mesajı gönderilemedi', '.vergikaçır could not send error message')),
       )
     }
   },

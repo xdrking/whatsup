@@ -41,9 +41,9 @@ export default {
         t(`💰 Toplam: ${binlik(s.toplam)} XP`, `💰 Total: ${binlik(s.toplam)} XP`),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.teşvik başarısız')
+      logger.error({ err, from }, t('.teşvik başarısız', '.teşvik failed'))
       await yaz(t('🎁 Bir şeyler ters gitti.', '🎁 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.teşvik hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.teşvik hata mesajı gönderilemedi', '.teşvik could not send error message')),
       )
     }
   },

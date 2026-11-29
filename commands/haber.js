@@ -28,7 +28,7 @@ export default {
       }
       await sock.sendMessage(from, { text: haberMetni(haber) }, { quoted: msg })
     } catch (err) {
-      logger.error({ err }, '.haber gönderilemedi')
+      logger.error({ err }, t('.haber gönderilemedi', 'Could not send .news'))
       await sock.sendMessage(from, { text: t('📰 Haber servisi şu an çalışmıyor.', '📰 The news service is not working right now.') }, { quoted: msg })
     }
   },

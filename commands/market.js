@@ -109,9 +109,9 @@ export default {
 
       await yaz(lines.join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.market başarısız')
+      logger.error({ err, from }, t('.market başarısız', '.market failed'))
       await yaz(t('🛒 Bir şeyler ters gitti.', '🛒 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.market hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.market hata mesajı gönderilemedi', '.market could not send error message')),
       )
     }
   },

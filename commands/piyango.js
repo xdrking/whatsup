@@ -69,9 +69,9 @@ export default {
         biletler.map((b) => b.user_jid),
       )
     } catch (err) {
-      logger.error({ err, from }, '.piyango başarısız')
+      logger.error({ err, from }, t('.piyango başarısız', '.piyango failed'))
       await yaz(t('🎫 Bir şeyler ters gitti.', '🎫 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.piyango hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.piyango hata mesajı gönderilemedi', '.piyango could not send error message')),
       )
     }
   },

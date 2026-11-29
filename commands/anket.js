@@ -55,7 +55,7 @@ export default {
         poll: { name: soru, values: secenekler, selectableCount: 1 },
       })
     } catch (err) {
-      logger.error({ err, from }, 'Anket gönderilemedi')
+      logger.error({ err, from }, t('Anket gönderilemedi', 'Could not send poll'))
       await sock.sendMessage(from, { text: t('📊 Anket açılamadı.', '📊 Could not open the poll.') }, { quoted: msg })
     }
   },

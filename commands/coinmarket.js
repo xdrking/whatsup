@@ -113,9 +113,9 @@ export default {
         t('Mülkler için `.mülk`', 'Property: `.property`'),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.coinmarket başarısız')
+      logger.error({ err, from }, t('.coinmarket başarısız', '.coinmarket failed'))
       await yaz(t('🪙 Bir şeyler ters gitti.', '🪙 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.coinmarket hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.coinmarket hata mesajı gönderilemedi', '.coinmarket could not send error message')),
       )
     }
   },

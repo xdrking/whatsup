@@ -119,9 +119,9 @@ export default {
 
       await yaz(lines.join('\n'), s.yeniler.map((y) => y.user_jid))
     } catch (err) {
-      logger.error({ err, from }, '.seçim başarısız')
+      logger.error({ err, from }, t('.seçim başarısız', '.seçim failed'))
       await yaz(t('🗳️ Bir şeyler ters gitti.', '🗳️ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.seçim hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.seçim hata mesajı gönderilemedi', '.seçim could not send error message')),
       )
     }
   },

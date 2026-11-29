@@ -65,7 +65,7 @@ async function duyur(sock, { chatJid, userJid }, kurban, s) {
   try {
     await sock.sendMessage(chatJid, { text: metin, mentions: s.basarili || s.gizli ? [kurban, ...(keci ? [keci] : [])] : [userJid, kurban] })
   } catch (err) {
-    logger.error({ err, chatJid }, '.hack duyurusu gönderilemedi')
+    logger.error({ err, chatJid }, t('.hack duyurusu gönderilemedi', 'Could not send .hack announcement'))
   }
 }
 
@@ -154,8 +154,8 @@ export default {
           : t(`🚨 Yakalandın! ${HAPIS_SAATI} saat hapis. Kefalet: ${binlik(s.hapis.kefalet)} XP`, `🚨 You got caught! ${HAPIS_SAATI} hours in jail. Bail: ${binlik(s.hapis.kefalet)} XP`))
       await duyur(sock, a, a.hedef, s)
     } catch (err) {
-      logger.error({ err, from }, '.hack başarısız')
-      await yaz(t('💻 Bir şeyler ters gitti.', '💻 Something went wrong.')).catch((e) => logger.error({ err: e }, '.hack hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.hack başarısız', '.hack failed'))
+      await yaz(t('💻 Bir şeyler ters gitti.', '💻 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.hack hata mesajı gönderilemedi', '.hack could not send error message')))
     }
   },
 }

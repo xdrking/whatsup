@@ -72,7 +72,7 @@ export async function start({ sock, msg, from, sender }) {
   try {
     havuz = JSON.parse(await readFile(VERI, 'utf8')).filter((k) => [...k].length >= MIN_HARF)
   } catch (err) {
-    logger.error({ err }, 'games/kelimeler.json okunamadı')
+    logger.error({ err }, t('games/kelimeler.json okunamadı', 'Could not read games/kelimeler.json'))
     return yaz(t('🔀 Oyun şu an kullanılamıyor.', '🔀 The game is not available right now.'))
   }
 
@@ -106,7 +106,7 @@ export async function start({ sock, msg, from, sender }) {
 
   const id = result?.key?.id
   if (!id) {
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, karışık iptal edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, karışık iptal edildi', 'Could not get game message id, scramble cancelled'))
     endGame(from)
     return
   }

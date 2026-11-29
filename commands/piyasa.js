@@ -40,9 +40,9 @@ export default {
         sonraki.kod === olay.kod ? '' : t('🔮 Sıradaki olay sürpriz.', '🔮 The next event is a surprise.'),
       ].filter(Boolean).join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.piyasa başarısız')
+      logger.error({ err, from }, t('.piyasa başarısız', '.piyasa failed'))
       await yaz(t('🌐 Bir şeyler ters gitti.', '🌐 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.piyasa hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.piyasa hata mesajı gönderilemedi', '.piyasa could not send error message')),
       )
     }
   },

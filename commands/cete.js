@@ -201,9 +201,9 @@ export default {
 
       await durum(ortak)
     } catch (err) {
-      logger.error({ err, from }, '.çete başarısız')
+      logger.error({ err, from }, t('.çete başarısız', '.çete failed'))
       await yaz(t('🏴 Bir şeyler ters gitti.', '🏴 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.çete hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.çete hata mesajı gönderilemedi', '.çete could not send error message')),
       )
     }
   },

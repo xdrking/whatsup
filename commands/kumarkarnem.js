@@ -63,8 +63,8 @@ export default {
 
       await yaz(lines.join('\n'), [jid])
     } catch (err) {
-      logger.error({ err, from }, '.kumarkarnem başarısız')
-      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.kumarkarnem hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.kumarkarnem başarısız', '.kumarkarnem failed'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.kumarkarnem hata mesajı gönderilemedi', '.kumarkarnem could not send error message')))
     }
   },
 }

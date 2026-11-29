@@ -120,7 +120,7 @@ export async function bahisYap({ sock, msg, from, sender, miktar, at }) {
   }
 
   state.bahisler.set(sender, { miktar, at })
-  logger.info({ from, at, miktar }, 'Yarış bahsi alındı')
+  logger.info({ from, at, miktar }, t('Yarış bahsi alındı', 'Race bet taken'))
 
   const kalan = Math.max(0, Math.ceil((state.expiresAt - Date.now()) / 1000))
   await yaz({

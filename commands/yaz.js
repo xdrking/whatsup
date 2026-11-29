@@ -47,7 +47,7 @@ export default {
       })
       await sock.sendMessage(from, { sticker }, { quoted: msg })
     } catch (err) {
-      logger.error({ err }, 'Yazı sticker\'ı üretilemedi')
+      logger.error({ err }, t('Yazı sticker\'ı üretilemedi', 'Could not create text sticker'))
       throw err
     }
   },

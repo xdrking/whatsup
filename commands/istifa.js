@@ -40,9 +40,9 @@ export default {
         kalan > 0 ? t(`Yeni meslek için ${sureYaz(kalan)} beklemelisin.`, `You must wait ${sureYaz(kalan)} for a new job.`) : t('Yeni meslek seçebilirsin: `.meslek`', 'You can pick a new job: `.job`'),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.istifa başarısız')
+      logger.error({ err, from }, t('.istifa başarısız', '.istifa failed'))
       await yaz(t('💼 Bir şeyler ters gitti.', '💼 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.istifa hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.istifa hata mesajı gönderilemedi', '.istifa could not send error message')),
       )
     }
   },

@@ -6,6 +6,7 @@ import { getDb } from '../lib/db.js'
 import logger from '../lib/logger.js'
 import { pushAlicilari, pushSil } from '../lib/sosyal.js'
 import { yonetimPushSil } from '../lib/yonetim.js'
+import { t } from '../lib/dil.js'
 
 // Kullanıcı aboneliği kendisi gönderir, sunucu o adrese istek atar: yalnızca bilinen push
 // servislerine izin verilir, yoksa iç ağdaki bir adres kaydedilip sunucuya istek attırılırdı.
@@ -95,9 +96,9 @@ export function pushMotoru({ gonder = fetch, zamanlayici = setTimeout } = {}) {
         yonetimPushSil(endpoint)
       }
       // Gövde servisin sebebidir (Apple: {"reason":"BadJwtToken"}); adres yazılmaz, aboneliğin anahtarıdır.
-      else if (!yanit.ok) logger.warn({ status: yanit.status, servis: new URL(endpoint).hostname, sebep: (await yanit.text().catch(() => '')).slice(0, 200) }, 'Push servisi reddetti')
+      else if (!yanit.ok) logger.warn({ status: yanit.status, servis: new URL(endpoint).hostname, sebep: (await yanit.text().catch(() => '')).slice(0, 200) }, t('Push servisi reddetti', 'Push service refused'))
     } catch (err) {
-      logger.warn({ err: err.message }, 'Push gönderilemedi')
+      logger.warn({ err: err.message }, t('Push gönderilemedi', 'Could not send push'))
     }
   }
 

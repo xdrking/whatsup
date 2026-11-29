@@ -70,8 +70,8 @@ export default {
         [hedef],
       )
     } catch (err) {
-      logger.error({ err, from }, '.hazine başarısız')
-      await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) => logger.error({ err: e }, '.hazine hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.hazine başarısız', '.hazine failed'))
+      await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.hazine hata mesajı gönderilemedi', '.hazine could not send error message')))
     }
   },
 }

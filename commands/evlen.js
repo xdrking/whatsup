@@ -55,9 +55,9 @@ export default {
 
       await start({ sock, msg, from, sender, es, uyum: uyumluluk(sender, es) })
     } catch (err) {
-      logger.error({ err, from }, '.evlen başarısız')
+      logger.error({ err, from }, t('.evlen başarısız', '.evlen failed'))
       await yaz(t('💍 Bir şeyler ters gitti.', '💍 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.evlen hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.evlen hata mesajı gönderilemedi', '.evlen could not send error message')),
       )
     }
   },

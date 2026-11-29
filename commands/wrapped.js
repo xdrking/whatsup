@@ -143,9 +143,9 @@ export default {
       const gorsel = await wrappedKarti({ ...kart, seed: avatarJid, avatar: await fetchAvatar(sock, avatarJid) })
       await sock.sendMessage(from, { image: gorsel, caption: `🎁 *${kart.ust}* · ${kart.baslik}` }, { quoted: msg })
     } catch (err) {
-      logger.error({ err, from }, '.wrapped başarısız')
+      logger.error({ err, from }, t('.wrapped başarısız', '.wrapped failed'))
       await yaz(t('🎁 Özet hazırlanamadı, sonra dene.', '🎁 The summary couldn\'t be made, try later.')).catch((e) =>
-        logger.error({ err: e }, '.wrapped hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.wrapped hata mesajı gönderilemedi', '.wrapped could not send error message')),
       )
     }
   },

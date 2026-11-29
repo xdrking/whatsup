@@ -88,9 +88,9 @@ export default {
         [hedef],
       )
     } catch (err) {
-      logger.error({ err, from }, '.kart başarısız')
+      logger.error({ err, from }, t('.kart başarısız', '.kart failed'))
       await yaz(t('🃏 Bir şeyler ters gitti.', '🃏 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.kart hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.kart hata mesajı gönderilemedi', '.kart could not send error message')),
       )
     }
   },

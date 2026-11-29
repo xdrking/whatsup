@@ -132,9 +132,9 @@ export default {
         [kaynak, hedef],
       )
     } catch (err) {
-      logger.error({ err, from }, '.devret başarısız')
+      logger.error({ err, from }, t('.devret başarısız', '.devret failed'))
       await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.devret hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.devret hata mesajı gönderilemedi', '.devret could not send error message')),
       )
     }
   },

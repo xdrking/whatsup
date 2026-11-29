@@ -55,9 +55,9 @@ export default {
         t(`💳 Kredi faizi: *%${oranYaz(s.kredi)}* saatlik`, `💳 Loan interest: *${oranYaz(s.kredi)}%* hourly`),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.faizkararı başarısız')
+      logger.error({ err, from }, t('.faizkararı başarısız', '.faizkararı failed'))
       await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.faizkararı hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.faizkararı hata mesajı gönderilemedi', '.faizkararı could not send error message')),
       )
     }
   },

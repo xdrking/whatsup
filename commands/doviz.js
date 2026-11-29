@@ -72,7 +72,7 @@ export default {
     try {
       veri = await tlKurlari()
     } catch (err) {
-      logger.error({ err }, 'Döviz kurları alınamadı')
+      logger.error({ err }, t('Döviz kurları alınamadı', 'Could not fetch exchange rates'))
       await sock.sendMessage(from, { text: t('💱 Kur servisi şu an cevap vermiyor.', '💱 The exchange rate service is not answering right now.') }, { quoted: msg })
       return
     }

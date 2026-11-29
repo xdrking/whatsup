@@ -180,9 +180,9 @@ export default {
 
       await yaz(lines.join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.kredi başarısız')
+      logger.error({ err, from }, t('.kredi başarısız', '.kredi failed'))
       await yaz(t('💳 Bir şeyler ters gitti.', '💳 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.kredi hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.kredi hata mesajı gönderilemedi', '.kredi could not send error message')),
       )
     }
   },

@@ -66,8 +66,8 @@ export default {
         t(`🧾 *Net servet: ${binlik(s.net)} XP*`, `🧾 *Net worth: ${binlik(s.net)} XP*`),
       ].join('\n'), [jid])
     } catch (err) {
-      logger.error({ err, from }, '.servet başarısız')
-      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.servet hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.servet başarısız', '.servet failed'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.servet hata mesajı gönderilemedi', '.servet could not send error message')))
     }
   },
 }

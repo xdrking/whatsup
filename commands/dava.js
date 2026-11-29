@@ -58,9 +58,9 @@ export default {
       const sebep = args.filter((a) => a !== miktarArg && !a.startsWith('@')).join(' ').slice(0, 150)
       await start({ sock, msg, from, sender, sanik, miktar, harc: s.harc, sebep })
     } catch (err) {
-      logger.error({ err, from }, '.dava başarısız')
+      logger.error({ err, from }, t('.dava başarısız', '.dava failed'))
       await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.dava hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.dava hata mesajı gönderilemedi', '.dava could not send error message')),
       )
     }
   },

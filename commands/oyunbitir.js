@@ -42,7 +42,7 @@ export default {
     // Admin kontrolü bir await noktası: bu arada oyun bitmiş ya da yenisi
     // başlamış olabilir. Başkasının yeni oyunu kapatılmasın.
     if (getGame(from) !== state) {
-      logger.info({ from }, 'Oyun admin kontrolü sırasında değişti, .oyunbitir atlandı')
+      logger.info({ from }, t('Oyun admin kontrolü sırasında değişti, .oyunbitir atlandı', 'Game changed during admin check, .endgame skipped'))
       return
     }
 

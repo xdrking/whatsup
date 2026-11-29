@@ -43,7 +43,7 @@ export default {
 
     // Grupta yazılırsa hiçbir iz bırakmadan düşer: kimin XP bastığı görünmesin.
     if (parsed.isGroup) {
-      logger.info({ from }, '.xpver grupta yazıldı, yok sayıldı')
+      logger.info({ from }, t('.xpver grupta yazıldı, yok sayıldı', '.xpver typed in a group, ignored'))
       return
     }
 
@@ -62,7 +62,7 @@ export default {
       try {
         metadata = await groupMetadata(sock, grup)
       } catch (err) {
-        logger.warn({ err, grup }, '.xpver: grup bilgisi alınamadı')
+        logger.warn({ err, grup }, t('.xpver: grup bilgisi alınamadı', '.xpver: could not fetch group info'))
         await yaz(t('❌ Grup bulunamadı. Id doğru mu, bot o grupta mı?', '❌ Group not found. Is the id right, is the bot in that group?'))
         return
       }
@@ -86,7 +86,7 @@ export default {
         `💰 XP: ${sonuc.once} → ${sonuc.xp}`,
       ].join('\n'))
     } catch (err) {
-      logger.error({ err }, '.xpver başarısız')
+      logger.error({ err }, t('.xpver başarısız', '.xpver failed'))
       await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.'))
     }
   },

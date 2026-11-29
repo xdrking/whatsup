@@ -134,9 +134,9 @@ export default {
       }
       await yaz(lines.join('\n'), mentions)
     } catch (err) {
-      logger.error({ err, from }, '.tefeci başarısız')
+      logger.error({ err, from }, t('.tefeci başarısız', '.tefeci failed'))
       await yaz(t('🦈 Bir şeyler ters gitti.', '🦈 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.tefeci hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.tefeci hata mesajı gönderilemedi', '.tefeci could not send error message')),
       )
     }
   },

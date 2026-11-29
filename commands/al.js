@@ -58,7 +58,7 @@ export default {
     } catch (err) {
       // Tepki temizlenmezse mesajda kalıcı olarak ⏳ görünür.
       await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
-      logger.error({ err }, 'Sticker geri çevrilemedi')
+      logger.error({ err }, t('Sticker geri çevrilemedi', 'Could not convert sticker back'))
       throw err
     }
   },

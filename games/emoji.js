@@ -53,7 +53,7 @@ async function bulmacalariYukle() {
 
   if (!items.length) throw new Error('games/emoji.json kullanılabilir kayıt içermiyor')
   if (items.length !== parsed.length) {
-    logger.warn({ atlanan: parsed.length - items.length }, 'Emoji havuzunda geçersiz kayıtlar atlandı')
+    logger.warn({ atlanan: parsed.length - items.length }, t('Emoji havuzunda geçersiz kayıtlar atlandı', 'Skipped invalid entries in emoji pool'))
   }
 
   bulmacalar = items
@@ -154,7 +154,7 @@ export async function start({ sock, msg, from, sender }) {
   try {
     await bulmacalariYukle()
   } catch (err) {
-    logger.error({ err }, 'Emoji veri dosyası okunamadı')
+    logger.error({ err }, t('Emoji veri dosyası okunamadı', 'Could not read emoji data file'))
     await cevapla(sock, msg, from, { text: t('🧩 Emoji oyunu şu an kullanılamıyor.', '🧩 The emoji game is not available right now.') })
     return false
   }
@@ -195,7 +195,7 @@ export async function start({ sock, msg, from, sender }) {
   const id = result?.key?.id
   if (!id) {
     endGame(from)
-    logger.error({ from }, "Oyun mesajının id'si alınamadı, emoji oyunu iptal edildi")
+    logger.error({ from }, t("Oyun mesajının id'si alınamadı, emoji oyunu iptal edildi", 'Could not get game message id, emoji game cancelled'))
     await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }

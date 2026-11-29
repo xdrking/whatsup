@@ -35,9 +35,9 @@ export default {
         [s.kazanan],
       )
     } catch (err) {
-      logger.error({ err, from }, '.çekiliş başarısız')
+      logger.error({ err, from }, t('.çekiliş başarısız', '.çekiliş failed'))
       await yaz(t('🎫 Bir şeyler ters gitti.', '🎫 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.çekiliş hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.çekiliş hata mesajı gönderilemedi', '.çekiliş could not send error message')),
       )
     }
   },

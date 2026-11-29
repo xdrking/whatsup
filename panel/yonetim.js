@@ -63,7 +63,7 @@ async function elleYedek(ortam, simdi) {
   try {
     return await elleYedekAl(ortam.db, ortam.yedekKlasoru, new Date(simdi))
   } catch (err) {
-    logger.error({ err }, 'Elle yedek alınamadı')
+    logger.error({ err }, t('Elle yedek alınamadı', 'Could not take manual backup'))
     return null
   }
 }
@@ -444,7 +444,7 @@ const tum = (sql, ...p) => {
   try {
     return getDb()?.prepare(sql).all(...p) ?? []
   } catch (err) {
-    logger.error({ err }, 'Yönetim sorgusu başarısız')
+    logger.error({ err }, t('Yönetim sorgusu başarısız', 'Admin query failed'))
     return []
   }
 }
@@ -483,7 +483,7 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
   const sonGosterilen = new Map()
   function uyar(tur, chatJid, metin) {
     uyariYaz({ tur, chatJid, metin, now: saat() })
-    logger.warn({ tur, chatJid }, `Yönetim uyarısı: ${metin}`)
+    logger.warn({ tur, chatJid }, t(`Yönetim uyarısı: ${metin}`, `Admin alert: ${metin}`))
     if (push?.cihaza) for (const endpoint of yonetimPushAlicilari()) push.cihaza(endpoint)
   }
   function uyariTuru() {
@@ -639,7 +639,7 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
     if (!sonuc.hata) {
       const grup = gruplar().find((g) => g.chat_jid === f.get('grup'))
       kayitYaz(y, ad, `${grup ? `[${grup.ad || grup.chat_jid}] ` : ''}${sonuc.kayit ?? ''}`, saat())
-      logger.info({ yonetici: y.id, islem: ad }, 'Yönetim işlemi')
+      logger.info({ yonetici: y.id, islem: ad }, t('Yönetim işlemi', 'Admin action'))
     }
     return sonuc
   }
@@ -691,18 +691,18 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
     const ip = ortak.istemciIp(req)
     const { izin, bekleMs } = ortak.sinir.dene(ip)
     if (!izin) {
-      logger.warn({ ip }, 'Yönetim girişi sınıra takıldı')
+      logger.warn({ ip }, t('Yönetim girişi sınıra takıldı', 'Admin login hit the rate limit'))
       gonder(res, 429, yonetimGiris(ortak.bekleMetni(bekleMs)), { 'Retry-After': String(Math.ceil(bekleMs / 1000)) })
       return true
     }
     const giren = kodlaGir(form.get('kod'))
     if (!giren) {
-      logger.warn({ ip }, 'Yönetimde yanlış ya da süresi dolmuş kod')
+      logger.warn({ ip }, t('Yönetimde yanlış ya da süresi dolmuş kod', 'Wrong or expired admin code'))
       gonder(res, 401, yonetimGiris(t('Kod yanlış, kullanılmış ya da süresi dolmuş. Yeni kod iste.', 'The code is wrong, used or expired. Ask for a new one.')))
       return true
     }
     ortak.sinir.basarili(ip)
-    logger.info({ ip, yonetici: giren.id, rol: giren.rol }, 'Yönetim paneline giriş')
+    logger.info({ ip, yonetici: giren.id, rol: giren.rol }, t('Yönetim paneline giriş', 'Admin panel login'))
     kayitYaz(giren, t('giriş', 'login'), ip)
     const yeni = motor.oturum.ac({ tur: 'yonetim', id: giren.id, surum: giren.surum })
     yonlendir(res, '/yonetim', { 'Set-Cookie': cerez(yeni, OTURUM_MS / 1000) })
@@ -768,7 +768,7 @@ export async function yonetimIsle({ req, res, url, yontem, motor, ortak }) {
     kayitYaz(y, 'yedek-indir', path.basename(dosya))
     res.writeHead(200, { ...ortak.guvenlik, 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${path.basename(dosya)}"`, 'Cache-Control': 'no-store' })
     createReadStream(dosya).on('error', (err) => {
-      logger.error({ err }, 'Yedek gönderilemedi')
+      logger.error({ err }, t('Yedek gönderilemedi', 'Could not send backup'))
       res.destroy()
     }).pipe(res)
     return true

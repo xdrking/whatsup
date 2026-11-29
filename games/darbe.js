@@ -40,7 +40,7 @@ async function ozeldenBildir({ sock, hedefler, metin }) {
     try {
       await sock.sendMessage(dmAdresi(uye), { text: metin })
     } catch (err) {
-      logger.warn({ err, uye: uye.id }, 'Darbe özel mesajı gönderilemedi')
+      logger.warn({ err, uye: uye.id }, t('Darbe özel mesajı gönderilemedi', 'Could not send coup DM'))
     }
   }
 }
@@ -118,7 +118,7 @@ export async function darbeDuyur({ sock, chatJid, metadata, sahip, odul }) {
 
   const state = { sahip, uyeler, odul, mesajId, oylar: new Map(), timer: null }
   state.timer = setTimeout(() => {
-    bitir(sock, chatJid).catch((err) => logger.error({ err, chatJid }, 'Darbe sonucu gönderilemedi'))
+    bitir(sock, chatJid).catch((err) => logger.error({ err, chatJid }, t('Darbe sonucu gönderilemedi', 'Could not send coup result')))
   }, DARBE_SURE_MS)
   state.timer.unref?.()
   darbeler.set(chatJid, state)
@@ -133,7 +133,7 @@ export async function darbeDuyur({ sock, chatJid, metadata, sahip, odul }) {
     t(`Gruptaki darbe mesajına *destek* ya da *karşı* yazarak yanıt ver. ⏱️ ${sure} dakikan var.`, `Reply *support* or *against* to the coup message in the group. ⏱️ You have ${sure} minutes.`),
   ].join('\n')
   ozeldenBildir({ sock, hedefler: katilimcilar, metin: dm })
-    .catch((err) => logger.error({ err, chatJid }, 'Darbe özel mesajları yarıda kaldı'))
+    .catch((err) => logger.error({ err, chatJid }, t('Darbe özel mesajları yarıda kaldı', 'Coup DMs interrupted')))
 
   return true
 }
@@ -161,7 +161,7 @@ export async function darbeYaniti({ sock, msg, parsed }) {
     state.oylar.set(parsed.sender, oy)
     await sock.sendMessage(parsed.from, { react: { text: oy === 'destek' ? '✅' : '❌', key: msg.key } })
   } catch (err) {
-    logger.error({ err, chatJid: parsed.from }, 'Darbe yanıtı işlenemedi')
+    logger.error({ err, chatJid: parsed.from }, t('Darbe yanıtı işlenemedi', 'Could not process coup reply'))
   }
   return true
 }

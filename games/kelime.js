@@ -42,7 +42,7 @@ async function havuzuYukle() {
   if (items.length !== parsed.length) {
     logger.warn(
       { atlanan: parsed.length - items.length },
-      'Kelime havuzunda geçersiz satırlar atlandı',
+      t('Kelime havuzunda geçersiz satırlar atlandı', 'Skipped invalid lines in the word pool'),
     )
   }
 
@@ -115,7 +115,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   } catch (err) {
     if (!(err instanceof WordServiceError)) throw err
 
-    logger.warn({ err: err.message, kelime }, 'Kelime doğrulanamadı, oyun durumu korunuyor')
+    logger.warn({ err: err.message, kelime }, t('Kelime doğrulanamadı, oyun durumu korunuyor', 'Could not validate word, game state kept'))
     await cevapla(sock, msg, from, {
       text: t('⚠️ Kelime doğrulama servisine şu anda ulaşılamıyor. Lütfen tekrar deneyin.', '⚠️ The dictionary service is not reachable right now. Please try again.'),
     })
@@ -127,7 +127,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
     state.lastMessageId !== beklenenMesajId ||
     state.currentWord !== beklenenKelime
   ) {
-    logger.info({ from, kelime }, 'Doğrulama sürerken oyun ilerledi, geç kalan cevap atlandı')
+    logger.info({ from, kelime }, t('Doğrulama sürerken oyun ilerledi, geç kalan cevap atlandı', 'Game moved on during validation, late answer skipped'))
     return
   }
 
@@ -163,7 +163,7 @@ export async function start({ sock, msg, from, sender }) {
   try {
     kelimeler = await havuzuYukle()
   } catch (err) {
-    logger.error({ err }, 'Kelime havuzu okunamadı')
+    logger.error({ err }, t('Kelime havuzu okunamadı', 'Could not read word pool'))
     await cevapla(sock, msg, from, { text: havuzHatasi })
     return false
   }
@@ -208,7 +208,7 @@ export async function start({ sock, msg, from, sender }) {
     // Mesaj id'si olmadan hangi yanıtın oyuna ait olduğu bilinemez; oyunu
     // yarım bırakmak yerine baştan kapatılır.
     endGame(from)
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, kelime oyunu iptal edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, kelime oyunu iptal edildi', 'Could not get game message id, word game cancelled'))
     await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }

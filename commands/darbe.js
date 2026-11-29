@@ -62,7 +62,7 @@ export default {
 
     // Grupta yazılırsa iz bırakmadan düşer, .xpver gibi.
     if (parsed.isGroup) {
-      logger.info({ from }, '.darbe grupta yazıldı, yok sayıldı')
+      logger.info({ from }, t('.darbe grupta yazıldı, yok sayıldı', '.darbe typed in a group, ignored'))
       return
     }
 
@@ -83,7 +83,7 @@ export default {
       try {
         metadata = await groupMetadata(sock, grup)
       } catch (err) {
-        logger.error({ err, grup }, '.darbe grup bilgisi alınamadı')
+        logger.error({ err, grup }, t('.darbe grup bilgisi alınamadı', '.coup could not fetch group info'))
         return await yaz(t('❌ Grup bulunamadı ya da bot grupta değil.', '❌ Group not found or the bot is not in it.'))
       }
 
@@ -102,8 +102,8 @@ export default {
         t('Sonuç 10 dakika sonra grupta. Bitirmek için: `.darbe bitir <grup id>`', 'The result comes in the group in 10 minutes. To end it: `.coup end <group id>`'),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err }, '.darbe başarısız')
-      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.darbe hata mesajı gönderilemedi'))
+      logger.error({ err }, t('.darbe başarısız', '.darbe failed'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.darbe hata mesajı gönderilemedi', '.darbe could not send error message')))
     }
   },
 }

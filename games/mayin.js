@@ -153,7 +153,7 @@ export async function start({ sock, msg, from, sender, miktar, sansli = false })
 
   const id = result?.key?.id
   if (!id) {
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, mayın iade edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, mayın iade edildi', 'Could not get game message id, mines refunded'))
     endGame(from)
     kumarOde({ oyun: 'mayın', chatJid: from, userJid: sender, bahis: miktar, odeme: miktar })
     return yaz({ text: t('Oyun başlatılamadı, bahsin iade edildi.', 'The game could not start, your bet was refunded.') })

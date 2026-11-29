@@ -99,8 +99,8 @@ export default {
 
       await yaz(KULLANIM)
     } catch (err) {
-      logger.error({ err, from }, '.muhbir başarısız')
-      await yaz(t('🐀 Bir şeyler ters gitti.', '🐀 Something went wrong.')).catch((e) => logger.error({ err: e }, '.muhbir hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.muhbir başarısız', '.muhbir failed'))
+      await yaz(t('🐀 Bir şeyler ters gitti.', '🐀 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.muhbir hata mesajı gönderilemedi', '.muhbir could not send error message')))
     }
   },
 }

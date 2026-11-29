@@ -65,9 +65,9 @@ export default {
 
       await yaz(lines.join('\n'), [...new Set(etiketler)])
     } catch (err) {
-      logger.error({ err, from }, '.sezon başarısız')
+      logger.error({ err, from }, t('.sezon başarısız', '.sezon failed'))
       await yaz(t('🏆 Bir şeyler ters gitti.', '🏆 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.sezon hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.sezon hata mesajı gönderilemedi', '.sezon could not send error message')),
       )
     }
   },

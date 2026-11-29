@@ -287,8 +287,8 @@ export default {
       const d = karaborsaDurumu(b)
       await yaz(d ? vitrin(d) : KAPALI)
     } catch (err) {
-      logger.error({ err, from }, '.sulymarket başarısız')
-      await yaz(t('🕶️ Bir şeyler ters gitti.', '🕶️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.sulymarket hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.sulymarket başarısız', '.sulymarket failed'))
+      await yaz(t('🕶️ Bir şeyler ters gitti.', '🕶️ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.sulymarket hata mesajı gönderilemedi', '.sulymarket could not send error message')))
     }
   },
 }

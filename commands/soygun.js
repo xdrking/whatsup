@@ -159,9 +159,9 @@ export default {
 
       await yaz(sonucMetni(s, sender, kurban), [sender, kurban])
     } catch (err) {
-      logger.error({ err, from }, '.soygun başarısız')
+      logger.error({ err, from }, t('.soygun başarısız', '.soygun failed'))
       await yaz(t('🥷 Bir şeyler ters gitti.', '🥷 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.soygun hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.soygun hata mesajı gönderilemedi', '.soygun could not send error message')),
       )
     }
   },

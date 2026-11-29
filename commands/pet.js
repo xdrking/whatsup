@@ -170,8 +170,8 @@ export default {
 
       await yaz(t('Kullanım: `.pet`, `.pet sahiplen <tür> <ad>`, `.pet besle`, `.pet oyna`, `.pet hediye`, `.pet top`', 'Usage: `.pet`, `.pet adopt <type> <name>`, `.pet feed`, `.pet play`, `.pet gift`, `.pet top`'))
     } catch (err) {
-      logger.error({ err, from }, '.pet başarısız')
-      await yaz(t('🐾 Bir şeyler ters gitti.', '🐾 Something went wrong.')).catch((e) => logger.error({ err: e }, '.pet hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.pet başarısız', '.pet failed'))
+      await yaz(t('🐾 Bir şeyler ters gitti.', '🐾 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.pet hata mesajı gönderilemedi', '.pet could not send error message')))
     }
   },
 }

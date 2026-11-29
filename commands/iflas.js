@@ -48,9 +48,9 @@ export default {
         t(`🚫 ${IFLAS_YASAK_SAATI} saat kumar, ${IFLAS_KREDI_YASAK_SAATI} saat kredi yasağı başladı.`, `🚫 A ${IFLAS_YASAK_SAATI}-hour gambling ban and ${IFLAS_KREDI_YASAK_SAATI}-hour loan ban have started.`),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.iflas başarısız')
+      logger.error({ err, from }, t('.iflas başarısız', '.iflas failed'))
       await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.iflas hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.iflas hata mesajı gönderilemedi', '.iflas could not send error message')),
       )
     }
   },

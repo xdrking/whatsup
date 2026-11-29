@@ -74,8 +74,8 @@ export default {
       }
       await yaz(t(`🛡️ ${makam.ad} ${mentionOf(sender)}, ${mentionOf(hedef)} kişisini 24 saat soygunlara karşı korumaya aldı.${hak}`, `🛡️ ${makam.ad} ${mentionOf(sender)} put ${mentionOf(hedef)} under robbery protection for 24 hours.${hak}`), [sender, hedef])
     } catch (err) {
-      logger.error({ err, from }, '.bakan başarısız')
-      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.bakan hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.bakan başarısız', '.bakan failed'))
+      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, t('.bakan hata mesajı gönderilemedi', '.bakan could not send error message')))
     }
   },
 }

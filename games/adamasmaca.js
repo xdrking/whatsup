@@ -162,7 +162,7 @@ export async function start({ sock, msg, from, sender }) {
   try {
     await kelimeleriYukle()
   } catch (err) {
-    logger.error({ err }, 'Adam asmaca kelime dosyası okunamadı')
+    logger.error({ err }, t('Adam asmaca kelime dosyası okunamadı', 'Could not read hangman word file'))
     await cevapla(sock, msg, from, { text: t('🪢 Adam asmaca şu an kullanılamıyor.', '🪢 Hangman is not available right now.') })
     return false
   }
@@ -198,7 +198,7 @@ export async function start({ sock, msg, from, sender }) {
   const id = result?.key?.id
   if (!id) {
     endGame(from)
-    logger.error({ from }, "Oyun mesajının id'si alınamadı, adam asmaca iptal edildi")
+    logger.error({ from }, t("Oyun mesajının id'si alınamadı, adam asmaca iptal edildi", 'Could not get game message id, hangman cancelled'))
     await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }

@@ -40,9 +40,9 @@ export default {
         t(`💰 XP'n: ${binlik(s.xp)}`, `💰 Your XP: ${binlik(s.xp)}`),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.çalış başarısız')
+      logger.error({ err, from }, t('.çalış başarısız', '.çalış failed'))
       await yaz(t('💼 Bir şeyler ters gitti.', '💼 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.çalış hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.çalış hata mesajı gönderilemedi', '.çalış could not send error message')),
       )
     }
   },

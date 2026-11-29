@@ -58,7 +58,7 @@ export default {
     try {
       yorumlar = await loadDataset('burclar.json')
     } catch (err) {
-      logger.error({ err }, 'Burç havuzu okunamadı')
+      logger.error({ err }, t('Burç havuzu okunamadı', 'Could not read horoscope pool'))
       await sock.sendMessage(
         from,
         { text: t('`data/burclar.json` okunamadı; dosya eksik, bozuk ya da boş olabilir.', 'Could not read `data/burclar.json`; the file may be missing, broken or empty.') },

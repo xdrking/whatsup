@@ -100,9 +100,9 @@ export default {
         ].join('\n'),
       )
     } catch (err) {
-      logger.error({ err, from }, '.tüik başarısız')
+      logger.error({ err, from }, t('.tüik başarısız', '.tüik failed'))
       await yaz(t('📊 Bir şeyler ters gitti.', '📊 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.tüik hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.tüik hata mesajı gönderilemedi', '.tüik could not send error message')),
       )
     }
   },

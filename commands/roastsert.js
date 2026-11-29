@@ -23,7 +23,7 @@ komut.execute = async (ctx) => {
   try {
     await ctx.sock.sendMessage(ctx.from, { text: t('🔒 `.roastsert` bu botta kapalı. Bot sahibi yönetim panelinden (Gruplar sayfası) açabilir.', '🔒 `.hardroast` is turned off on this bot. The owner can turn it on in the admin panel (Groups page).') }, { quoted: ctx.msg })
   } catch (err) {
-    logger.error({ err }, '.roastsert kapalı mesajı gönderilemedi')
+    logger.error({ err }, t('.roastsert kapalı mesajı gönderilemedi', 'Could not send .roastsert disabled message'))
   }
 }
 

@@ -38,8 +38,8 @@ export default {
       if (hazir) return await yaz(t(`🚓 Merkez Bankası hâlâ polis kaynıyor, ${sureYaz(hazir - Date.now())} kaldı.`, `🚓 The Central Bank is still crawling with police, ${sureYaz(hazir - Date.now())} left.`))
       await start({ sock, msg, from, sender })
     } catch (err) {
-      logger.error({ err, from }, '.vurgun başarısız')
-      await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) => logger.error({ err: e }, '.vurgun hata mesajı gönderilemedi'))
+      logger.error({ err, from }, t('.vurgun başarısız', '.vurgun failed'))
+      await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) => logger.error({ err: e }, t('.vurgun hata mesajı gönderilemedi', '.vurgun could not send error message')))
     }
   },
 }

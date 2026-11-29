@@ -48,9 +48,9 @@ export default {
         [mahkum],
       )
     } catch (err) {
-      logger.error({ err, from }, '.kefalet başarısız')
+      logger.error({ err, from }, t('.kefalet başarısız', '.kefalet failed'))
       await yaz(t('🚔 Bir şeyler ters gitti.', '🚔 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.kefalet hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.kefalet hata mesajı gönderilemedi', '.kefalet could not send error message')),
       )
     }
   },

@@ -31,9 +31,9 @@ export default {
         ].join('\n'),
       )
     } catch (err) {
-      logger.error({ err, from }, '.vergitop başarısız')
+      logger.error({ err, from }, t('.vergitop başarısız', '.vergitop failed'))
       await yaz(t('💸 Bir şeyler ters gitti.', '💸 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.vergitop hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.vergitop hata mesajı gönderilemedi', '.vergitop could not send error message')),
       )
     }
   },

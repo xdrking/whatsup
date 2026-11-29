@@ -391,7 +391,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 95 (tamam):** sabit kalan ödüller kura bağlandı: çark, `.günlük`, `.görev`, kart setleri, sezon ve çete sezon ödülü. Ayrıntı aşağıda.
 - **Faz 96 (tamam):** para sınırı 1 katrilyondan 1 kentilyona çıktı, yazılabilen tutar 100 kentilyon. Ayrıntı aşağıda.
 - **Faz 97 (tamam):** İngilizce dil desteği, yeni kurulumda şans kapalı, faiz %0,5, `.roastsert` kapalı. Ayrıntı aşağıda.
-- **Faz 98+:** yeni komutlar, her biri ayrı adım
+- **Faz 98 (tamam):** web paneli ve loglar İngilizce. Faz 97 bölümüne işlendi.
+- **Faz 99+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1743,7 +1744,8 @@ Bot sahibinin isteği: proje herkese açıldı, kurulumda İngilizce seçilebils
 - **Komut adı:** her komutun `en` alanı vardır, `commands/index.js` onu alias olarak kaydeder, `.help` İngilizce kurulumda onu yazar (`komutAdi`). Türkçe ad her iki dilde çalışır. Alt komutlar (`yatır`/`deposit`, `al`/`buy`) iki dilde de kabul edilir, oyun içi değerler Türkçe anahtar olarak saklanır ve ekranda `lib/kumar.js:degerAdi()` ile yazılır. Ekranda `adlar[0]` yazan tanımlar (meslek, mülk, makam, vurgun rolleri) İngilizce kurulumda İngilizce adı öne alır. `kod` alanları veritabanına yazıldığı için hiç çevrilmez.
 - **İçerik:** `data/en/*.json` ve `games/en/` İngilizce havuzlardır (`lib/dataset.js`, `veriYolu()`): dosya yoksa Türkçesi kullanılır. `.kelime`/`.wordle` İngilizcede `api.dictionaryapi.dev` ile doğrular, önbellek anahtarı `en:` ile başlar (`lib/turkishWords.js:kelimeGecerli`).
 - **Sayı:** `binlik` ve `Intl` biçimleri `YEREL`'i kullanır (`1,000,000`), `miktarlariCoz` İngilizce birimleri okur (`million`, `billion`, `bn`, `t`…) ve İngilizcede binlik ayırıcı virgüldür.
-- **Kalan Türkçe:** web paneli, log satırları, yönetim panelinin iş sonuçları ve `data/*.json` dışında kalan Türk kültürüne ait özel adlar (kart setleri); banka adları İngilizcede uluslararası adlarıyla yazılır (Ziraat Bank, Isbank, Yapi Kredi). `test/dil.test.js` İngilizce kurulumda her komutun İngilizce adını ve Türkçe harfsiz açıklamasını denetler.
+- **Panel ve loglar (Faz 98):** panelin sunucu sayfaları ve log satırları da `t()` ile yazılır. Tarayıcı betikleri `lib/dil.js`'i okuyamaz: sunucu her betiğin başına `self.PANEL_EN = true|false;` yazar (`betikDili`), betik içinde metin `L('Türkçe', 'English')` ile seçilir (`t` adı betiklerde yerel değişkenlerle çakıştığı için `L`). Form alanlarının adı ve değeri (`name="tepki"`, `value="kasa"`), işlem ve izin anahtarları (`gizli('darbe', …)`) çevrilmez: bir kez çevrildi ve form bozuldu. Yönetimde onay kelimesi İngilizcede `CONFIRM`'dur. Yönetimin komut listesi kilit anahtarı olarak Türkçe adı tutar, ekranda İngilizce adı ve kategoriyi yazar.
+- **Kalan Türkçe:** `data/*.json` dışında kalan Türk kültürüne ait özel adlar (kart setleri); banka adları İngilizcede uluslararası adlarıyla yazılır (Ziraat Bank, Isbank, Yapi Kredi). `test/dil.test.js` İngilizce kurulumda her komutun İngilizce adını ve Türkçe harfsiz açıklamasını denetler.
 - **Varsayılanlar (yeni kurulum):** gizli şans kapalı (`ayar.sahip_sans` kaydı yoksa), banka faizi %0,5 (`FAIZ_YUZDESI`; kredi +4), `.roastsert` kapalı (`AYARLAR.roastsertAcik`, yönetim paneli › Gruplar › İçerik). Var olan grupların faizi değişmesin diye `lib/db.js` bir kez, `faiz_varsayilan_tasindi` işaretiyle, faiz satırı olmayan gruplara %15 yazar (`ESKI_FAIZ_YUZDESI`).
 
 ## Elle Doğrulama
@@ -1941,3 +1943,4 @@ Bot sahibinin isteği: proje herkese açıldı, kurulumda İngilizce seçilebils
 177. `.devret @kişi 50 katrilyon` (cüzdanda varsa) → iki bakiye de değişir; `.banka yatır 2 katrilyon` → 1 katrilyonun üstünde bakiye görünür, saatler sonra faiz 1 kentilyonda durur
 178. `.env`'de `BOT_DIL=en`, botu yeniden başlat → `.help` İngilizce adları yazar, `.bank` ve `.banka` aynı yanıtı verir, `.word` İngilizce kelime ister; `BOT_DIL` silinince her şey Türkçeye döner
 179. Yeni kurulumda `.banka` saatlik %0,5 yazar, `.roastsert` "kapalı" der, sahip `.şans aç` yazmadan şans yoktur
+180. `BOT_DIL=en` ile `npm run panel` → giriş, akış, kumarhane, hesap ve `/yonetim` sayfaları İngilizce; Şeker Fırtınası'nda otomatik çubuğu "STOP" yazar; log satırları İngilizce. Tarayıcıda tepki ve oy hâlâ çalışır (form alanları çevrilmemeli)

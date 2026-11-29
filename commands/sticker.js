@@ -139,7 +139,7 @@ export default {
     } catch (err) {
       // Tepki temizlenmezse mesajda kalıcı olarak ⏳ görünür.
       await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
-      logger.error({ err, type: media?.type ?? 'quote' }, 'Sticker üretilemedi')
+      logger.error({ err, type: media?.type ?? 'quote' }, t('Sticker üretilemedi', 'Could not create sticker'))
       throw err
     }
   },

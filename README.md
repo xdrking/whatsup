@@ -97,7 +97,7 @@ havuzları (`games/en/`) İngilizce gelir; `.kelime` ve `.wordle` kelimeleri TDK
 sözlükten doğrular. Her komutun İngilizce bir adı vardır (`.bank`, `.rob`, `.job`…), Türkçe adlar
 da çalışmaya devam eder: `.banka` ile `.bank` aynı komuttur. Sayılar `1,000,000` biçiminde yazılır,
 tutarlar `50 million`, `1.5 billion` diye de okunur. Dil çalışırken değişmez, yalnızca açılışta
-okunur. Web paneli şimdilik Türkçedir.
+okunur. Web paneli (kumarhane, sosyal bölüm, yönetim paneli) ve log satırları da seçilen dilde gelir.
 
 ### Yeni kurulumun varsayılanları
 

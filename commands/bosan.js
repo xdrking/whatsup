@@ -49,9 +49,9 @@ export default {
         [s.es],
       )
     } catch (err) {
-      logger.error({ err, from }, '.boşan başarısız')
+      logger.error({ err, from }, t('.boşan başarısız', '.boşan failed'))
       await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.boşan hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.boşan hata mesajı gönderilemedi', '.boşan could not send error message')),
       )
     }
   },

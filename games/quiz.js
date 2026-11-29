@@ -53,7 +53,7 @@ async function sorulariYukle() {
   if (!items.length) throw new Error('games/quiz.json kullanılabilir soru içermiyor')
 
   if (items.length !== parsed.length) {
-    logger.warn({ atlanan: parsed.length - items.length }, 'Quiz havuzunda geçersiz kayıtlar atlandı')
+    logger.warn({ atlanan: parsed.length - items.length }, t('Quiz havuzunda geçersiz kayıtlar atlandı', 'Skipped invalid entries in quiz pool'))
   }
 
   sorular = items
@@ -179,7 +179,7 @@ export async function start({ sock, msg, from, sender }) {
   try {
     await sorulariYukle()
   } catch (err) {
-    logger.error({ err }, 'Quiz veri dosyası okunamadı')
+    logger.error({ err }, t('Quiz veri dosyası okunamadı', 'Could not read quiz data file'))
     await cevapla(sock, msg, from, { text: veriHatasi })
     return false
   }
@@ -215,7 +215,7 @@ export async function start({ sock, msg, from, sender }) {
   const id = result?.key?.id
   if (!id) {
     endGame(from)
-    logger.error({ from }, 'Oyun mesajının id\'si alınamadı, quiz iptal edildi')
+    logger.error({ from }, t('Oyun mesajının id\'si alınamadı, quiz iptal edildi', 'Could not get game message id, quiz cancelled'))
     await cevapla(sock, msg, from, { text: t('Oyun başlatılamadı, tekrar dener misin?', 'The game could not start, can you try again?') })
     return false
   }

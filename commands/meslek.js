@@ -84,9 +84,9 @@ export default {
         durum ? `${t('Mesleğin', 'Your job')}: ${durum.meslek.ad}${durum.kariyerBitis ? t(`, kariyerin ${sureYaz(durum.kariyerBitis - Date.now())} sonra bitiyor`, `, your career ends in ${sureYaz(durum.kariyerBitis - Date.now())}`) : ''}` : t('Seçmek için: `.meslek seç kurye`', 'To pick one: `.job pick courier`'),
       ].join('\n'))
     } catch (err) {
-      logger.error({ err, from }, '.meslek başarısız')
+      logger.error({ err, from }, t('.meslek başarısız', '.meslek failed'))
       await yaz(t('💼 Bir şeyler ters gitti.', '💼 Something went wrong.')).catch((e) =>
-        logger.error({ err: e }, '.meslek hata mesajı gönderilemedi'),
+        logger.error({ err: e }, t('.meslek hata mesajı gönderilemedi', '.meslek could not send error message')),
       )
     }
   },
