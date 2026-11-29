@@ -17,27 +17,27 @@ import { randomInt } from 'node:crypto'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
-const KULLANIM = 'Kullanım (bota özelden): `.hack <numara ya da id> [çaylak|usta|kara|elit|zeroday]` ya da `.hack fidye <numara ya da id>`'
+const KULLANIM = t('Kullanım (bota özelden): `.hack <numara ya da id> [çaylak|usta|kara|elit|zeroday]` ya da `.hack fidye <numara ya da id>`', 'Usage (DM the bot): `.hack <number or id> [rookie|pro|black|elite|zeroday]` or `.hack ransom <number or id>`')
 
 function engelMetni({ engel, bitis }) {
   const kalan = bitis ? sureYaz(bitis - Date.now()) : ''
   return {
-    'hacker-yok': '💻 Elinde öyle bir hacker yok. `.sulymarket`',
-    'fidye-yok': '🔒 Fidye yazılımın yok. `.sulymarket`',
-    bot: '🤖 Hazinenin güvenlik duvarı aşılamıyor.',
-    kendin: '💻 Kendini hackleyemezsin.',
-    hapis: `🚔 Hapishanede internet yok, ${kalan} kaldı.`,
-    hak: `💻 Bugünlük ${HACK_GUNLUK} hack hakkın bitti.`,
-    duvar: `🧱 Hedefin güvenlik duvarı var (${kalan}). Bir şey harcanmadı. Duvarı elit ya da zero-day hacker deler.`,
-    korunma: `🚨 Hedef yeni hacklendi, ${kalan} izleniyor. Bir şey harcanmadı.`,
-    bos: '💻 Hedefte çalacak bir şey yok, bir şey harcanmadı.',
+    'hacker-yok': t('💻 Elinde öyle bir hacker yok. `.sulymarket`', '💻 You don\'t have that hacker. `.sulymarket`'),
+    'fidye-yok': t('🔒 Fidye yazılımın yok. `.sulymarket`', '🔒 You have no ransomware. `.sulymarket`'),
+    bot: t('🤖 Hazinenin güvenlik duvarı aşılamıyor.', '🤖 The treasury\'s firewall can\'t be breached.'),
+    kendin: t('💻 Kendini hackleyemezsin.', '💻 You can\'t hack yourself.'),
+    hapis: t(`🚔 Hapishanede internet yok, ${kalan} kaldı.`, `🚔 No internet in jail, ${kalan} left.`),
+    hak: t(`💻 Bugünlük ${HACK_GUNLUK} hack hakkın bitti.`, `💻 You used your ${HACK_GUNLUK} hacks for today.`),
+    duvar: t(`🧱 Hedefin güvenlik duvarı var (${kalan}). Bir şey harcanmadı. Duvarı elit ya da zero-day hacker deler.`, `🧱 The target has a firewall (${kalan}). Nothing was used. Elite or zero-day hackers can break it.`),
+    korunma: t(`🚨 Hedef yeni hacklendi, ${kalan} izleniyor. Bir şey harcanmadı.`, `🚨 The target was just hacked and is watched for ${kalan}. Nothing was used.`),
+    bos: t('💻 Hedefte çalacak bir şey yok, bir şey harcanmadı.', '💻 The target has nothing to steal, nothing was used.'),
   }[engel]
 }
 
 function ganimet(s) {
   return [
     ...(s.para ? [`💰 ${binlik(s.para)} XP`] : []),
-    ...(s.coin ? [`🪙 ${binlik(s.coin)} coin`] : []),
+    ...(s.coin ? [t(`🪙 ${binlik(s.coin)} coin`, `🪙 ${binlik(s.coin)} coins`)] : []),
     ...s.mulkler.map((m) => `${MULKLER.find((x) => x.kod === m.kod)?.ad ?? m.kod} x${m.adet}`),
     ...(s.nft ? [`🖼️ ${nftBul(s.nft).ad} (#${s.nft})`] : []),
   ].join('  •  ')
@@ -52,15 +52,15 @@ async function gunahKecisi(sock, chatJid, haric) {
 /** Kurban ve grup olanı öğrensin; susturulmuş gruba yazılmaz. Başarıda saldırgan hiç yazılmaz. */
 async function duyur(sock, { chatJid, userJid }, kurban, s) {
   const keci = s.sucluGoster ? await gunahKecisi(sock, chatJid, [userJid, kurban]) : null
-  const iz = keci ? `🔎 İzler ${mentionOf(keci)} kişisini gösteriyor!` : '🕶️ Saldırganın kimliği bilinmiyor.'
+  const iz = keci ? t(`🔎 İzler ${mentionOf(keci)} kişisini gösteriyor!`, `🔎 The trail points to ${mentionOf(keci)}!`) : t('🕶️ Saldırganın kimliği bilinmiyor.', '🕶️ The attacker\'s identity is unknown.')
   const metin = s.basarili && s.tutar
-    ? `🔒 *FİDYE YAZILIMI*\n${mentionOf(kurban)} bankası ${FIDYE_MS / 3_600_000} saat kilitlendi.\nAçmak için: \`.fidye öde\` (${binlik(s.tutar)} XP)\n${iz}`
+    ? t(`🔒 *FİDYE YAZILIMI*\n${mentionOf(kurban)} bankası ${FIDYE_MS / 3_600_000} saat kilitlendi.\nAçmak için: \`.fidye öde\` (${binlik(s.tutar)} XP)\n${iz}`, `🔒 *RANSOMWARE*\n${mentionOf(kurban)}\'s bank is locked for ${FIDYE_MS / 3_600_000} hours.\nTo unlock: \`.ransom pay\` (${binlik(s.tutar)} XP)\n${iz}`)
     : s.basarili
-    ? `💻 *SİBER SALDIRI*\n${mentionOf(kurban)} hacklendi!\n${ganimet(s)}${s.soguk ? '\n🔐 Soğuk cüzdan coinleri ve NFT\'leri korudu.' : ''}\n${iz}`
+    ? t(`💻 *SİBER SALDIRI*\n${mentionOf(kurban)} hacklendi!\n${ganimet(s)}${s.soguk ? '\n🔐 Soğuk cüzdan coinleri ve NFT\'leri korudu.' : ''}\n${iz}`, `💻 *CYBER ATTACK*\n${mentionOf(kurban)} was hacked!\n${ganimet(s)}${s.soguk ? '\n🔐 A cold wallet protected the coins and NFTs.' : ''}\n${iz}`)
     : s.gizli
-      ? `🧑‍💻 ${mentionOf(kurban)} hesabına sızma girişimi püskürtüldü. Saldırgan VPN ardında kayboldu.`
-      : `🚨 ${mentionOf(userJid)}, ${mentionOf(kurban)} hesabını hacklerken yakalandı!\n🚔 ${HAPIS_SAATI} saat hapis. Kefalet: ${binlik(s.hapis.kefalet)} XP (\`.kefalet\`)`
-  if (s.basarili) botGonderisi(chatJid, `💻 ${displayName(kurban)} ${s.tutar ? 'fidye yazılımına yakalandı' : 'hacklendi'}. ${keci ? `İzler ${displayName(keci)} kişisini gösteriyor.` : 'Saldırganın kimliği bilinmiyor.'}`)
+      ? t(`🧑‍💻 ${mentionOf(kurban)} hesabına sızma girişimi püskürtüldü. Saldırgan VPN ardında kayboldu.`, `🧑‍💻 A break-in attempt on ${mentionOf(kurban)}\'s account was repelled. The attacker vanished behind a VPN.`)
+      : t(`🚨 ${mentionOf(userJid)}, ${mentionOf(kurban)} hesabını hacklerken yakalandı!\n🚔 ${HAPIS_SAATI} saat hapis. Kefalet: ${binlik(s.hapis.kefalet)} XP (\`.kefalet\`)`, `🚨 ${mentionOf(userJid)} was caught hacking ${mentionOf(kurban)}!\n🚔 ${HAPIS_SAATI} hours in jail. Bail: ${binlik(s.hapis.kefalet)} XP (\`.bail\`)`)
+  if (s.basarili) botGonderisi(chatJid, t(`💻 ${displayName(kurban)} ${s.tutar ? 'fidye yazılımına yakalandı' : 'hacklendi'}. ${keci ? `İzler ${displayName(keci)} kişisini gösteriyor.` : 'Saldırganın kimliği bilinmiyor.'}`, `💻 ${displayName(kurban)} ${s.tutar ? 'was hit by ransomware' : 'was hacked'}. ${keci ? `The trail points to ${displayName(keci)}.` : 'The attacker\'s identity is unknown.'}`))
   if (isMuted(chatJid)) return
   try {
     await sock.sendMessage(chatJid, { text: metin, mentions: s.basarili || s.gizli ? [kurban, ...(keci ? [keci] : [])] : [userJid, kurban] })
@@ -70,7 +70,7 @@ async function duyur(sock, { chatJid, userJid }, kurban, s) {
 }
 
 async function liste(sock, gruplar) {
-  const satirlar = ['💻 *Hack terminali*', '']
+  const satirlar = [t('💻 *Hack terminali*', '💻 *Hack terminal*'), '']
   for (const { chatJid, userJid, hackerlar, fidye } of gruplar) {
     const metadata = await groupMetadata(sock, chatJid)
     satirlar.push(`*${metadata.subject || chatJid}*`, `🎒 ${[...hackerlar.map((h) => h.kod), ...(fidye ? ['fidye'] : [])].map((kod) => urunKoduyla(kod).ad).join(', ')}`)
@@ -79,15 +79,16 @@ async function liste(sock, gruplar) {
     }
     satirlar.push('')
   }
-  return [...satirlar, KULLANIM, 'Hacker yazmazsan elindeki en iyisi kullanılır.'].join('\n')
+  return [...satirlar, KULLANIM, t('Hacker yazmazsan elindeki en iyisi kullanılır.', 'If you don\'t name a hacker, your best one is used.')].join('\n')
 }
 
 export default {
   name: 'hack',
   aliases: ['hackle'],
-  description: 'Hacker\'la birinin parasına el koy (bota özelden)',
-  usage: '.hack  —  .hack <numara ya da id> [çaylak|usta|kara|elit|zeroday]  —  .hack fidye <numara ya da id> (bota özelden)',
-  details: [
+  en: 'hack',
+  description: t('Hacker\'la birinin parasına el koy (bota özelden)', 'Seize someone\'s money with a hacker (DM the bot)'),
+  usage: t('.hack  —  .hack <numara ya da id> [çaylak|usta|kara|elit|zeroday]  —  .hack fidye <numara ya da id> (bota özelden)', '.hack  —  .hack <number or id> [rookie|pro|black|elite|zeroday]  —  .hack ransom <number or id> (DM the bot)'),
+  details: t([
     'Önce `.sulymarket`\'ten hacker al. Bota *özelden* `.hack` yazınca hedeflerin kimlikleri listelenir.',
     '`.hack 905551234567 usta` — para doğrudan senin *bankana* geçer, coin ve mülkler senin olur. Kimliğin gizli kalır.',
     `Başarısız olursan yakalanır, ${HAPIS_SAATI} saat hapse girersin. VPN her saldırıda harcanır: yakalanınca hapisten korur, başarıda izini siler.`,
@@ -95,7 +96,15 @@ export default {
     `\`.hack fidye <kimlik>\` hedefin bankasını ${FIDYE_MS / 3_600_000} saat kilitler (başarı %${FIDYE_SANSI}); açmak isterse bankasının %${FIDYE_YUZDESI}'sini sana öder.`,
     `Günde ${HACK_GUNLUK} hack. Hacklenen kişi ${HACK_KORUNMA_MS / 3_600_000} saat korunur.`,
     'Güvenlik duvarını yalnızca zero-day kesin, elit %50 deler; delinen duvar çöker. Delemeyen hacker yanar, hak gider, hapis yok. Fidye duvarı delemez.',
-  ],
+  ], [
+    'First buy a hacker in `.sulymarket`. DM the bot `.hack` and it lists your targets\' ids.',
+    '`.hack 905551234567 pro` — money goes straight to your *bank*, coins and property become yours. Your identity stays hidden.',
+    `If you fail you get caught and go to jail for ${HAPIS_SAATI} hours. A VPN is used up on every attack: it keeps you out of jail when caught and wipes your trail on success.`,
+    'The Interior Minister can trace a successful attack without a VPN for 24 hours (`.trace`).',
+    `\`.hack ransom <id>\` locks the target's bank for ${FIDYE_MS / 3_600_000} hours (${FIDYE_SANSI}% success); to unlock, they pay you ${FIDYE_YUZDESI}% of their bank.`,
+    `${HACK_GUNLUK} hacks a day. Someone hacked is protected for ${HACK_KORUNMA_MS / 3_600_000} hours.`,
+    'Only zero-day surely breaks a firewall, elite breaks it 50% of the time; a broken firewall collapses. A hacker that fails to break it burns, the right is used, no jail. Ransomware can\'t break a firewall.',
+  ]),
   category: 'toplum',
   cooldown: 15,
   ownerOnly: false,
@@ -104,7 +113,7 @@ export default {
     const yaz = (text) => sock.sendMessage(from, { text }, { quoted: msg })
 
     try {
-      if (parsed.isGroup) return await yaz('🤫 Grupta hack mi planlanır? Bota *özelden* yaz: `.hack`')
+      if (parsed.isGroup) return await yaz(t('🤫 Grupta hack mi planlanır? Bota *özelden* yaz: `.hack`', '🤫 Planning a hack in the group? DM the bot: `.hack`'))
 
       const gruplar = (await ozelUyelikler(sock, parsed))
         .map((u) => ({
@@ -113,11 +122,11 @@ export default {
           fidye: Boolean(karaborsaDurumu(u)?.envanter.some((e) => e.kod === 'fidye')),
         }))
         .filter((u) => u.hackerlar.length || u.fidye)
-      if (!gruplar.length) return await yaz('💻 Elinde hacker ya da fidye yazılımı yok. `.sulymarket`\'ten al.')
+      if (!gruplar.length) return await yaz(t('💻 Elinde hacker ya da fidye yazılımı yok. `.sulymarket`\'ten al.', '💻 You have no hacker or ransomware. Buy one in `.sulymarket`.'))
 
       if (!args.length) return await yaz(await liste(sock, gruplar))
 
-      const fidyeArg = args.find((a) => trLower(a) === 'fidye')
+      const fidyeArg = args.find((a) => ['fidye', 'ransom'].includes(trLower(a)))
       const hackerArg = fidyeArg ?? args.find((a) => hackerBul(a))
       const grupArg = args.find((a) => a.endsWith('@g.us'))
       const kimlik = numaraCoz(args.filter((a) => a !== hackerArg && a !== grupArg).join(' '))
@@ -131,18 +140,18 @@ export default {
       const taraflar = { chatJid: a.chatJid, hacker: a.userJid, kurban: a.hedef, sans: (yuzde) => randomInt(100) < yuzde }
       const hacker = fidyeArg ? null : hackerArg ? hackerBul(hackerArg) : a.hackerlar[0]
       const s = fidyeArg ? fidyeKilitle(taraflar) : hackYap({ ...taraflar, kod: hacker?.kod })
-      if (!s) return await yaz('💻 Bağlantı koptu, sonra dene.')
+      if (!s) return await yaz(t('💻 Bağlantı koptu, sonra dene.', '💻 The connection dropped, try later.'))
       if (s.engel) return await yaz(engelMetni(s))
-      if (s.duvarDayandi) return await yaz(`🧱 Güvenlik duvarı dayandı! ${urunKoduyla(hacker.kod).ad} yandı, bugünkü bir hakkın gitti. Alarm çalmadı, iz yok.`)
+      if (s.duvarDayandi) return await yaz(t(`🧱 Güvenlik duvarı dayandı! ${urunKoduyla(hacker.kod).ad} yandı, bugünkü bir hakkın gitti. Alarm çalmadı, iz yok.`, `🧱 The firewall held! ${urunKoduyla(hacker.kod).ad} burned and one of today\'s rights is gone. No alarm, no trail.`))
 
       const ad = displayName(a.hedef)
       await yaz(s.basarili && s.tutar
-        ? `✅ *KİLİTLENDİ* — ${ad}\n🔒 Fidye: ${binlik(s.tutar)} XP, öderse bankana gelir.`
+        ? t(`✅ *KİLİTLENDİ* — ${ad}\n🔒 Fidye: ${binlik(s.tutar)} XP, öderse bankana gelir.`, `✅ *LOCKED* — ${ad}\n🔒 Ransom: ${binlik(s.tutar)} XP, it goes to your bank if they pay.`)
         : s.basarili
-        ? [`✅ *SIZMA BAŞARILI* — ${ad}`, ...(s.duvarDelindi ? ['🧱 Güvenlik duvarı delindi ve çöktü.'] : []), ...(s.soguk ? ['🔐 Soğuk cüzdanı vardı: coin ve NFT alınamadı.'] : []), ...(s.sucluGoster ? ['🎭 Kimlik hırsızlığı devrede: suç başkasına atılacak.'] : []), ganimet(s), `🏦 Bankan: ${binlik(s.banka)} XP`, s.vpn ? '🛰️ VPN harcandı, iz kalmadı.' : '🕶️ Kimliğin gizli, ama VPN yoktu: İçişleri Bakanı 24 saat izini sürebilir.'].join('\n')
+        ? [t(`✅ *SIZMA BAŞARILI* — ${ad}`, `✅ *BREACH SUCCESSFUL* — ${ad}`), ...(s.duvarDelindi ? [t('🧱 Güvenlik duvarı delindi ve çöktü.', '🧱 The firewall was broken and collapsed.')] : []), ...(s.soguk ? [t('🔐 Soğuk cüzdanı vardı: coin ve NFT alınamadı.', '🔐 They had a cold wallet: coins and NFTs couldn\'t be taken.')] : []), ...(s.sucluGoster ? [t('🎭 Kimlik hırsızlığı devrede: suç başkasına atılacak.', '🎭 Identity theft is on: the blame goes to someone else.')] : []), ganimet(s), t(`🏦 Bankan: ${binlik(s.banka)} XP`, `🏦 Your bank: ${binlik(s.banka)} XP`), s.vpn ? t('🛰️ VPN harcandı, iz kalmadı.', '🛰️ VPN used, no trail left.') : t('🕶️ Kimliğin gizli, ama VPN yoktu: İçişleri Bakanı 24 saat izini sürebilir.', '🕶️ Your identity is hidden, but there was no VPN: the Interior Minister can trace you for 24 hours.')].join('\n')
         : s.gizli
-          ? `❌ ${ad} hesabına sızılamadı. 🛰️ VPN seni sakladı (VPN harcandı).`
-          : `🚨 Yakalandın! ${HAPIS_SAATI} saat hapis. Kefalet: ${binlik(s.hapis.kefalet)} XP`)
+          ? t(`❌ ${ad} hesabına sızılamadı. 🛰️ VPN seni sakladı (VPN harcandı).`, `❌ Couldn\'t breach ${ad}. 🛰️ The VPN hid you (VPN used).`)
+          : t(`🚨 Yakalandın! ${HAPIS_SAATI} saat hapis. Kefalet: ${binlik(s.hapis.kefalet)} XP`, `🚨 You got caught! ${HAPIS_SAATI} hours in jail. Bail: ${binlik(s.hapis.kefalet)} XP`))
       await duyur(sock, a, a.hedef, s)
     } catch (err) {
       logger.error({ err, from }, '.hack başarısız')
