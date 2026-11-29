@@ -19,10 +19,10 @@ test('kimlik rakamları: numara, LID ve cihaz eki', () => {
   assert.equal(kimlikRakam('+90 555 000 00 01'), '905550000001')
 })
 
-test('kayıt yokken (eski varsayılan) şans şu anki sahibe açıktır', () => {
-  assert.ok(sansliMi(SAHIP))
-  assert.ok(sansliMi('111222@lid'))
-  assert.ok(!sansliMi(ARKADAS))
+test('kayıt yokken şans kapalıdır (Faz 97), .şans aç yazılınca açılır', () => {
+  assert.ok(!sansliMi(SAHIP))
+  assert.ok(!sansliMi('111222@lid'))
+  assert.ok(!sansAcikMi())
 })
 
 test('sahiplik geri alınan arkadaşın şansı işlemez, sahip .şans aç deyince kapanır', () => {

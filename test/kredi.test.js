@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
 
-const { FAIZ_YUZDESI, faizIslet } = await import('../lib/banka.js')
+const { ESKI_FAIZ_YUZDESI, FAIZ_YUZDESI, faizIslet } = await import('../lib/banka.js')
 const { SAAT_MS } = await import('../lib/borsa.js')
 const {
   azamiKredi, BANKALAR, borcIslet, IFLAS_KREDI_YASAK_SAATI, IFLAS_YASAK_SAATI, KREDI_FAIZ_YUZDESI, KREDI_LIMITI, KREDI_URUNLERI, KREDI_VADE_SAATI,
@@ -15,7 +15,7 @@ const { hisseBul } = await import('../lib/borsa.js')
 const { kumarEngeli } = await import('../lib/kumar.js')
 const {
   addXp, bankaBakiyesi, bankaYatir, hacizEt, borsaAl, borsaSat, botHesabiniTani, getStats, iflasEt, krediCek, krediDurumu, krediOde,
-  kumarYasagi, odulKoy, recordMessage, seviyeIlerlemesi, soygunYap, xpAyarla, xpDevret,
+  faizKarari, kumarYasagi, odulKoy, recordMessage, seviyeIlerlemesi, soygunYap, xpAyarla, xpDevret,
 } = await import('../lib/stats.js')
 
 const BOT = '905550000000@s.whatsapp.net'
@@ -27,6 +27,8 @@ botHesabiniTani({ id: BOT })
 let sayac = 0
 function kur(kasa = 100_000) {
   const chatJid = `k${++sayac}@g.us`
+  // Bu dosyanın sayıları Faz 97'den önceki %15 varsayılan faizle hesaplandı.
+  faizKarari({ chatJid, oran: 15, now: 0 })
   addXp({ chatJid, userJid: BOT, amount: kasa, at: T })
   return { chatJid, userJid: `u${sayac}@s.whatsapp.net` }
 }
@@ -102,7 +104,7 @@ test('banka seçimi: vade aralığı, tahsis ücreti hazinede kalır, faiz ürü
   const d = krediDurumu({ ...k, now: T + 2 * SAAT_MS })
   assert.equal(d.kredi.urun, 5)
   assert.equal(d.kredi.anapara, 10_000)
-  assert.equal(d.borc, borcIslet(10_000, 2, FAIZ_YUZDESI + teb.fark))
+  assert.equal(d.borc, borcIslet(10_000, 2, ESKI_FAIZ_YUZDESI + teb.fark))
   assert.equal(d.vade, T + 3 * SAAT_MS)
   assert.equal(krediDurumu({ ...k, now: T + 3 * SAAT_MS }).borc, 0)
 })
@@ -147,7 +149,7 @@ test('vade: önce cüzdan, sonra banka alınır; ödeme botun bankasına gider',
   krediCek({ ...k, miktar: 1000, now: T })
 
   const borc = borcIslet(1000, KREDI_VADE_SAATI)
-  const bankada = 3000 + faizIslet(3000, 3000, KREDI_VADE_SAATI).faiz
+  const bankada = 3000 + faizIslet(3000, 3000, KREDI_VADE_SAATI, 0, ESKI_FAIZ_YUZDESI).faiz
   assert.ok(bankada + 2000 > borc)
 
   // Bot kendiliğinden yazmadığı için tahsilat kişinin ilk mesajında olur.

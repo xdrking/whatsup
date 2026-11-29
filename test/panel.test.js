@@ -215,6 +215,8 @@ test('borsa geçmişi: saat başı yazılır, 30 günden eskisi silinir, grup sa
 test('borçlular: kredi güncel tutarla, eksi cüzdan ayrı görünür, büyük borç üstte', async () => {
   const grup = 'borclu@g.us'
   const db = getDb()
+  // Kredi tutarı Faz 97'den önceki %15 varsayılan faizle hesaplandı.
+  db.prepare('INSERT OR REPLACE INTO faiz (chat_jid, oran) VALUES (?, 15)').run(grup)
   const simdi = 500_000 * SAAT_MS
   const stats = db.prepare('INSERT INTO stats (chat_jid, user_jid, xp) VALUES (?, ?, ?)')
   stats.run(grup, 'kredili@lid', 100)

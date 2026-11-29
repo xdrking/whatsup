@@ -561,6 +561,8 @@ ${!g ? h`<p class="bos">Grup yok.</p>` : h`
     </form>
   </article>
 </section>
+${v.icerik?.length && izinVar(v.yonetici.rol, 'ekonomi') ? h`<h2 class="bolum">İçerik (bütün gruplar)</h2>
+<section class="pano ayarlar">${v.icerik.map((a) => ayarFormu(a, 'gruplar', v.chat))}</section>` : ''}
 <h2 class="bolum">Bu grupta kapalı</h2>
 ${grupKilit.size ? h`<ul class="anahtar-liste pano">${[...grupKilit].map((k) => h`<li><span><strong>${adi(k)}</strong></span>${kilitDugmesi(v.chat, k, true, 'gruplar', v.chat)}</li>`)}</ul>` : h`<p class="bos">Bu gruba özel kapalı komut yok.</p>`}
 ${genel.size ? h`<p class="kucuk">Bütün gruplarda bakımda: ${[...genel].map(adi).join(', ')} (<a href="/yonetim/kumarhane">Kumarhane</a>).</p>` : ''}`}`)

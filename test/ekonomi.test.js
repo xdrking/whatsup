@@ -17,6 +17,7 @@ const { KORUNMA_MS, soygunPayi } = await import('../lib/soygun.js')
 const {
   addXp, bahisOyna, bankaBakiyesi, borsaAl, borsaDurumu, borsaSat, kartlariOku, kartVer, setTamamla, vitrinKalan, bankaCek, bankaDurumu, bankaYatir, carkDurumu, carkOyna, getStats, hapisDurumu, vergiKacirPlani, vergiSiralama, gorevTopla, kasaAc, marketAl, marketDurumu, odulKoy, odulListesi, recordMessage, sampiyonlukSayisi, sezonDurumu, soygunYap,
 } = await import('../lib/stats.js')
+const { faizKarari } = await import('../lib/stats.js')
 const { istanbulDay } = await import('../lib/dataset.js')
 const { kurOlcegi, oyunOlcegi } = await import('../lib/coin.js')
 
@@ -24,7 +25,8 @@ const T = new Date('2026-06-10T12:00:00+03:00').getTime()
 const GUN = 86_400_000
 
 let sayac = 0
-const yeniGrup = () => `e${++sayac}@g.us`
+// Bu dosyanın sayıları Faz 97'den önceki %15 varsayılan faizle hesaplandı: gruplar %15 ile açılır.
+const yeniGrup = () => { const g = `e${++sayac}@g.us`; faizKarari({ chatJid: g, oran: 15, now: 0 }); return g }
 const urun = (tur, alan = {}) => URUNLER.find((u) => u.tur === tur && Object.entries(alan).every(([k, v]) => u[k] === v))
 
 test('günün görevleri: 3 farklı görev, aynı gün aynı', () => {
@@ -266,12 +268,14 @@ test('ödül: kesinti yanar, birikir, başarılı soygunda alınır', () => {
 })
 
 test('banka hesapları: faiz bileşik, tavansız, saat sınırlı; vergi yalnız eşiğin üstünden', () => {
-  assert.equal(faizHesapla(1000, 1).faiz, 150)
-  assert.equal(faizHesapla(10_000, 2).faiz, 3225)
-  assert.equal(faizHesapla(10_000, 1000).faiz, faizHesapla(10_000, 168).faiz)
-  assert.equal(faizHesapla(5, 1).faiz, 0)
-  assert.ok(Math.abs(faizHesapla(5, 1).artik - 0.75) < 1e-9)
-  assert.equal(faizHesapla(5, 1, 0.5).faiz, 1)
+  assert.equal(faizHesapla(1000, 1, 0, 15).faiz, 150)
+  assert.equal(faizHesapla(10_000, 2, 0, 15).faiz, 3225)
+  assert.equal(faizHesapla(10_000, 1000, 0, 15).faiz, faizHesapla(10_000, 168, 0, 15).faiz)
+  assert.equal(faizHesapla(5, 1, 0, 15).faiz, 0)
+  assert.ok(Math.abs(faizHesapla(5, 1, 0, 15).artik - 0.75) < 1e-9)
+  assert.equal(faizHesapla(5, 1, 0.5, 15).faiz, 1)
+  // Yeni kurulumun varsayılanı %0,5 (Faz 97).
+  assert.equal(faizHesapla(10_000, 1).faiz, 50)
   // Tavan 9 katrilyonun üstünde: aradaki fark tam tutulabilen bir sayı olmalı (2^20).
   assert.deepEqual(faizHesapla(BANKA_TAVANI - 2 ** 20, 168), { faiz: 2 ** 20, artik: 0 })
   assert.ok(Number.isFinite(faizHesapla(BANKA_TAVANI / 2, 168).faiz))
@@ -330,10 +334,10 @@ test('banka: yeni para tam bir saat durmadan faiz almaz, eski bakiye etkilenmez'
   bankaCek({ ...c, miktar: 500, now: T + SAAT_MS + 2 * DK })
   assert.equal(bankaDurumu({ ...c, now: T + 2 * SAAT_MS }).faiz, 150)
 
-  assert.equal(faizIslet(1000, 1000, 1).faiz, 0)
-  assert.equal(faizIslet(1000, 1000, 2).faiz, 150)
-  assert.equal(faizIslet(1000, 0, 0).faiz, 0)
-  assert.equal(faizIslet(1000, 0, 1000).faiz, faizIslet(1000, 0, 168).faiz)
+  assert.equal(faizIslet(1000, 1000, 1, 0, 15).faiz, 0)
+  assert.equal(faizIslet(1000, 1000, 2, 0, 15).faiz, 150)
+  assert.equal(faizIslet(1000, 0, 0, 0, 15).faiz, 0)
+  assert.equal(faizIslet(1000, 0, 1000, 0, 15).faiz, faizIslet(1000, 0, 168, 0, 15).faiz)
 })
 
 test('.vergikaçır: plan sonraki vergiye işler, kaçan ödemez, yakalanan 3 kat öder ve hapse girer', () => {

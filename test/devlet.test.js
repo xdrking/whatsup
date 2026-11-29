@@ -17,15 +17,17 @@ const GUN = 24 * SAAT_MS
 botHesabiniTani({ id: BOT })
 
 let sayac = 0
-const yeniGrup = () => `d${++sayac}@g.us`
+// Bu dosyanın sayıları Faz 97'den önceki %15 varsayılan faizle hesaplandı: gruplar %15 ile açılır.
+const yeniGrup = () => { const g = `d${++sayac}@g.us`; faizKarari({ chatJid: g, oran: 15, now: 0 }); return g }
 const xpVer = (chatJid, userJid, amount, at = T) => addXp({ chatJid, userJid, amount, at })
 
-test('faiz kararı: varsayılan 15/19, kredi hep 4 puan üstte', () => {
+test('faiz kararı: yeni kurulumda varsayılan 0,5/4,5, kredi hep 4 puan üstte', () => {
+  assert.deepEqual(faizDurumu('yepyeni@g.us'), { banka: 0.5, kredi: 4.5 })
   const chatJid = yeniGrup()
   assert.deepEqual(faizDurumu(chatJid), { banka: 15, kredi: 19 })
   assert.deepEqual(faizKarari({ chatJid, oran: 25, now: T }), { once: 15, banka: 25, kredi: 29 })
   assert.deepEqual(faizDurumu(chatJid), { banka: 25, kredi: 29 })
-  assert.deepEqual(faizDurumu(yeniGrup()), { banka: 15, kredi: 19 })
+  assert.deepEqual(faizDurumu('baska-yeni@g.us'), { banka: 0.5, kredi: 4.5 })
 })
 
 test('faiz kararı geçmiş saatlere uygulanmaz, sonraki saatlere uygulanır', () => {

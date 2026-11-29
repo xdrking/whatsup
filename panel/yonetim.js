@@ -603,7 +603,7 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
       return { ...v, kilitler: kilitler(), komutlar: (await komutListesi()).filter((k) => k.kategori === 'kumar'), panelOyunlari: panelOyunlari(), sansAcik: sansKisileri().length > 0 }
     }
     if (ad === 'gruplar') {
-      return { ...v, kilitler: kilitler(), komutlar: await komutListesi(), panelOyunlari: panelOyunlari(), suskun: suskunGruplar() }
+      return { ...v, kilitler: kilitler(), komutlar: await komutListesi(), panelOyunlari: panelOyunlari(), suskun: suskunGruplar(), icerik: ayarListesi('icerik') }
     }
     return v
   }

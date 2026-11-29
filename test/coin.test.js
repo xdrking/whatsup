@@ -12,6 +12,7 @@ const { KORUNMA_MS } = await import('../lib/soygun.js')
 const {
   addXp, bankaBakiyesi, bankaYatir, botHesabiniTani, carkDurumu, coinAl, coinDurumu, coinMarketAl, coinSat, darbeSonuc, ekonomiDurumu, getLeaderboard, getStats, hacizEt, iflasEt, kiraTopla, krediCek, mulkAl, mulkDevret, mulkDurumu, mulkHaciz, mulkSat, oyunOdulu, oyunTutari, recordMessage, sezonDurumu, sigortaBitisi, xpDevret, marketAl, marketDurumu, marketFiyati, odulKoy, odulListesi, soygunYap, topluHaciz, topluSoygun,
 } = await import('../lib/stats.js')
+const { faizKarari } = await import('../lib/stats.js')
 const { URUNLER } = await import('../lib/market.js')
 const { kiraHesapla, KIRA_AZAMI_SAAT, mulkBul } = await import('../lib/mulk.js')
 
@@ -20,7 +21,8 @@ const BOT = '905550000000@s.whatsapp.net'
 botHesabiniTani({ id: BOT })
 
 let sayac = 0
-const yeniGrup = () => `c${++sayac}@g.us`
+// Bu dosyanın sayıları Faz 97'den önceki %15 varsayılan faizle hesaplandı: gruplar %15 ile açılır.
+const yeniGrup = () => { const g = `c${++sayac}@g.us`; faizKarari({ chatJid: g, oran: 15, now: 0 }); return g }
 const urun = (alan) => COIN_URUNLERI.find((u) => u[alan])
 const xpVer = (chatJid, userJid, amount) => addXp({ chatJid, userJid, amount })
 
