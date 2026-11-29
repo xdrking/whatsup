@@ -75,7 +75,7 @@ games/          Oyun mantığı ve oyun veri havuzları (.kelime, .kimim, .quiz,
 panel/          Web paneli: bottan ayrı süreç, istatistiği salt okunur okur, kumarhane XP yazar (Faz 58), sosyal bölüm (Faz 66), Suly borsası ve SulyMarket (Faz 74), Kasalar (Faz 89), yönetim paneli `/yonetim` (Faz 90)
 scripts/        Tek seferlik bakım raporları, veritabanını salt okunur açar (`wordle-rapor.js`)
 test/           node --test dosyaları (soket gerektirmeyen mantık)
-data/           Eğlence komutlarının içerik havuzları (JSON dizileri) + stats.db
+data/           Eğlence komutlarının içerik havuzları (JSON dizileri) + stats.db; data/en/ ve games/en/ İngilizce havuzlar (Faz 97)
 auth/           Baileys oturum dosyaları — GİT'E ASLA GİRMEZ
 temp/           Medya işleme sırasında geçici dosyalar — her işlemden sonra silinir
 ```
@@ -390,7 +390,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 94 (tamam):** aynı mesajın ikinci kez işlenmesi engellendi (mesaj kimliği). `messages.upsert` bölümüne işlendi.
 - **Faz 95 (tamam):** sabit kalan ödüller kura bağlandı: çark, `.günlük`, `.görev`, kart setleri, sezon ve çete sezon ödülü. Ayrıntı aşağıda.
 - **Faz 96 (tamam):** para sınırı 1 katrilyondan 1 kentilyona çıktı, yazılabilen tutar 100 kentilyon. Ayrıntı aşağıda.
-- **Faz 97+:** yeni komutlar, her biri ayrı adım
+- **Faz 97 (tamam):** İngilizce dil desteği, yeni kurulumda şans kapalı, faiz %0,5, `.roastsert` kapalı. Ayrıntı aşağıda.
+- **Faz 98+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -420,7 +421,7 @@ Komutlar:
 | `.gününsözü` | `sozler.json` | **rastgele değil**: tarih seed'li, gün boyu aynı |
 | `.iltifat` | `iltifatlar.json` | `{user}` → hedefin mention'ı |
 | `.roast` | `roast.json` | `{user}` → hedefin mention'ı |
-| `.roastsert` | `roastsert.json` | `{user}` → hedefin mention'ı |
+| `.roastsert` | `roastsert.json` | `{user}` → hedefin mention'ı; varsayılan kapalı, yönetim panelinden açılır (`ayar.yonetim:roastsertAcik`, Faz 97) |
 | `.ship` | — | iki hedefin JID'inden hash, **deterministik** yüzde |
 | `.zar` | — | 1-6 |
 | `.coin` | — | yazı/tura |
@@ -933,7 +934,7 @@ olan kişiye `MIN_KURBAN_XP` uygulanmaz, yoksa fakir birinin ödülü sonsuza de
 banka(chat_jid, user_jid, bakiye, faiz_saat, faiz_artik, bekleyen, vergi_day, son_vergi)   PK(chat_jid,user_jid)
 ```
 
-Kurallar `lib/banka.js`'te saftır. Faiz saatliktir (varsayılan %15, sahip `.faizkararı` ile grup başına değiştirir), bileşiktir ve bakiyenin tamamına
+Kurallar `lib/banka.js`'te saftır. Faiz saatliktir (yeni grupta %0,5, Faz 97'den önce kurulan gruplarda %15; sahip `.faizkararı` ile grup başına değiştirir), bileşiktir ve bakiyenin tamamına
 işler, tavan yoktur. XP bastığı için boşta en çok 7 günlük (168 saat) birikir ve `.banka`
 yazılınca işlenir. 1 XP'yi bulmayan küsurat `faiz_artik`'te devreder, yoksa küçük bakiye her
 saat bakınca hiç faiz alamazdı. Faiz saat başlarında işler. O saat diliminde yatırılan para `bekleyen`'dedir, ilk saat başında faiz almaz: yoksa
@@ -1159,7 +1160,7 @@ Kumarın bütün kuralları (`kumarEngeli`, `kumarYasagi`, karne, bot hesabı) e
 - **`.plinko`, `.crash`:** tek adımlıdır, `kumarOyna()` kullanır, kurallar `lib/kumar.js`'tedir. Plinko 8 sıradır, kutu sağa sapma sayısıdır (binom). WhatsApp'ta canlı "şimdi çek" yazılamadığı için crash'te hedef baştan verilir. Patlama noktası `P(X ≥ x) = 0.96 / x` ile çekilir, bu yüzden her hedefin beklenen dönüşü aynıdır.
 - **`.hilo`, `.kule`:** `.mayın` gibi oyun katmanındadır (`games/`), bahis `xpCek()` ile baştan alınır, zaman aşımı ve `.oyunbitir` kazancı çeker. Hi-lo'da deste sonsuzdur (her kart bağımsız), "yüksek" ve "düşük" eşit kartı da kapsar. Olasılığı 1 olan tahmin (As'ta yüksek) reddedilir. Çarpan her tahminde %97 ile çarpılır, `HILO_TAVAN`'da (1000x) kendiliğinden çekilir: tavan olmasa çarpan sınırsız büyürdü. Kule 8 kattır, çarpanı `.mayın` gibi adil oranın %96'sıdır. "Uzman" zorluğu (3 kutuda 1 yumurta) bilerek yok: tepe çarpanı 6.000x'i geçiyordu.
 - **`.yarış`:** oyun yuvasını 60 sn tutar. Bahis yanıtla değil komutla verilir (`lastMessageId` hep null), kişi başı bir bahis. Oranlar sabit ve bota karşıdır, her atın beklenen dönüşü %96'dır: havuz paylaşımı olsaydı tek kişinin bastığı yarışta karşı taraf olmazdı. Kazanan önce çekilir, pist ona göre çizilir. Koşu bitip sonuç gönderilirken gelen bahis reddedilir (`finished`), yoksa ödenmeyecek bir bahis alınırdı. `.oyunbitir` koşuyu hemen yapar, iade yoktur.
-- **Sahip şansı (gizli, bot sahibinin kararı):** sahibin kaybeden çekilişi %30 olasılıkla bir kez daha atılır, iyisi kalır (`sahipSansi`); her 50. `.crash`'inde patlama noktası en az 100x'tir (`kumar_oyun.games` sayar). Çok adımlı oyunlarda (blackjack, mayın, kule, hi-lo) kaybettiren kart, mayın ya da ejderha %30 olasılıkla kurtarılır (`sahipKurtarir`, `tuzakTasi`), Şeker Fırtınası'nda kaybeden çevirme iki kez %60 ile yeniden döner (`sahipSekerSansi`). WhatsApp'ta ve panelde aynıdır (Faz 82). `.help`'te ve oyun mesajında görünmez. **Şans kişiye bağlıdır** (`lib/sahipSans.js`, bot sahibinin isteği: test için sahiplik verilen bir arkadaş şansını açık bırakmıştı): sahip özelden `.şans aç` yazınca kendi numarası, LID'i ve `.env`'deki sahip kimlikleri `ayar.sahip_sans`'a JSON olarak yazılır, listede başka kim varsa şansı kapanır; `.şans kapat` listeyi boşaltır. Oynayan ayrıca **şu an da sahip olmalıdır** (`sansliMi`: kimlik listede ve `OWNER_NUMBER`/`OWNER_LID`'de): sahipliği `.env`'den alınan kişi listede kalsa bile şans almaz. Panelde kimlik `panel_hesap`'ın numarası ve LID'idir. Eski tek bayrak (`'1'`, kayıt yok) şu anki sahip için açık okunur. Bot ve panel ayrı süreç olduğu için liste 10 sn bellekte durur. Grupta yazılan `.şans` iz bırakmadan düşer. `.poker`, `.vs`, `.yarış`, `.piyango` oyuncular arası ya da havuzlu olduğu için şans almaz.
+- **Sahip şansı (gizli, bot sahibinin kararı):** sahibin kaybeden çekilişi %30 olasılıkla bir kez daha atılır, iyisi kalır (`sahipSansi`); her 50. `.crash`'inde patlama noktası en az 100x'tir (`kumar_oyun.games` sayar). Çok adımlı oyunlarda (blackjack, mayın, kule, hi-lo) kaybettiren kart, mayın ya da ejderha %30 olasılıkla kurtarılır (`sahipKurtarir`, `tuzakTasi`), Şeker Fırtınası'nda kaybeden çevirme iki kez %60 ile yeniden döner (`sahipSekerSansi`). WhatsApp'ta ve panelde aynıdır (Faz 82). `.help`'te ve oyun mesajında görünmez. **Şans kişiye bağlıdır** (`lib/sahipSans.js`, bot sahibinin isteği: test için sahiplik verilen bir arkadaş şansını açık bırakmıştı): sahip özelden `.şans aç` yazınca kendi numarası, LID'i ve `.env`'deki sahip kimlikleri `ayar.sahip_sans`'a JSON olarak yazılır, listede başka kim varsa şansı kapanır; `.şans kapat` listeyi boşaltır. Oynayan ayrıca **şu an da sahip olmalıdır** (`sansliMi`: kimlik listede ve `OWNER_NUMBER`/`OWNER_LID`'de): sahipliği `.env`'den alınan kişi listede kalsa bile şans almaz. Panelde kimlik `panel_hesap`'ın numarası ve LID'idir. Kayıt yoksa şans kapalıdır (Faz 97, yeni kurulum kapalı gelir); eski tek bayrak (`'1'`) şu anki sahip için açık okunur. Bot ve panel ayrı süreç olduğu için liste 10 sn bellekte durur. Grupta yazılan `.şans` iz bırakmadan düşer. `.poker`, `.vs`, `.yarış`, `.piyango` oyuncular arası ya da havuzlu olduğu için şans almaz.
 - **`.wordle`:** oyun yuvasını tutmaz, komutla oynanır. Kelime `games/kelimeler.json`'daki 5 harfli kelimelerden `fnv1a(wordle|gün)` ile seçilir, her grupta aynıdır. **Tahta gruba aittir:** herkes aynı tahtaya yazar, ilk bilen ödülü alır ve kelime o gün kapanır (`wordle_grup.cozen`). Kişi tahtası olmaz: tahminler grupta göründüğü için bilenin mesajı kopyalanıp herkes ödül alıyordu (bu hata bir kez yapıldı). Kişi başı günde 3 hak (`wordle`), tek kişi bütün tahminleri yapamasın. Ödül gruptaki toplam tahmin sayısına göre azalır (100 → 30 taban, `oyunOdulu`). Havuzda olmayan tahmin TDK'de doğrulanır, servis yoksa hak yanmaz. Hak ve çözen veritabanındadır, yeniden başlatma hak tazelemesin diye. Tahminler saklanmaz, tahta satırları yalnızca bellektedir. Sayım TDK isteğinden sonra `wordleKaydet()` transaction'ında yeniden denetlenir: bu arada başkası bilmiş olabilir.
 
 ### Faz 45 — `.servet`, `.kumarkarnem`, `.tabu`
@@ -1734,6 +1735,17 @@ Bot sahibinin isteği: banka tavanı 1 katrilyondu, enflasyonla doldu. `BANKA_TA
 - **Neden 1e21'in altında:** JS 1e21 ve üstünü `String()`'de "1e+21" yazar; tutarı rakam olarak okuyan her yer (`/^\d+$/`, form değerleri, komut örnekleri) bozulurdu.
 - **SQLite:** `INTEGER` sütun 9,2 kentilyona kadar tam sayı tutar, üstünü kendiliğinden `REAL`'e çevirir, okuma ve toplama sürer. Banka tavanı bunun altında kalır.
 
+### Faz 97 — İngilizce, yeni kurulumun varsayılanları
+
+Bot sahibinin isteği: proje herkese açıldı, kurulumda İngilizce seçilebilsin, varsayılan Türkçe kalsın.
+
+- **Dil** (`lib/dil.js`): `.env`'de `BOT_DIL=en` İngilizce, yoksa Türkçe. Süreç başında bir kez okunur, çalışırken değişmez; `index.js` ve `panel/index.js` dotenv'i ilk import'ta yükler. Metin kodda yan yana yazılır: `t('Türkçe', 'English')`, İngilizcesi yazılmamışsa Türkçesi döner. Ayrı çeviri dosyası bilerek yok: bir metni değiştiren öbürünü görsün. Yeni kullanıcı metni `t()` ile yazılır. `t` dosyada yerel değişken adı olarak kullanılmaz (`(t) =>` gölgelediği için `.panel` bir kez bozuldu).
+- **Komut adı:** her komutun `en` alanı vardır, `commands/index.js` onu alias olarak kaydeder, `.help` İngilizce kurulumda onu yazar (`komutAdi`). Türkçe ad her iki dilde çalışır. Alt komutlar (`yatır`/`deposit`, `al`/`buy`) iki dilde de kabul edilir, oyun içi değerler Türkçe anahtar olarak saklanır ve ekranda `lib/kumar.js:degerAdi()` ile yazılır. Ekranda `adlar[0]` yazan tanımlar (meslek, mülk, makam, vurgun rolleri) İngilizce kurulumda İngilizce adı öne alır. `kod` alanları veritabanına yazıldığı için hiç çevrilmez.
+- **İçerik:** `data/en/*.json` ve `games/en/` İngilizce havuzlardır (`lib/dataset.js`, `veriYolu()`): dosya yoksa Türkçesi kullanılır. `.kelime`/`.wordle` İngilizcede `api.dictionaryapi.dev` ile doğrular, önbellek anahtarı `en:` ile başlar (`lib/turkishWords.js:kelimeGecerli`).
+- **Sayı:** `binlik` ve `Intl` biçimleri `YEREL`'i kullanır (`1,000,000`), `miktarlariCoz` İngilizce birimleri okur (`million`, `billion`, `bn`, `t`…) ve İngilizcede binlik ayırıcı virgüldür.
+- **Kalan Türkçe:** web paneli, log satırları, yönetim panelinin iş sonuçları ve `data/*.json` dışında kalan Türk kültürüne ait özel adlar (kart setleri, banka adları). `test/dil.test.js` İngilizce kurulumda her komutun İngilizce adını ve Türkçe harfsiz açıklamasını denetler.
+- **Varsayılanlar (yeni kurulum):** gizli şans kapalı (`ayar.sahip_sans` kaydı yoksa), banka faizi %0,5 (`FAIZ_YUZDESI`; kredi +4), `.roastsert` kapalı (`AYARLAR.roastsertAcik`, yönetim paneli › Gruplar › İçerik). Var olan grupların faizi değişmesin diye `lib/db.js` bir kez, `faiz_varsayilan_tasindi` işaretiyle, faiz satırı olmayan gruplara %15 yazar (`ESKI_FAIZ_YUZDESI`).
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -1927,3 +1939,5 @@ Bot sahibinin isteği: banka tavanı 1 katrilyondu, enflasyonla doldu. `BANKA_TA
 175. Bot numarasından kendine `.ping` yaz → bir yanıt gelir; log'da sonradan "Aynı mesaj yeniden geldi, yok sayıldı" görülürse telefon mesajı yeniden göndermiştir ve komut ikinci kez çalışmamıştır. `.panel kayıt` ve `.devret` günler içinde kendiliğinden tekrar etmez
 176. `.çark durum` → dilimler bugünkü kurla XP yazar; panelde tekerlekte de kısa tutarlar (`+3 Mn`); `.günlük`, `.görev`, `.kart` ödülleri milyonlarca XP gösterir, `.kart tamamla` yazan tutarı verir
 177. `.devret @kişi 50 katrilyon` (cüzdanda varsa) → iki bakiye de değişir; `.banka yatır 2 katrilyon` → 1 katrilyonun üstünde bakiye görünür, saatler sonra faiz 1 kentilyonda durur
+178. `.env`'de `BOT_DIL=en`, botu yeniden başlat → `.help` İngilizce adları yazar, `.bank` ve `.banka` aynı yanıtı verir, `.word` İngilizce kelime ister; `BOT_DIL` silinince her şey Türkçeye döner
+179. Yeni kurulumda `.banka` saatlik %0,5 yazar, `.roastsert` "kapalı" der, sahip `.şans aç` yazmadan şans yoktur

@@ -1,5 +1,7 @@
 # wp-bot
 
+🇬🇧 English: [README.en.md](README.en.md)
+
 Tek bir arkadaş grubunda kullanılan, kişisel ve eğlence amaçlı bir WhatsApp botu.
 [Baileys](https://github.com/WhiskeySockets/Baileys) ile WhatsApp Web protokolüne
 bağlanır; sticker yapar, metni sese çevirir, istatistik tutar ve grup oyunları oynatır.
@@ -48,6 +50,9 @@ Ardından `.env` dosyasını doldurun:
 OWNER_NUMBER=905551112233
 OWNER_LID=
 
+# Botun dili: tr (varsayılan) ya da en
+BOT_DIL=tr
+
 # Komut ön eki
 PREFIX=.
 
@@ -77,6 +82,34 @@ grup adminlerinin yetkileri yine çalışır.
 göstermez, yalnızca `...@lid` kimliği gönderir; o zaman owner komutları sessiz
 kalır ve log'a `Yetkisiz komut denemesi` + `sender: "...@lid"` düşer. O değer
 (ya da grupta `.id` yazınca "Sen" satırındaki değer) `OWNER_LID`'e yazılır.
+
+### Dil
+
+Bot varsayılan olarak **Türkçe** gelir. İngilizceye geçirmek için `.env` dosyasına şunu yazıp botu
+(ve açıksa paneli) yeniden başlatın:
+
+```ini
+BOT_DIL=en
+```
+
+İngilizce kurulumda komut yanıtları, `.help`, oyun mesajları, eğlence havuzları (`data/en/`) ve oyun
+havuzları (`games/en/`) İngilizce gelir; `.kelime` ve `.wordle` kelimeleri TDK yerine İngilizce
+sözlükten doğrular. Her komutun İngilizce bir adı vardır (`.bank`, `.rob`, `.job`…), Türkçe adlar
+da çalışmaya devam eder: `.banka` ile `.bank` aynı komuttur. Sayılar `1,000,000` biçiminde yazılır,
+tutarlar `50 million`, `1.5 billion` diye de okunur. Dil çalışırken değişmez, yalnızca açılışta
+okunur. Web paneli şimdilik Türkçedir.
+
+### Yeni kurulumun varsayılanları
+
+| Ayar | Varsayılan | Değiştirmek |
+|---|---|---|
+| Saatlik banka faizi | %0,5 (kredi %4,5) | `.faizkararı <oran>` |
+| `.roastsert` (küfürlü kızartma) | kapalı | yönetim paneli › Gruplar › İçerik |
+| Gizli kumar şansı | kapalı | aşağıdaki nota bakın |
+
+Faiz varsayılanı yalnızca yeni gruplara işler: bu sürümden önce kurulmuş grupların faizi %15'te kalır.
+
+<sub>Gizli kumar şansı yalnızca bot sahibi içindir ve kapalı gelir; sahip bota özelden `.şans aç` yazarak açar, `.şans kapat` ile kapatır.</sub>
 
 ## Çalıştırma
 
@@ -143,7 +176,7 @@ Aşağıdaki liste `.help` çıktısının özetidir; her komutun alias'ları da
 | `.gününsözü` | Günün sözü — gün boyunca değişmez |
 | `.iltifat @kişi` | Hedefe iltifat |
 | `.roast @kişi` | Hafif kızartma |
-| `.roastsert @kişi` | Ağır kızartma (küfürlü) |
+| `.roastsert @kişi` | Ağır kızartma (küfürlü). Varsayılan kapalıdır, yönetim panelinden açılır |
 | `.ship @a @b` | Uyum yüzdesi — aynı çift için hep aynı sonuç |
 | `.zar` | 1-6 zar |
 | `.coin` | Yazı tura |
@@ -361,7 +394,7 @@ En az 50 XP, koyarken %10'u kesilir. Aynı kişiye koyulan ödüller birikir.
 | `.vergitop` | En çok vergi ödeyen 10 kişiyi listeler |
 | `.vergikaçır` | Bir sonraki vergiyi kaçırmayı dener: %60 hiç ödemez, yakalanırsa 3 kat ceza ve 2 saat hapis |
 
-Bankadaki XP soyulamaz, her saat tüm bakiyeye %15 bileşik faiz alır (oranı owner `.faizkararı` ile değiştirebilir) (günde yaklaşık 28 kat). Faiz saat başlarında işler, yeni yatırılan para tam bir saat durmadan faiz almaz. Bakiye en çok 1 katrilyon XP olabilir. Faiz `.banka` yazınca işlenir, en çok 7 günlük birikir.
+Bankadaki XP soyulamaz, her saat tüm bakiyeye bileşik faiz alır: yeni kurulumda %0,5 (günde yaklaşık %12,7), oranı başkan ya da owner `.faizkararı` ile değiştirir. Faiz saat başlarında işler, yeni yatırılan para tam bir saat durmadan faiz almaz. Bakiye en çok 1 kentilyon XP olabilir. Faiz `.banka` yazınca işlenir, en çok 7 günlük birikir.
 Bankadaki XP seviyeye ve `.top`'a sayılmaz, `.profil`'de ayrı görünür.
 Servet vergisi artan oranlıdır: cüzdan ve banka birlikte sayılır, kişinin o günkü ilk mesajında kesilir ve botun hesabına gider. Önce cüzdandan, yetmezse bankadan alınır. Dilimler coin kuruna bağlıdır, enflasyonda büyür. Her dilim yalnızca kendi aralığından alınır:
 
