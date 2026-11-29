@@ -3,6 +3,7 @@ import { requireGroup } from '../lib/group.js'
 import { meslekIstifa } from '../lib/stats.js'
 import { MESLEK_DEGISIM_SAATI } from '../lib/meslek.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'istifa',
@@ -35,7 +36,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.istifa başarısız')
-      await yaz('💼 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('💼 Bir şeyler ters gitti.', '💼 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.istifa hata mesajı gönderilemedi'),
       )
     }

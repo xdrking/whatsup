@@ -8,6 +8,7 @@ import { darbeSuruyor } from '../games/darbe.js'
 import { rebornDuyur, rebornIptal, rebornSuruyor } from '../games/reborn.js'
 import { grupIdCoz } from './xpver.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const DAKIKA = Math.round(REBORN_SURE_MS / 60_000)
 
@@ -93,7 +94,7 @@ export default {
       await yaz(`♻️ *${ad}* grubunda oylama başladı. Sonuç ${DAKIKA} dakika sonra grupta. Durdurmak için: \`.reborn iptal ${grup}\``)
     } catch (err) {
       logger.error({ err }, '.reborn başarısız')
-      await yaz('❌ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.reborn hata mesajı gönderilemedi'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.reborn hata mesajı gönderilemedi'))
     }
   },
 }

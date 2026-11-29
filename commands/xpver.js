@@ -3,6 +3,7 @@ import { groupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { xpAyarla } from '../lib/stats.js'
 import { lookupName } from '../lib/contacts.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 /**
  * "0555 123 45 67", "+90 555…" → "905551234567". `.id @kişi` çıktısındaki
@@ -85,7 +86,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err }, '.xpver başarısız')
-      await yaz('❌ Bir şeyler ters gitti.')
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.'))
     }
   },
 }

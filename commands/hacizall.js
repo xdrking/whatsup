@@ -4,6 +4,7 @@ import { binlik } from '../lib/sayi.js'
 import { botHesabiMi, topluHaciz } from '../lib/stats.js'
 import { mentionOf } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const urun = COIN_URUNLERI.find((u) => u.topluHaciz)
 
@@ -47,7 +48,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.hacizall başarısız')
-      await yaz('⚖️ Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.hacizall hata mesajı gönderilemedi'),
       )
     }

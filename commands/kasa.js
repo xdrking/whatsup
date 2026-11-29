@@ -7,6 +7,7 @@ import { botHesabiMi, sandikAc, sandikAl, sandikDagit, sandikDevret, sandikDurum
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🎁 Kasa deposu şu an kapalı, sonra dene.'
 const KULLANIM = 'Kullanım: `.kasa`  •  `.kasa aç <1-5>`  •  `.kasa al <1-5> [adet]`  •  `.kasa anahtar <1-5> [adet]`  •  `.kasa devret @kişi kasa|anahtar <1-5> [adet]`'
@@ -118,7 +119,7 @@ export default {
         const [hedefHam] = resolveTargets(parsed)
         if (!hedefHam || !tur || !kasaBul(tier)) return await yaz('Kullanım: `.kasa devret @kişi kasa|anahtar <1-5> [adet]`')
         const hedef = uyeKimligiBul(metadata, hedefHam)
-        if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+        if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
         if (hedef === sender) return await yaz('❌ Kendine veremezsin.')
         if (botHesabiMi(hedef)) return await yaz('🤖 Bota verilmez.')
         const s = sandikDevret({ chatJid: from, kaynak: sender, hedef, tur, tier, adet })
@@ -138,7 +139,7 @@ export default {
       await yaz(durumMetni(d))
     } catch (err) {
       logger.error({ err, from }, '.kasa başarısız')
-      await yaz('🎁 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.kasa hata mesajı gönderilemedi'))
+      await yaz(t('🎁 Bir şeyler ters gitti.', '🎁 Something went wrong.')).catch((e) => logger.error({ err: e }, '.kasa hata mesajı gönderilemedi'))
     }
   },
 }

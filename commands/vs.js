@@ -43,7 +43,7 @@ export default {
 
     let hata = null
     if (!hedef || !tutarGecerli(miktar)) hata = 'Kullanım: `.vs @kişi <miktar>`'
-    else if (!rakip) hata = '❌ Bu kişi grupta bulunamadı.'
+    else if (!rakip) hata = t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.')
     else if (rakip === sender) hata = 'Kendinle bahse giremezsin 🙃'
     else if (rakip === jidNormalizedUser(sock.user?.id || '')) hata = 'Kasa bu masaya oturmaz 🤖'
     else if (kumarEngeli(xp, kumarYasagi(from, sender))) hata = kumarEngeli(xp, kumarYasagi(from, sender))

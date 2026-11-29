@@ -4,7 +4,7 @@ import { MIN_ODUL, ODUL_KESINTI_YUZDESI } from '../lib/soygun.js'
 import { odulKoy, odulListesi } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 
@@ -45,7 +45,7 @@ export default {
       }
 
       const hedef = uyeKimligiBul(metadata, hedefHam)
-      if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (hedef === sender) return await yaz('Kendi başına ödül koyamazsın 🙃')
 
       const s = odulKoy({ chatJid: from, koyan: sender, hedef, miktar })
@@ -62,7 +62,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.ödül başarısız')
-      await yaz('🎯 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🎯 Bir şeyler ters gitti.', '🎯 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.ödül hata mesajı gönderilemedi'),
       )
     }

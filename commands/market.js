@@ -9,7 +9,7 @@ import { piyasaOlayi } from '../lib/olay.js'
 import { trLower } from '../lib/turkishWords.js'
 import { vitrinUrunu } from '../lib/vitrin.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 
@@ -48,7 +48,7 @@ export default {
 
         if (urun === vitrin) {
           const v = kasaAc({ chatJid: from, userJid: sender, kasa: urun, cek: () => urun.odul, vitrinHafta: hafta })
-          if (!v) return await yaz('🛒 Market şu an kapalı, sonra dene.')
+          if (!v) return await yaz(t('🛒 Market şu an kapalı, sonra dene.', '🛒 The market is closed right now, try later.'))
           if (v.zatenAldin) return await yaz('🛒 Vitrinden bu hafta zaten aldın.')
           if (v.tukendi) return await yaz('🛒 Vitrin tükendi, pazartesi yenilenir.')
           if (v.yetersiz) return await yaz(`🛒 ${sayi.format(v.fiyat)} XP gerekiyor. Senin XP'n: ${sayi.format(v.xp)}`)
@@ -57,7 +57,7 @@ export default {
 
         if (urun.tur === 'kasa') {
           const k = kasaAc({ chatJid: from, userJid: sender, kasa: urun, cek: () => kasaCek(urun) })
-          if (!k) return await yaz('🛒 Market şu an kapalı, sonra dene.')
+          if (!k) return await yaz(t('🛒 Market şu an kapalı, sonra dene.', '🛒 The market is closed right now, try later.'))
           if (k.yetersiz) return await yaz(`🛒 ${sayi.format(k.fiyat)} XP gerekiyor. Senin XP'n: ${sayi.format(k.xp)}`)
 
           const satirlar = [`🗝️ *${urun.ad}* açıldı!`, `🎁 ${k.odul.etiket}`]
@@ -67,7 +67,7 @@ export default {
         }
 
         const s = marketAl({ chatJid: from, userJid: sender, urun })
-        if (!s) return await yaz('🛒 Market şu an kapalı, sonra dene.')
+        if (!s) return await yaz(t('🛒 Market şu an kapalı, sonra dene.', '🛒 The market is closed right now, try later.'))
         if (s.zatenVar) return await yaz('🛒 Bu unvan zaten sende.')
         if (s.yetersiz) return await yaz(`🛒 ${sayi.format(s.fiyat)} XP gerekiyor. Senin XP'n: ${sayi.format(s.xp)}`)
 
@@ -75,7 +75,7 @@ export default {
       }
 
       const ekonomi = ekonomiDurumu({ chatJid: from })
-      if (!ekonomi) return await yaz('🛒 Market şu an kapalı, sonra dene.')
+      if (!ekonomi) return await yaz(t('🛒 Market şu an kapalı, sonra dene.', '🛒 The market is closed right now, try later.'))
 
       const { unvan, kalkan } = marketDurumu(from, sender)
       const olay = piyasaOlayi(from, Date.now())
@@ -100,7 +100,7 @@ export default {
       await yaz(lines.join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.market başarısız')
-      await yaz('🛒 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🛒 Bir şeyler ters gitti.', '🛒 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.market hata mesajı gönderilemedi'),
       )
     }

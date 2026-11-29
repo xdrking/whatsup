@@ -17,6 +17,7 @@ import {
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🕶️ Satıcı ortadan kayboldu, sonra dene.'
 
@@ -89,8 +90,8 @@ async function kullan({ sock, msg, args, text, from, parsed, yaz, b }) {
     const kalan = (t) => sureYaz(t - Date.now())
     return yaz([
       `🕵️ *GİZLİ RAPOR* — ${displayName(hedef)}`,
-      `👛 Cüzdan: ${binlik(s.cuzdan)} XP`,
-      `🏦 Banka: ${binlik(s.banka)} XP`,
+      `👛 ${t('Cüzdan', 'Wallet')}: ${binlik(s.cuzdan)} XP`,
+      `🏦 ${t('Banka', 'Bank')}: ${binlik(s.banka)} XP`,
       `🪙 Coin: ${binlik(s.coin)}  •  🟠 Suly: ${sulyYaz(s.suly)}`,
       `🏠 Mülk: ${s.mulk}  •  🖼️ NFT: ${s.nft}`,
       s.duvar ? `🧱 Güvenlik duvarı: ${kalan(s.duvar)}` : '🧱 Güvenlik duvarı: yok',
@@ -270,7 +271,7 @@ export default {
       await yaz(d ? vitrin(d) : KAPALI)
     } catch (err) {
       logger.error({ err, from }, '.sulymarket başarısız')
-      await yaz('🕶️ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.sulymarket hata mesajı gönderilemedi'))
+      await yaz(t('🕶️ Bir şeyler ters gitti.', '🕶️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.sulymarket hata mesajı gönderilemedi'))
     }
   },
 }

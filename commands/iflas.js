@@ -2,7 +2,7 @@ import logger from '../lib/logger.js'
 import { requireGroup } from '../lib/group.js'
 import { IFLAS_KREDI_YASAK_SAATI, IFLAS_YASAK_SAATI } from '../lib/kredi.js'
 import { iflasEt } from '../lib/stats.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 
@@ -45,7 +45,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.iflas başarısız')
-      await yaz('⚖️ Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.iflas hata mesajı gönderilemedi'),
       )
     }

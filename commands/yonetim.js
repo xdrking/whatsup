@@ -1,6 +1,7 @@
 import logger from '../lib/logger.js'
 import { trLower } from '../lib/turkishWords.js'
 import { KOD_MS, kodUret, ROLLER, rolCoz, yoneticiGuncelle, yoneticiListesi } from '../lib/yonetim.js'
+import { t } from '../lib/dil.js'
 
 const KULLANIM = [
   '🛠️ *Yönetim paneli*',
@@ -73,7 +74,7 @@ export default {
       return await yaz(KULLANIM)
     } catch (err) {
       logger.error({ err, from }, '.yonetim başarısız')
-      await yaz('❌ Bir şeyler ters gitti.')
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.'))
     }
   },
 }

@@ -1,6 +1,7 @@
 import { sansAc, sansKapat, sansliMi } from '../lib/sahipSans.js'
 import { SAHIP_CRASH_ARALIK, SAHIP_CRASH_TABAN, SAHIP_SANSI, SAHIP_SEKER_SANSI } from '../lib/kumar.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'şans',
@@ -44,7 +45,7 @@ export default {
       await sock.sendMessage(from, { text: lines.join('\n') }, { quoted: msg })
     } catch (err) {
       logger.error({ err, from }, '.şans başarısız')
-      await sock.sendMessage(from, { text: '🍀 Bir şeyler ters gitti.' }, { quoted: msg }).catch((e) =>
+      await sock.sendMessage(from, { text: t('🍀 Bir şeyler ters gitti.', '🍀 Something went wrong.') }, { quoted: msg }).catch((e) =>
         logger.error({ err: e }, '.şans hata mesajı gönderilemedi'),
       )
     }

@@ -5,7 +5,7 @@ import { mulkBul } from '../lib/mulk.js'
 import { btcFiyati, SULY, sulyCoz, sulyYaz } from '../lib/kripto.js'
 import { bankaDurumu, botHesabiMi, hacizEt, kriptoHaciz, mulkHaciz } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 const KAPALI = '⚖️ Haciz şu an yapılamıyor.'
@@ -31,7 +31,7 @@ export default {
       if (!hedefHam || !miktarArg) return await yaz('Kullanım: `.haciz @kişi <miktar|hepsi|yarısı|mülk>`')
 
       const hedef = uyeKimligiBul(metadata, hedefHam)
-      if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (botHesabiMi(hedef)) return await yaz('🤖 Botun hesabına haciz konmaz.')
 
       // Suly'yi yalnızca bu komut alır (bot sahibinin kararı). Miktar ham metinden okunur: "0.001" 1 olmasın.
@@ -87,7 +87,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.haciz başarısız')
-      await yaz('⚖️ Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.haciz hata mesajı gönderilemedi'),
       )
     }

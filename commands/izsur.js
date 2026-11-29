@@ -7,6 +7,7 @@ import { izListesi, izSur } from '../lib/stats.js'
 import { displayName, mentionOf } from '../lib/target.js'
 import { IZ_SANSI, IZ_SURESI_MS } from '../lib/yeralti.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 function listeMetni(liste) {
   if (!liste.length) return '🕵️ Son 24 saatte çözülmemiş siber saldırı yok.'
@@ -59,7 +60,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.izsür başarısız')
-      await yaz('🕵️ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.izsür hata mesajı gönderilemedi'))
+      await yaz(t('🕵️ Bir şeyler ters gitti.', '🕵️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.izsür hata mesajı gönderilemedi'))
     }
   },
 }

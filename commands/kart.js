@@ -4,7 +4,7 @@ import { kartlariOku, kartVer, setOdulu, setTamamla } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 
@@ -63,7 +63,7 @@ export default {
         if (!hedefHam || !kart) return await yaz('Kullanım: `.kart ver @kişi <kart no>`')
 
         const hedef = uyeKimligiBul(metadata, hedefHam)
-        if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+        if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
         if (hedef === sender) return await yaz('Kendine kart veremezsin 🙃')
 
         const s = kartVer({ chatJid: from, kaynak: sender, hedef, no: kart.no })
@@ -83,7 +83,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.kart başarısız')
-      await yaz('🃏 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🃏 Bir şeyler ters gitti.', '🃏 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.kart hata mesajı gönderilemedi'),
       )
     }

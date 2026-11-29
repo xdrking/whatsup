@@ -3,6 +3,7 @@ import { digerUyeler, requireGroupMetadata } from '../lib/group.js'
 import { binlik, tutarGecerli } from '../lib/sayi.js'
 import { tesvikDagit } from '../lib/stats.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🎁 Teşvik şu an dağıtılamıyor.'
 
@@ -38,7 +39,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.teşvik başarısız')
-      await yaz('🎁 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🎁 Bir şeyler ters gitti.', '🎁 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.teşvik hata mesajı gönderilemedi'),
       )
     }

@@ -4,6 +4,7 @@ import { baskanMi, botHesabiMi, kayyumAta, kayyumKaldir } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const BAKANLIKLAR = MAKAMLAR.filter((m) => m.yetki)
 const LISTE = BAKANLIKLAR.map((m) => `\`${m.adlar[0]}\``).join(', ')
@@ -52,7 +53,7 @@ export default {
       const [ham] = resolveTargets(parsed)
       if (!ham) return await yaz(KULLANIM)
       const hedef = uyeKimligiBul(metadata, ham)
-      if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (botHesabiMi(hedef)) return await yaz('🤖 Bot bakan olamaz.')
 
       const s = kayyumAta({ chatJid: from, makam: makam.kod, hedef })
@@ -72,7 +73,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.kayyum başarısız')
-      await yaz('🏛️ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.kayyum hata mesajı gönderilemedi'))
+      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.kayyum hata mesajı gönderilemedi'))
     }
   },
 }

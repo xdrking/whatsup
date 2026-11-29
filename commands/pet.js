@@ -9,6 +9,7 @@ import {
 } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { katla } from '../games/kimim.js'
+import { t } from '../lib/dil.js'
 
 const SAAT_MS = 3_600_000
 
@@ -163,7 +164,7 @@ export default {
       await yaz('Kullanım: `.pet`, `.pet sahiplen <tür> <ad>`, `.pet besle`, `.pet oyna`, `.pet hediye`, `.pet top`')
     } catch (err) {
       logger.error({ err, from }, '.pet başarısız')
-      await yaz('🐾 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.pet hata mesajı gönderilemedi'))
+      await yaz(t('🐾 Bir şeyler ters gitti.', '🐾 Something went wrong.')).catch((e) => logger.error({ err: e }, '.pet hata mesajı gönderilemedi'))
     }
   },
 }

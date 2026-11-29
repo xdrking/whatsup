@@ -5,6 +5,7 @@ import { fidyeDurumu, fidyeOde } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import { FIDYE_MS } from '../lib/yeralti.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🔒 Bağlantı yok, sonra dene.'
 
@@ -40,7 +41,7 @@ export default {
         : '🔓 Bankan kilitli değil.')
     } catch (err) {
       logger.error({ err, from }, '.fidye başarısız')
-      await yaz('🔒 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.fidye hata mesajı gönderilemedi'))
+      await yaz(t('🔒 Bir şeyler ters gitti.', '🔒 Something went wrong.')).catch((e) => logger.error({ err: e }, '.fidye hata mesajı gönderilemedi'))
     }
   },
 }

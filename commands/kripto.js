@@ -4,7 +4,7 @@ import { binlik, xpButcesi } from '../lib/sayi.js'
 import { getStats, kriptoAl, kriptoDurumu, kriptoSat } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const dolar = new Intl.NumberFormat(YEREL, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const KAPALI = '🟠 Kripto piyasası şu an kapalı, sonra dene.'
@@ -106,7 +106,7 @@ export default {
       await yaz(satirlar.join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.kripto başarısız')
-      await yaz('🟠 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.kripto hata mesajı gönderilemedi'))
+      await yaz(t('🟠 Bir şeyler ters gitti.', '🟠 Something went wrong.')).catch((e) => logger.error({ err: e }, '.kripto hata mesajı gönderilemedi'))
     }
   },
 }

@@ -4,7 +4,7 @@ import { miktarCoz } from '../lib/kumar.js'
 import { borsaAl, borsaDurumu, borsaSat } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 const ondalik = new Intl.NumberFormat(YEREL, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -107,7 +107,7 @@ export default {
       await yaz(lines.join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.borsa başarısız')
-      await yaz('📈 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('📈 Bir şeyler ters gitti.', '📈 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.borsa hata mesajı gönderilemedi'),
       )
     }

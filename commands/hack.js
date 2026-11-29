@@ -15,6 +15,7 @@ import { trLower } from '../lib/turkishWords.js'
 import { FIDYE_MS, FIDYE_SANSI, FIDYE_YUZDESI } from '../lib/yeralti.js'
 import { randomInt } from 'node:crypto'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KULLANIM = 'Kullanım (bota özelden): `.hack <numara ya da id> [çaylak|usta|kara|elit|zeroday]` ya da `.hack fidye <numara ya da id>`'
 
@@ -145,7 +146,7 @@ export default {
       await duyur(sock, a, a.hedef, s)
     } catch (err) {
       logger.error({ err, from }, '.hack başarısız')
-      await yaz('💻 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.hack hata mesajı gönderilemedi'))
+      await yaz(t('💻 Bir şeyler ters gitti.', '💻 Something went wrong.')).catch((e) => logger.error({ err: e }, '.hack hata mesajı gönderilemedi'))
     }
   },
 }

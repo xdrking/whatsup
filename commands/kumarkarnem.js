@@ -3,6 +3,7 @@ import { binlik } from '../lib/sayi.js'
 import { botHesabiMi, kumarKarnesi } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 // Bu oyunlarda kayıp başka oyuncuya gider, kasaya değil.
 const OYUNCUYA_KARSI = new Set(['vs', 'piyango'])
@@ -58,7 +59,7 @@ export default {
       await yaz(lines.join('\n'), [jid])
     } catch (err) {
       logger.error({ err, from }, '.kumarkarnem başarısız')
-      await yaz('❌ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.kumarkarnem hata mesajı gönderilemedi'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.kumarkarnem hata mesajı gönderilemedi'))
     }
   },
 }

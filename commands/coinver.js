@@ -3,6 +3,7 @@ import { coinAyarla } from '../lib/stats.js'
 import { lookupName } from '../lib/contacts.js'
 import logger from '../lib/logger.js'
 import { grupIdCoz, numaraCoz } from './xpver.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'coinver',
@@ -64,7 +65,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err }, '.coinver başarısız')
-      await yaz('❌ Bir şeyler ters gitti.')
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.'))
     }
   },
 }

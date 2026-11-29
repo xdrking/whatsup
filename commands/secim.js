@@ -7,6 +7,7 @@ import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import { secimSonucunuZamanla } from '../games/secim.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🗳️ Sandıklar şu an kapalı, sonra dene.'
 const askida = (makam) => (makam.kod === 'baskan' ? '🪖 Başkanlık seçimi askıya alındı.' : `🪖 ${makam.ad} kayyumla yönetiliyor, seçim askıda.`)
@@ -21,7 +22,7 @@ async function oyKullan({ yaz, args, from, sender, parsed, metadata }) {
   if (!hedef) return yaz(`Kullanım: \`.seçim oy [makam] @kişi\`  •  Makamlar: ${MAKAM_LISTESI}`)
 
   const aday = uyeKimligiBul(metadata, hedef)
-  if (!aday) return yaz('❌ Bu kişi grupta bulunamadı.')
+  if (!aday) return yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
 
   const s = oyVer({ chatJid: from, secmen: sender, aday, makam: makam.kod })
   if (!s) return yaz(KAPALI)
@@ -112,7 +113,7 @@ export default {
       await yaz(lines.join('\n'), s.yeniler.map((y) => y.user_jid))
     } catch (err) {
       logger.error({ err, from }, '.seçim başarısız')
-      await yaz('🗳️ Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🗳️ Bir şeyler ters gitti.', '🗳️ Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.seçim hata mesajı gönderilemedi'),
       )
     }

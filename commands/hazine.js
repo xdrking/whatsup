@@ -5,6 +5,7 @@ import { botHesabiMi, hazineAktar, hazineDurumu } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🏦 Hazine şu an kapalı, sonra dene.'
 
@@ -48,7 +49,7 @@ export default {
       const miktar = Number(args.at(-1))
       if (!ham || !tutarGecerli(miktar) || miktar < 1) return await yaz('Kullanım: `.hazine ver @kişi <miktar>`')
       const hedef = uyeKimligiBul(metadata, ham)
-      if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (botHesabiMi(hedef)) return await yaz('🤖 Hazine zaten botta.')
 
       const s = hazineAktar({ chatJid: from, userJid: sender, hedef, miktar, sahip: isOwner })
@@ -65,7 +66,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.hazine başarısız')
-      await yaz('🏦 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.hazine hata mesajı gönderilemedi'))
+      await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) => logger.error({ err: e }, '.hazine hata mesajı gönderilemedi'))
     }
   },
 }

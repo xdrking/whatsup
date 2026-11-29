@@ -2,6 +2,7 @@ import { ASGARI_FAIZ, AZAMI_FAIZ, faizOranCoz, gunlukFaiz, oranYaz } from '../li
 import { requireGroup } from '../lib/group.js'
 import { baskanMi, faizDurumu, faizKarari } from '../lib/stats.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'faizkararı',
@@ -48,7 +49,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.faizkararı başarısız')
-      await yaz('🏦 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.faizkararı hata mesajı gönderilemedi'),
       )
     }

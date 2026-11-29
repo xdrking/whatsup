@@ -6,7 +6,7 @@ import { binlik } from '../lib/sayi.js'
 import { ekonomiDurumu } from '../lib/stats.js'
 import { displayName } from '../lib/target.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const yuzde = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 1 })
 
@@ -96,7 +96,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.tüik başarısız')
-      await yaz('📊 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('📊 Bir şeyler ters gitti.', '📊 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.tüik hata mesajı gönderilemedi'),
       )
     }

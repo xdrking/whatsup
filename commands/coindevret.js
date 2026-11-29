@@ -4,6 +4,7 @@ import { botHesabiMi, coinDevret } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import logger from '../lib/logger.js'
 import { etiketSirasi } from './devret.js'
+import { t } from '../lib/dil.js'
 
 const KULLANIM = 'Kullanım: `.coindevret @kişi <adet>`\nÖrnek: `.coindevret @ali 5`'
 
@@ -38,7 +39,7 @@ export default {
       // Sahip `.coindevret @a @b <adet>` ile a'nın coinini b'ye taşır (`.devret` gibi), bot da a olabilir.
       const hedef = uyeKimligiBul(metadata, hedefHam)
       const kaynak = etiketler.length === 2 ? uyeKimligiBul(metadata, etiketler[0]) : sender
-      if (!hedef || !kaynak) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef || !kaynak) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (hedef === kaynak) return await yaz('❌ Aynı kişiye coin gönderilemez.')
       // Sonuç mesajı iki bakiyeyi de yazar, botunki gizlidir; sahip görebilir.
       if (botHesabiMi(hedef) && !isOwner) return await yaz('🤖 Bota coin gönderilemez.')
@@ -64,7 +65,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.coindevret başarısız')
-      await yaz('❌ Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.coindevret hata mesajı gönderilemedi'),
       )
     }

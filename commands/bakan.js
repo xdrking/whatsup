@@ -5,6 +5,7 @@ import { bakanYetkisi, botHesabiMi, secimDurumu } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const BAKANLIKLAR = MAKAMLAR.filter((m) => m.yetki)
 
@@ -44,7 +45,7 @@ export default {
       const [ham] = resolveTargets(parsed)
       if (!ham) return await yaz(`Kullanım: \`.bakan ${makam.yetki} @kişi\``)
       const hedef = uyeKimligiBul(metadata, ham)
-      if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (botHesabiMi(hedef)) return await yaz('🤖 Bota yetki işlemez.')
 
       const s = bakanYetkisi({ chatJid: from, userJid: sender, makam: makam.kod, hedef })
@@ -70,7 +71,7 @@ export default {
       await yaz(`🛡️ ${makam.ad} ${mentionOf(sender)}, ${mentionOf(hedef)} kişisini 24 saat soygunlara karşı korumaya aldı.${hak}`, [sender, hedef])
     } catch (err) {
       logger.error({ err, from }, '.bakan başarısız')
-      await yaz('🏛️ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.bakan hata mesajı gönderilemedi'))
+      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.bakan hata mesajı gönderilemedi'))
     }
   },
 }

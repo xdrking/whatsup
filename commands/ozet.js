@@ -3,6 +3,7 @@ import { binlik } from '../lib/sayi.js'
 import { haftaOzeti } from '../lib/stats.js'
 import { displayName } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const MADALYA = ['🥇', '🥈', '🥉']
 
@@ -43,7 +44,7 @@ export default {
       await yaz(lines.join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.özet başarısız')
-      await yaz('📰 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('📰 Bir şeyler ters gitti.', '📰 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.özet hata mesajı gönderilemedi'),
       )
     }

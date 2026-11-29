@@ -5,6 +5,7 @@ import { CALISMA_DAKIKASI } from '../lib/meslek.js'
 import { binlik } from '../lib/sayi.js'
 import { calis } from '../lib/stats.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'çalış',
@@ -37,7 +38,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.çalış başarısız')
-      await yaz('💼 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('💼 Bir şeyler ters gitti.', '💼 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.çalış hata mesajı gönderilemedi'),
       )
     }

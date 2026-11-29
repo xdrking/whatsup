@@ -5,6 +5,7 @@ import { displayName, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { sulyYaz } from '../lib/kripto.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'servet',
@@ -34,7 +35,7 @@ export default {
       }
 
       const [jid] = resolveTargets(parsed, { args, limit: 1, includeSender: true })
-      if (botHesabiMi(jid) && jid !== parsed.sender && !isOwner) return await yaz('🤖 Botun hesabı gizli.')
+      if (botHesabiMi(jid) && jid !== parsed.sender && !isOwner) return await yaz(t('🤖 Botun hesabı gizli.', '🤖 The bot\'s account is private.'))
 
       const s = servetDurumu({ chatJid: from, userJid: jid })
       if (!s) return await yaz('💎 Servet şu an hesaplanamıyor.')
@@ -62,7 +63,7 @@ export default {
       ].join('\n'), [jid])
     } catch (err) {
       logger.error({ err, from }, '.servet başarısız')
-      await yaz('❌ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.servet hata mesajı gönderilemedi'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.servet hata mesajı gönderilemedi'))
     }
   },
 }

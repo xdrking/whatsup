@@ -4,7 +4,7 @@ import { susturulanUyeler, uyeSerbest, uyeSustur } from '../lib/uyeSustur.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const KULLANIM = 'Kullanım: `.sustur @kişi [dakika]`  •  `.sustur kaldır @kişi`  •  `.sustur liste`'
 
@@ -52,7 +52,7 @@ export default {
       const [hedefHam] = resolveTargets(parsed)
       if (!hedefHam) return await yaz(KULLANIM)
       const hedef = uyeKimligiBul(metadata, hedefHam)
-      if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
 
       if (komut.includes('kaldır') || komut.includes('kaldir') || ['kaldır', 'kaldir', 'aç', 'ac'].includes(islem)) {
         if (!uyeSerbest(from, hedef)) return await yaz(`🔈 ${mentionOf(hedef)} zaten susturulmamış.`, [hedef])
@@ -77,7 +77,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.sustur başarısız')
-      await yaz('❌ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.sustur hata mesajı gönderilemedi'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.sustur hata mesajı gönderilemedi'))
     }
   },
 }

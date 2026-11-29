@@ -41,7 +41,7 @@ export default {
       }
 
       const es = uyeKimligiBul(metadata, hedef)
-      if (!es) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!es) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (es === sender) return await yaz('Kendinle evlenemezsin 🙃')
       if (botHesabiMi(es)) return await yaz('🤖 Bot bekâr kalmaya yemin etti.')
       if (benim) return await yaz('💍 Zaten evlisin, önce `.boşan`.')
@@ -51,7 +51,7 @@ export default {
       await start({ sock, msg, from, sender, es, uyum: uyumluluk(sender, es) })
     } catch (err) {
       logger.error({ err, from }, '.evlen başarısız')
-      await yaz('💍 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('💍 Bir şeyler ters gitti.', '💍 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.evlen hata mesajı gönderilemedi'),
       )
     }

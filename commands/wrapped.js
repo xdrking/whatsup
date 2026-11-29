@@ -5,7 +5,7 @@ import { botHesabiMi } from '../lib/stats.js'
 import { displayName, fetchAvatar, resolveTargets } from '../lib/target.js'
 import { grupWrapped, kisiWrapped, OYUN_ADI } from '../lib/wrapped.js'
 import { wrappedKarti } from '../lib/wrappedKart.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const GRUP_ADLARI = new Set(['grup', 'group', 'herkes'])
 
@@ -128,7 +128,7 @@ export default {
         avatarJid = from
       } else {
         const [jid] = resolveTargets(parsed, { args, limit: 1, includeSender: true })
-        if (botHesabiMi(jid) && !isOwner) return await yaz('🤖 Botun hesabı gizli.')
+        if (botHesabiMi(jid) && !isOwner) return await yaz(t('🤖 Botun hesabı gizli.', '🤖 The bot\'s account is private.'))
 
         const v = kisiWrapped(from, jid)
         if (!v) return await yaz('🎁 Bu kişinin henüz kaydı yok.')

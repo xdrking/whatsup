@@ -34,7 +34,7 @@ export default {
       await start({ sock, msg, from, sender })
     } catch (err) {
       logger.error({ err, from }, '.vurgun başarısız')
-      await yaz('🏦 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.vurgun hata mesajı gönderilemedi'))
+      await yaz(t('🏦 Bir şeyler ters gitti.', '🏦 Something went wrong.')).catch((e) => logger.error({ err: e }, '.vurgun hata mesajı gönderilemedi'))
     }
   },
 }

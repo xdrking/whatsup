@@ -9,6 +9,7 @@ import { ceteAt, ceteAyril, ceteBaskin, ceteCek, ceteDurumu, ceteKatil, ceteKur,
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🏴 Sığınak şu an kapalı, sonra dene.'
 const CETESIZ = '🏴 Bir çetede değilsin.'
@@ -193,7 +194,7 @@ export default {
       await durum(ortak)
     } catch (err) {
       logger.error({ err, from }, '.çete başarısız')
-      await yaz('🏴 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🏴 Bir şeyler ters gitti.', '🏴 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.çete hata mesajı gönderilemedi'),
       )
     }

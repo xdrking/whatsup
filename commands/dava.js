@@ -37,7 +37,7 @@ export default {
       if (!hedef || !Number.isSafeInteger(miktar)) return await yaz('Kullanım: `.dava @kişi <miktar> <sebep>`')
 
       const sanik = uyeKimligiBul(metadata, hedef)
-      if (!sanik) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!sanik) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (sanik === sender) return await yaz('Kendini dava edemezsin 🙃')
       if (botHesabiMi(sanik)) return await yaz('🤖 Bot dokunulmazlık sahibi.')
       if (miktar < MIN_DAVA) return await yaz(`⚖️ En az ${MIN_DAVA} XP'lik dava açılır.`)
@@ -53,7 +53,7 @@ export default {
       await start({ sock, msg, from, sender, sanik, miktar, harc: s.harc, sebep })
     } catch (err) {
       logger.error({ err, from }, '.dava başarısız')
-      await yaz('⚖️ Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('⚖️ Bir şeyler ters gitti.', '⚖️ Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.dava hata mesajı gönderilemedi'),
       )
     }

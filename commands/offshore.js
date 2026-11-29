@@ -6,6 +6,7 @@ import { offshoreCek, offshoreDurumu, offshoreYatir } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import { OFFSHORE_AZAMI_GUN, OFFSHORE_BASKIN_YUZDESI, OFFSHORE_KOMISYON, OFFSHORE_RISK } from '../lib/yeralti.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🏝️ Adaya bağlanılamadı, sonra dene.'
 
@@ -16,7 +17,7 @@ function durumMetni(d) {
     d.hesap
       ? `🔐 ${binlik(d.hesap.miktar)} XP  •  ${d.hesap.bitis > Date.now() ? `${sureYaz(d.hesap.bitis - Date.now())} kilitli` : 'açıldı: `.offshore çek`'}`
       : 'Hesabın boş.',
-    `👛 Cüzdan: ${binlik(d.xp)} XP`,
+    `👛 ${t('Cüzdan', 'Wallet')}: ${binlik(d.xp)} XP`,
     '',
     `Yatırmak: \`.offshore yatır <miktar> [gün]\` (1-${OFFSHORE_AZAMI_GUN})`,
     `Komisyon %${OFFSHORE_KOMISYON}, gün başına %${OFFSHORE_RISK} baskın riski.`,
@@ -64,7 +65,7 @@ export default {
         if (s.borclu) return await yaz('🏝️ Borçluyken offshore hesap açılmaz. Önce `.kredi öde`.')
         if (s.yetersiz) return await yaz(`🏝️ O kadar XP'n yok: ${binlik(s.xp)}`)
         if (s.az) return await yaz('🏝️ Bu miktar komisyona bile yetmiyor.')
-        return await yaz(`🏝️ *${binlik(s.net)} XP* ${gun} gün kilitlendi. Komisyon: ${binlik(s.komisyon)} XP\n👛 Cüzdan: ${binlik(s.xp)} XP`)
+        return await yaz(`🏝️ *${binlik(s.net)} XP* ${gun} gün kilitlendi. Komisyon: ${binlik(s.komisyon)} XP\n👛 ${t('Cüzdan', 'Wallet')}: ${binlik(s.xp)} XP`)
       }
 
       if (['çek', 'cek'].includes(islem)) {
@@ -74,7 +75,7 @@ export default {
         if (s.bekle) return await yaz(`🔐 Kilit açılmadı, ${sureYaz(s.bekle - Date.now())} kaldı.`)
         return await yaz([
           ...(s.elKonan ? [`🚨 Maliye adayı basmış! ${binlik(s.elKonan)} XP hazineye gitti.`] : ['✅ Para temiz çıktı.']),
-          `💰 +${binlik(s.odeme)} XP  •  👛 Cüzdan: ${binlik(s.xp)} XP`,
+          `💰 +${binlik(s.odeme)} XP  •  👛 ${t('Cüzdan', 'Wallet')}: ${binlik(s.xp)} XP`,
         ].join('\n'))
       }
 
@@ -86,7 +87,7 @@ export default {
       await yaz(durumMetni(d))
     } catch (err) {
       logger.error({ err, from }, '.offshore başarısız')
-      await yaz('🏝️ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.offshore hata mesajı gönderilemedi'))
+      await yaz(t('🏝️ Bir şeyler ters gitti.', '🏝️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.offshore hata mesajı gönderilemedi'))
     }
   },
 }

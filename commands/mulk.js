@@ -7,6 +7,7 @@ import { botHesabiMi, kiraTopla, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYu
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🏠 Tapu şu an kapalı, sonra dene.'
 const DEVRET_KULLANIM = 'Kullanım: `.mülk devret @kişi <mülk> [adet]`\nÖrnek: `.mülk devret @ali ev 2`'
@@ -23,7 +24,7 @@ async function devret({ sock, msg, from, sender, args, parsed, yaz }) {
   if (!hedefHam || !mulk || adet <= 0) return await yaz(DEVRET_KULLANIM)
 
   const hedef = uyeKimligiBul(metadata, hedefHam)
-  if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+  if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
   if (hedef === sender) return await yaz('❌ Kendine mülk veremezsin.')
   if (botHesabiMi(hedef)) return await yaz('🤖 Bota mülk verilmez.')
 
@@ -141,7 +142,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.mülk başarısız')
-      await yaz('🏠 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🏠 Bir şeyler ters gitti.', '🏠 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.mülk hata mesajı gönderilemedi'),
       )
     }

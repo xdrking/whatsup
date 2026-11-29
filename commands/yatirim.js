@@ -7,7 +7,7 @@ import { trLower } from '../lib/turkishWords.js'
 import { MIN_YATIRIM, riskCoz, YATIRIM_SAATI } from '../lib/yatirim.js'
 import { sureYaz } from './cark.js'
 import logger from '../lib/logger.js'
-import { YEREL } from '../lib/dil.js'
+import { t, YEREL } from '../lib/dil.js'
 
 const KAPALI = '📊 Yatırım şu an kapalı, sonra dene.'
 
@@ -52,7 +52,7 @@ export default {
         return await yaz([
           `📊 ${RISKLER[s.risk].ad} yatırımın sonuçlandı: ×${(s.carpan / 100).toLocaleString(YEREL)}`,
           `${fark >= 0 ? '📈 Kâr' : '📉 Zarar'}: ${binlik(Math.abs(fark))} XP`,
-          `💰 Gelen: ${binlik(s.odeme)} XP  •  👛 Cüzdan: ${binlik(s.xp)} XP`,
+          `💰 Gelen: ${binlik(s.odeme)} XP  •  👛 ${t('Cüzdan', 'Wallet')}: ${binlik(s.xp)} XP`,
         ].join('\n'))
       }
 
@@ -74,11 +74,11 @@ export default {
         `📊 ${binlik(miktar)} XP ${RISKLER[risk].ad} yatırıma girdi.`,
         `⏳ Sonuç ${YATIRIM_SAATI} saat sonra, \`.yatırım\` yaz.`,
         ...(olay.yatirim ? [`🌐 ${olay.ad} etkisi yatırıma işlendi.`] : []),
-        `👛 Cüzdan: ${binlik(s.xp)} XP`,
+        `👛 ${t('Cüzdan', 'Wallet')}: ${binlik(s.xp)} XP`,
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.yatırım başarısız')
-      await yaz('📊 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('📊 Bir şeyler ters gitti.', '📊 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.yatırım hata mesajı gönderilemedi'),
       )
     }

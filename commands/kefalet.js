@@ -3,6 +3,7 @@ import { binlik } from '../lib/sayi.js'
 import { kefaletOde } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'kefalet',
@@ -27,7 +28,7 @@ export default {
 
       const [hedef] = resolveTargets(parsed, { includeSender: true })
       const mahkum = hedef === sender ? sender : uyeKimligiBul(metadata, hedef)
-      if (!mahkum) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!mahkum) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
 
       const s = kefaletOde({ chatJid: from, odeyen: sender, mahkum })
       if (!s) return await yaz('🚔 Adliye şu an kapalı, sonra dene.')
@@ -43,7 +44,7 @@ export default {
       )
     } catch (err) {
       logger.error({ err, from }, '.kefalet başarısız')
-      await yaz('🚔 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🚔 Bir şeyler ters gitti.', '🚔 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.kefalet hata mesajı gönderilemedi'),
       )
     }

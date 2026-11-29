@@ -13,6 +13,7 @@ import { botHesabiMi, ceteSoygunBonusu, hapisDurumu, maskeBitisi, soygunYap, top
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 function engelMetni({ engel, bitis }, kurban) {
   const kalan = bitis ? sureYaz(bitis - Date.now()) : ''
@@ -32,7 +33,7 @@ async function herkesiSoy({ yaz, from, sender, metadata }) {
     kurbanlar,
     sans: () => randomInt(100) < BASARI_YUZDESI,
   })
-  if (!s) return yaz('🥷 Polis her yerde, sonra dene.')
+  if (!s) return yaz(t('🥷 Polis her yerde, sonra dene.', '🥷 Police are everywhere, try later.'))
   if (s.hakYok) return yaz('💣 Toplu soygun hakkın yok. `.coinmarket`\'ten 2 coine alınır.')
   if (s.hedefYok) return yaz('💣 Soyulacak kimse yok: herkes kalkanlı, korumada ya da fakir. Hakkın yanmadı.')
 
@@ -89,7 +90,7 @@ async function maskeliSoygun({ sock, yaz, args, parsed }) {
 
   const bonus = ceteSoygunBonusu(chatJid, userJid)
   const s = soygunYap({ chatJid, hirsiz: userJid, kurban: hedef, sans: () => randomInt(100) < BASARI_YUZDESI + bonus })
-  if (!s) return yaz('🥷 Polis her yerde, sonra dene.')
+  if (!s) return yaz(t('🥷 Polis her yerde, sonra dene.', '🥷 Police are everywhere, try later.'))
   if (s.engel) return yaz(engelMetni(s, hedef), [hedef])
 
   await yaz(sonucMetni(s, userJid, hedef), [userJid, hedef])
@@ -134,7 +135,7 @@ export default {
       if (!hedef) return await yaz('Kullanım: `.soygun @kişi`')
 
       const kurban = uyeKimligiBul(metadata, hedef)
-      if (!kurban) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!kurban) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
       if (kurban === sender) return await yaz('Kendini soyamazsın 🙃')
       // Sonuç mesajı kurbanın bakiyesini yazar, botunki yalnızca .top'ta görünür.
       if (botHesabiMi(kurban)) return await yaz('🤖 Botun hesabı soyulamaz.')
@@ -146,13 +147,13 @@ export default {
         kurban,
         sans: () => randomInt(100) < BASARI_YUZDESI + bonus,
       })
-      if (!s) return await yaz('🥷 Polis her yerde, sonra dene.')
+      if (!s) return await yaz(t('🥷 Polis her yerde, sonra dene.', '🥷 Police are everywhere, try later.'))
       if (s.engel) return await yaz(engelMetni(s, kurban), [kurban])
 
       await yaz(sonucMetni(s, sender, kurban), [sender, kurban])
     } catch (err) {
       logger.error({ err, from }, '.soygun başarısız')
-      await yaz('🥷 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🥷 Bir şeyler ters gitti.', '🥷 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.soygun hata mesajı gönderilemedi'),
       )
     }

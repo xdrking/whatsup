@@ -4,6 +4,7 @@ import { uyelikleriBul } from '../lib/ozel.js'
 import { panelKaydet, panelSil, SIFRE_EN_AZ } from '../lib/panelHesap.js'
 import { sifreHashle } from '../panel/guvenlik.js'
 import { trLower } from '../lib/turkishWords.js'
+import { t } from '../lib/dil.js'
 
 const KULLANIM = [
   '🌐 *Web paneli*',
@@ -78,7 +79,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.panel başarısız')
-      await yaz('❌ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.panel hata mesajı gönderilemedi'))
+      await yaz(t('❌ Bir şeyler ters gitti.', '❌ Something went wrong.')).catch((e) => logger.error({ err: e }, '.panel hata mesajı gönderilemedi'))
     }
   },
 }

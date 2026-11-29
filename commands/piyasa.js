@@ -2,6 +2,7 @@ import { requireGroup } from '../lib/group.js'
 import { OLAY_SAATI, OLAYLAR, piyasaOlayi } from '../lib/olay.js'
 import { sureYaz } from './cark.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'piyasa',
@@ -35,7 +36,7 @@ export default {
       ].filter(Boolean).join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.piyasa başarısız')
-      await yaz('🌐 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🌐 Bir şeyler ters gitti.', '🌐 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.piyasa hata mesajı gönderilemedi'),
       )
     }

@@ -6,6 +6,7 @@ import { AZAMI_FAIZ, AZAMI_VADE_SAATI, MIN_TEFECI, TEKLIF_SURESI_MS } from '../l
 import { trLower } from '../lib/turkishWords.js'
 import { sureYaz } from './cark.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🦈 Tefeci şu an kapalı, sonra dene.'
 const KULLANIM = 'Kullanım: `.tefeci ver @kişi <miktar> <faiz %> <saat>`'
@@ -43,7 +44,7 @@ export default {
         if (!hedef || sayilar.length < 3) return await yaz(`🦈 ${KULLANIM}`)
 
         const borclu = uyeKimligiBul(metadata, hedef)
-        if (!borclu) return await yaz('❌ Bu kişi grupta bulunamadı.')
+        if (!borclu) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
         if (borclu === sender) return await yaz('🦈 Kendine borç veremezsin 🙃')
         if (botHesabiMi(borclu)) return await yaz('🤖 Bot borç almaz.')
         if (miktar < MIN_TEFECI) return await yaz(`🦈 En az ${binlik(MIN_TEFECI)} XP borç verilir.`)
@@ -76,7 +77,7 @@ export default {
         return await yaz([
           `🦈 Anlaşma tamam. ${mentionOf(s.alacakli)} → ${mentionOf(sender)}: ${binlik(s.anapara)} XP`,
           `💸 Borç: ${binlik(s.borc)} XP  •  ⏰ Vade: ${sureYaz(s.vade - now)}`,
-          `👛 Cüzdan: ${binlik(s.xp)} XP`,
+          `👛 ${t('Cüzdan', 'Wallet')}: ${binlik(s.xp)} XP`,
         ].join('\n'), [s.alacakli, sender])
       }
 
@@ -127,7 +128,7 @@ export default {
       await yaz(lines.join('\n'), mentions)
     } catch (err) {
       logger.error({ err, from }, '.tefeci başarısız')
-      await yaz('🦈 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🦈 Bir şeyler ters gitti.', '🦈 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.tefeci hata mesajı gönderilemedi'),
       )
     }

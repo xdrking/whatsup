@@ -4,6 +4,7 @@ import { CALISMA_DAKIKASI, MESLEK_DEGISIM_SAATI, MESLEKLER, meslekBul } from '..
 import { meslekDurumu, meslekSec } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const yuzde = (binde) => String(binde / 100).replace('.', ',')
 const KARIYER = MESLEKLER.find((m) => m.kariyerSaati)
@@ -77,7 +78,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.meslek başarısız')
-      await yaz('💼 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('💼 Bir şeyler ters gitti.', '💼 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.meslek hata mesajı gönderilemedi'),
       )
     }

@@ -10,6 +10,7 @@ import { katliFiyat } from '../lib/sulymarket.js'
 import { displayName, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🖼️ Galeri şu an kapalı, sonra dene.'
 const SENIN_DEGIL = '🖼️ Bu NFT senin değil.'
@@ -143,7 +144,7 @@ export default {
       await yaz(`🖼️ Fiyatlar: ${Object.values(NADIRLIK).map((n) => `${n.ad} ${sulyYaz(n.fiyat * BIRIM)}`).join(', ')}\nKullanım: \`.nft\``)
     } catch (err) {
       logger.error({ err, from }, '.nft başarısız')
-      await yaz('🖼️ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.nft hata mesajı gönderilemedi'))
+      await yaz(t('🖼️ Bir şeyler ters gitti.', '🖼️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.nft hata mesajı gönderilemedi'))
     }
   },
 }

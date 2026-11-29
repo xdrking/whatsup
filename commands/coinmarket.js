@@ -8,6 +8,7 @@ import { KASALAR } from '../lib/sandik.js'
 import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
 import { sandikSatinAl } from './kasa.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'coinmarket',
@@ -45,7 +46,7 @@ export default {
         if (!butce && (!Number.isSafeInteger(adet) || adet < 1)) return await yaz(KULLANIM)
 
         const s = coinAl({ chatJid: from, userJid: sender, ...(butce ? { xpButce: butce.butce } : { adet }) })
-        if (!s) return await yaz('🪙 Coin market şu an kapalı, sonra dene.')
+        if (!s) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
         if (s.kredili) return await yaz('🪙 Açık kredin varken coin alamazsın. Önce `.kredi öde`.')
         if (s.azXp) return await yaz(`🪙 O para 1 coine yetmiyor. 1 coin = ${binlik(s.kur)} XP`)
         if (s.yetersiz) return await yaz(`🪙 ${binlik(s.ucret)} XP gerekiyor. Senin XP'n: ${binlik(s.xp)}`)
@@ -57,7 +58,7 @@ export default {
         if (!Number.isSafeInteger(adet) || adet < 1) return await yaz('🪙 Kaç coin? `.coinmarket sat 2`')
 
         const s = coinSat({ chatJid: from, userJid: sender, adet })
-        if (!s) return await yaz('🪙 Coin market şu an kapalı, sonra dene.')
+        if (!s) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
         if (s.yetersiz) return await yaz(`🪙 O kadar coinin yok: ${binlik(s.bakiye)}`)
         return await yaz(`🪙 *${binlik(adet)} coin* bozdurdun: +${binlik(s.kazanc)} XP\n💰 Coin: ${binlik(s.bakiye)}  •  XP'n: ${binlik(s.xp)}`)
       }
@@ -73,7 +74,7 @@ export default {
         if (urun.topluHaciz) return await yaz(`⚖️ Bu ürün satın alınmaz, \`.hacizall\` yazınca ${urun.fiyat} coin düşer ve hemen işler.`)
 
         const s = coinMarketAl({ chatJid: from, userJid: sender, urun })
-        if (!s) return await yaz('🪙 Coin market şu an kapalı, sonra dene.')
+        if (!s) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
         if (s.zatenVar) return await yaz('🪙 Bu unvan zaten sende.')
         if (s.yetersiz) return await yaz(`🪙 ${urun.fiyat} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`)
         return await yaz(`🪙 *${urun.ad}* satın alındı.\n💰 Kalan coin: ${binlik(s.bakiye)}`)
@@ -81,7 +82,7 @@ export default {
 
       const { bakiye, topluHak } = coinDurumu(from, sender)
       const ekonomi = ekonomiDurumu({ chatJid: from })
-      if (!ekonomi) return await yaz('🪙 Coin market şu an kapalı, sonra dene.')
+      if (!ekonomi) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
       const sigorta = sigortaBitisi(from, sender)
       await yaz([
         '🪙 *Coin Market*',
@@ -104,7 +105,7 @@ export default {
       ].join('\n'))
     } catch (err) {
       logger.error({ err, from }, '.coinmarket başarısız')
-      await yaz('🪙 Bir şeyler ters gitti.').catch((e) =>
+      await yaz(t('🪙 Bir şeyler ters gitti.', '🪙 Something went wrong.')).catch((e) =>
         logger.error({ err: e }, '.coinmarket hata mesajı gönderilemedi'),
       )
     }

@@ -3,6 +3,7 @@ import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { kumarAffet } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 export default {
   name: 'kumaraf',
@@ -28,7 +29,7 @@ export default {
 
       const [ham = sender] = resolveTargets(parsed)
       const hedef = uyeKimligiBul(metadata, ham)
-      if (!hedef) return await yaz('❌ Bu kişi grupta bulunamadı.')
+      if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
 
       const s = kumarAffet({ chatJid: from, userJid: sender, hedef, sahip: isOwner })
       if (!s) return await yaz('🏛️ Şu an yapılamıyor, sonra dene.')
@@ -40,7 +41,7 @@ export default {
       await yaz(`🎰 ${mentionOf(sender)}, ${mentionOf(hedef)} için kumar affı çıkardı. Masalar yeniden açık!${hak}`, [sender, hedef])
     } catch (err) {
       logger.error({ err, from }, '.kumaraf başarısız')
-      await yaz('🏛️ Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.kumaraf hata mesajı gönderilemedi'))
+      await yaz(t('🏛️ Bir şeyler ters gitti.', '🏛️ Something went wrong.')).catch((e) => logger.error({ err: e }, '.kumaraf hata mesajı gönderilemedi'))
     }
   },
 }

@@ -9,6 +9,7 @@ import { displayName } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import { MUHBIR_DOSYA, MUHBIR_KIM } from '../lib/yeralti.js'
 import logger from '../lib/logger.js'
+import { t } from '../lib/dil.js'
 
 const KAPALI = '🐀 Muhbir gelmedi, sonra dene.'
 const KULLANIM = [
@@ -94,7 +95,7 @@ export default {
       await yaz(KULLANIM)
     } catch (err) {
       logger.error({ err, from }, '.muhbir başarısız')
-      await yaz('🐀 Bir şeyler ters gitti.').catch((e) => logger.error({ err: e }, '.muhbir hata mesajı gönderilemedi'))
+      await yaz(t('🐀 Bir şeyler ters gitti.', '🐀 Something went wrong.')).catch((e) => logger.error({ err: e }, '.muhbir hata mesajı gönderilemedi'))
     }
   },
 }
