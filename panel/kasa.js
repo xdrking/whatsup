@@ -29,6 +29,10 @@
     const kazanan = kutular[Number(kutu.dataset.kazanan)]
     const gec = kutu.querySelector('.kasa-gec')
     if (!pencere || !kazanan || azHareket || !serit.animate) return 0
+    // Sunucu sayfayı yeni bakiyeyle çizer; ödül şeritte durmadan coin satırı artmasın.
+    const coinYazi = document.querySelector('.kasa-coin[data-eski]')
+    const yeniCoin = coinYazi?.textContent
+    if (coinYazi) coinYazi.textContent = coinYazi.dataset.eski
 
     const ses = window.KumarhaneSes
     const efekt = window.SekerEfekt?.(pencere) ?? null
@@ -66,6 +70,10 @@
     return kay.finished.then(() => {
       bitti = true
       gec.hidden = true
+      if (coinYazi) {
+        coinYazi.textContent = yeniCoin
+        coinYazi.animate?.([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' })
+      }
       kazanan.classList.add('kazandi')
       const r = pencere.getBoundingClientRect()
       const k = kazanan.getBoundingClientRect()

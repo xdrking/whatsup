@@ -278,7 +278,7 @@ const ISLEMLER = {
     if (s.kasaYok) return hata(t(`Sende ${kasa.ad} yok.`, `You don't have a ${kasa.ad}.`))
     if (s.anahtarYok) return hata(t(`${kasa.ad} için T${kasa.tier} anahtarın yok.`, `You have no T${kasa.tier} key for ${kasa.ad}.`))
     const metin = odulMetni(s.odul, s.sonuc).replace(/\*/g, '').replace(/^\S+\s/, '')
-    return { tamam: metin, kasaAc: { tier: kasa.tier, ad: kasa.ad, serit: serit(kasa, s.odul), renk: s.odul.renk, metin, nft: s.sonuc.nft?.no ?? 0 } }
+    return { tamam: metin, kasaAc: { tier: kasa.tier, ad: kasa.ad, serit: serit(kasa, s.odul), renk: s.odul.renk, metin, nft: s.sonuc.nft?.no ?? 0, coinEk: s.sonuc.coin ?? 0 } }
   },
 
   'kasa-devret': ({ chat, user }, { urun, miktar, hedef }) => {

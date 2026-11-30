@@ -97,7 +97,10 @@ ${a ? acilisKarti(a) : ''}
 ${d.yeniAnahtar.length ? h`<p class="bildirim oldu">${t('🔑 Gece anahtarın geldi: ', '🔑 Your nightly key arrived: ')}${d.yeniAnahtar.map((n) => `T${n}`).join(', ')}</p>` : ''}
 <section class="kart hesap-kart">
   <h2>${t('Deponda', 'Your stash')}</h2>
-  ${satir('🪙', t('Coinin', 'Your coins'), sayi.format(d.coin))}
+  ${satir('🪙', t('Coinin', 'Your coins'), a?.coinEk
+    // Kazanılan coin animasyon bitmeden görünmesin: kasa.js açılışta eski değeri yazar, bitince bunu geri koyar.
+    ? h`<span class="kasa-coin" data-eski="${sayi.format(d.coin - a.coinEk)}">${sayi.format(d.coin)}</span>`
+    : sayi.format(d.coin))}
   ${satir('🎰', t('Bu hafta kumardan düşen', 'Dropped from gambling this week'), `${d.hafta.kumar}/${ayarDeger('kasaHaftalikKumar')}`)}
   ${satir('🥷', t('Bu hafta soygundan düşen', 'Dropped from robbery this week'), `${d.hafta.soygun}/${ayarDeger('kasaHaftalikSoygun')}`)}
   ${satir('🛒', t('Bu hafta coinle alınan kasa', 'Cases bought with coins this week'), `${d.hafta.alim}/${ayarDeger('kasaHaftalikAlim')}`)}

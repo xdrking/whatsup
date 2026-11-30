@@ -1195,3 +1195,6 @@ main.degisti .oyun-kutu { animation: none; }
 .market-urun small { color: var(--soluk); }
 .kumarhane .market-urun button { width: auto; min-width: 5.5rem; padding-block: .45rem; }
 .kasa-urun form { margin: 0; }
+
+/* Kasa açılışında coin satırı büyüyüp küçülür (panel/kasa.js); satır içi öğe transform almaz. */
+.kasa-coin { display: inline-block; }
