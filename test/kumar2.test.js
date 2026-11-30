@@ -250,3 +250,8 @@ test('kumar affı: sahip ve İçişleri Bakanı tavan yasağını kaldırır, ne
   assert.deepEqual(kumarAffet({ chatJid, userJid: 'yabanci', hedef: 'k', sahip: true, now: P }), { kalan: null })
   assert.equal(kumarYasagi(chatJid, 'k', P), 0)
 })
+
+test('piyango: 281 trilyonu geçen havuzda çekiliş hata vermez', () => {
+  const biletler = [{ user_jid: 'a', xp: 5e17 }, { user_jid: 'b', xp: 5e17 }]
+  assert.ok(['a', 'b'].includes(agirlikliSec(biletler)))
+})

@@ -8,8 +8,13 @@ import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
 /** Bilet yüzde kaç şans veriyor: yatırılan XP oranında. */
+// randomInt en çok 2^48'e kadar sayı çeker; enflasyonda havuz 281 trilyonu geçince çekiliş hata verip
+// "piyango kapalı" diyordu. Büyük havuzda 48 bitlik rastgele kesir havuzla çarpılır.
+const RASTGELE_SINIR = 2 ** 48 - 1
+
 export function agirlikliSec(biletler, rnd = randomInt) {
-  let r = rnd(biletler.reduce((top, b) => top + b.xp, 0))
+  const toplam = biletler.reduce((top, b) => top + b.xp, 0)
+  let r = toplam <= RASTGELE_SINIR ? rnd(toplam) : Math.floor((rnd(RASTGELE_SINIR) / RASTGELE_SINIR) * toplam)
   for (const b of biletler) {
     if (r < b.xp) return b.user_jid
     r -= b.xp
