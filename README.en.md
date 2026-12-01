@@ -169,6 +169,7 @@ coins and property. `.help <command>` explains every command in detail.
 | `.meme` | `.meme` | Fetches a random meme from the internet |
 | `.roast @someone` | `.roast` | Lightly roasts the tagged or replied person |
 | `.hardroast @someone` | `.roastsert` | Roasts the tagged or replied person hard (explicit) |
+| `.toxic @someone [minutes]` | `.toksik` | The bot reacts with a toxic emoji to every message of the marked person (default 1 hour); also works as a reply. `.toxic remove @someone`, `.toxic list` |
 | `.joke` | `.saka` | Sends a random joke |
 | `.choose pizza \| burger \| tacos` | `.seç` | Picks one of the given options at random |
 | `.ship @person1 @person2` | `.ship` | Calculates a compatibility percentage for two people (always the same result) |

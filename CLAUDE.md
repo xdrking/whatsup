@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Kişisel, eğlence amaçlı bir WhatsApp botu. Tek bir arkadaş grubunda kullanılır.
 
 - **Ticari değil.** Ücretli özellik, müşteri, SLA yok.
-- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
+- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
 - Kod kalitesi hedefi: bir kişinin altı ay sonra okuyup anlayabileceği sadelik. Üretim ölçekli soyutlama, DI container, mikroservis vb. **istenmiyor**.
 
 ## Stack
@@ -162,6 +162,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/sahipSans.js` | gizli kumar şansı açık kişilerin kimlikleri (`.şans`), 10 sn bellekte | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/mute.js` | `.sus` ile susturulan gruplar (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/uyeSustur.js` | `.sustur` ile susturulan üyeler ve bitişleri (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/toksik.js` | `.toksik` ile işaretlenen üyeler, bitiş ve koyan (bellekte de önbellekli); kişi başı son tepki anı yalnızca bellekte | `data/stats.db` (kalıcı) |
 | `lib/uyeSustur.js` | susturulan üyenin silinen mesaj sayısı | bellek (süreçle ölür) |
 | `lib/db.js` + `lib/turkishWords.js` | TDK kelime doğrulama önbelleği | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/panelHesap.js` | panel oyuncu hesapları (`.panel kayıt`) | `data/stats.db` (kalıcı) |
@@ -392,7 +393,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 96 (tamam):** para sınırı 1 katrilyondan 1 kentilyona çıktı, yazılabilen tutar 100 kentilyon. Ayrıntı aşağıda.
 - **Faz 97 (tamam):** İngilizce dil desteği, yeni kurulumda şans kapalı, faiz %0,5, `.roastsert` kapalı. Ayrıntı aşağıda.
 - **Faz 98 (tamam):** web paneli ve loglar İngilizce. Faz 97 bölümüne işlendi.
-- **Faz 99+:** yeni komutlar, her biri ayrı adım
+- **Faz 99 (tamam):** `.toksik`. Ayrıntı aşağıda.
+- **Faz 100+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1748,6 +1750,20 @@ Bot sahibinin isteği: proje herkese açıldı, kurulumda İngilizce seçilebils
 - **Kalan Türkçe:** `data/*.json` dışında kalan Türk kültürüne ait özel adlar (kart setleri); banka adları İngilizcede uluslararası adlarıyla yazılır (Ziraat Bank, Isbank, Yapi Kredi). `test/dil.test.js` İngilizce kurulumda her komutun İngilizce adını ve Türkçe harfsiz açıklamasını denetler.
 - **Varsayılanlar (yeni kurulum):** gizli şans kapalı (`ayar.sahip_sans` kaydı yoksa), banka faizi %0,5 (`FAIZ_YUZDESI`; kredi +4), `.roastsert` kapalı (`AYARLAR.roastsertAcik`, yönetim paneli › Gruplar › İçerik). Var olan grupların faizi değişmesin diye `lib/db.js` bir kez, `faiz_varsayilan_tasindi` işaretiyle, faiz satırı olmayan gruplara %15 yazar (`ESKI_FAIZ_YUZDESI`).
 
+### Faz 99 — `.toksik`
+
+```
+toksik(chat_jid, user_jid, bitis ms, koyan)   PK(chat_jid,user_jid)
+```
+
+Bot sahibinin isteği: işaretlenen üyenin her mesajına bot toksik bir emojiyle **tepki** bırakır (`{ react: { text, key } }`), yanıt mesajı yazmaz. Kurallar `lib/toksik.js`'te, kanca `lib/handler.js`'te istatistik kaydının hemen arkasındadır; tepki beklenmez, gitmese de mesaj komut olarak işlenir.
+
+- `.toksik @kişi [dakika]` ya da mesajına yanıtla `.toksik`; varsayılan 60 dk, en çok 1440. Herkes kullanır (eğlence komutu), bekleme 30 sn. Yeniden işaretlemek süreyi yeniler. Bot işaretlenemez.
+- **Kaldırma:** işareti koyan, grup adminleri ve sahip (`koyan` sütunu). İşaretlenen kendini temizleyemez.
+- **Hız sınırı:** aynı kişiye 3 sn'de en çok bir tepki (`TEPKI_ARALIGI_MS`, bellekte): art arda yazan kişiye her mesajda tepki WhatsApp'ın hız sınırına takılır, numara riske girer. Aradaki mesajlar tepkisiz kalır. Bu sınır kaldırılmaz.
+- Tepki, tepki ve sistem mesajlarına bırakılmaz (`ATLANAN_TURLER`). Susturulmuş grupta (`.sus`) tepki yoktur, botun kendi mesajına da. Kişi LID ya da numarayla gelebildiği için `sender` ve `senderPn` ikisine de bakılır.
+- Süresi dolan kayıt ilk okumada silinir, bot kendiliğinden duyurmaz.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -1944,3 +1960,4 @@ Bot sahibinin isteği: proje herkese açıldı, kurulumda İngilizce seçilebils
 178. `.env`'de `BOT_DIL=en`, botu yeniden başlat → `.help` İngilizce adları yazar, `.bank` ve `.banka` aynı yanıtı verir, `.word` İngilizce kelime ister; `BOT_DIL` silinince her şey Türkçeye döner
 179. Yeni kurulumda `.banka` saatlik %0,5 yazar, `.roastsert` "kapalı" der, sahip `.şans aç` yazmadan şans yoktur
 180. `BOT_DIL=en` ile `npm run panel` → giriş, akış, kumarhane, hesap ve `/yonetim` sayfaları İngilizce; Şeker Fırtınası'nda otomatik çubuğu "STOP" yazar; log satırları İngilizce. Tarayıcıda tepki ve oy hâlâ çalışır (form alanları çevrilmemeli)
+181. `.toksik @kişi` → onay mesajı; kişinin sonraki mesajlarına emoji tepkisi düşer, yanıt mesajı gelmez; art arda 5 mesajda yalnızca 3 sn arayla tepki; başkası `.toksik kaldır @kişi` → reddedilir, koyan yazınca kalkar; `.toksik @kişi 1` → 1 dk sonra tepki durur; bot yeniden başlayınca işaret sürer
