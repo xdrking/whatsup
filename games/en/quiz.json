@@ -202,12 +202,12 @@
   {
     "question": "What is the smallest prime number?",
     "options": [
-      "2",
-      "1",
-      "3",
-      "0"
+      "Two",
+      "One",
+      "Three",
+      "Zero"
     ],
-    "answer": "2"
+    "answer": "Two"
   },
   {
     "question": "Which ocean is the largest?",
@@ -432,12 +432,12 @@
   {
     "question": "How many strings does a standard guitar have?",
     "options": [
-      "6",
-      "4",
-      "5",
-      "7"
+      "6 strings",
+      "4 strings",
+      "5 strings",
+      "7 strings"
     ],
-    "answer": "6"
+    "answer": "6 strings"
   },
   {
     "question": "Which planet has the most famous rings?",
@@ -498,5 +498,205 @@
       "Nokia"
     ],
     "answer": "Apple"
+  },
+  {
+    "question": "What is the binary number 1011 in decimal?",
+    "options": [
+      "11",
+      "9",
+      "13",
+      "10"
+    ],
+    "answer": "11"
+  },
+  {
+    "question": "What is the time complexity of binary search?",
+    "options": [
+      "O(log n)",
+      "O(n)",
+      "O(n log n)",
+      "O(1)"
+    ],
+    "answer": "O(log n)"
+  },
+  {
+    "question": "Which data structure follows Last In, First Out (LIFO)?",
+    "options": [
+      "Stack",
+      "Queue",
+      "Tree",
+      "Hash table"
+    ],
+    "answer": "Stack"
+  },
+  {
+    "question": "Which data structure follows First In, First Out (FIFO)?",
+    "options": [
+      "Queue",
+      "Stack",
+      "Binary tree",
+      "Graph"
+    ],
+    "answer": "Queue"
+  },
+  {
+    "question": "Which sorting algorithm uses the divide and conquer approach by splitting and merging?",
+    "options": [
+      "Merge sort",
+      "Bubble sort",
+      "Insertion sort",
+      "Selection sort"
+    ],
+    "answer": "Merge sort"
+  },
+  {
+    "question": "Which algorithm finds the shortest path in a graph with no negative edge weights?",
+    "options": [
+      "Dijkstra's algorithm",
+      "Kruskal's algorithm",
+      "Prim's algorithm",
+      "Bubble sort"
+    ],
+    "answer": "Dijkstra's algorithm"
+  },
+  {
+    "question": "In object-oriented programming, what is it called when a class acquires the properties of another class?",
+    "options": [
+      "Inheritance",
+      "Encapsulation",
+      "Polymorphism",
+      "Abstraction"
+    ],
+    "answer": "Inheritance"
+  },
+  {
+    "question": "What do we call a function that calls itself?",
+    "options": [
+      "Recursion",
+      "Iteration",
+      "Overloading",
+      "Compilation"
+    ],
+    "answer": "Recursion"
+  },
+  {
+    "question": "Which part of the CPU performs arithmetic and logic operations?",
+    "options": [
+      "ALU",
+      "Control unit",
+      "Cache",
+      "Bus"
+    ],
+    "answer": "ALU"
+  },
+  {
+    "question": "What is the small, fast memory between the CPU and main memory called?",
+    "options": [
+      "Cache",
+      "Hard disk",
+      "ROM",
+      "Swap space"
+    ],
+    "answer": "Cache"
+  },
+  {
+    "question": "What is it called when two processes wait forever for resources held by each other?",
+    "options": [
+      "Deadlock",
+      "Starvation",
+      "Race condition",
+      "Page fault"
+    ],
+    "answer": "Deadlock"
+  },
+  {
+    "question": "How many layers does the OSI model have?",
+    "options": [
+      "7 layers",
+      "4 layers",
+      "5 layers",
+      "6 layers"
+    ],
+    "answer": "7 layers"
+  },
+  {
+    "question": "Which protocol guarantees ordered, reliable delivery of data?",
+    "options": [
+      "TCP",
+      "UDP",
+      "ICMP",
+      "ARP"
+    ],
+    "answer": "TCP"
+  },
+  {
+    "question": "Which system translates domain names into IP addresses?",
+    "options": [
+      "DNS",
+      "DHCP",
+      "FTP",
+      "SMTP"
+    ],
+    "answer": "DNS"
+  },
+  {
+    "question": "How many bits are in an IPv4 address?",
+    "options": [
+      "32",
+      "64",
+      "128",
+      "16"
+    ],
+    "answer": "32"
+  },
+  {
+    "question": "What is the default port number for HTTPS?",
+    "options": [
+      "443",
+      "80",
+      "22",
+      "21"
+    ],
+    "answer": "443"
+  },
+  {
+    "question": "Which SQL command is used to read data from a table?",
+    "options": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "answer": "SELECT"
+  },
+  {
+    "question": "What is a column that uniquely identifies each row in a table called?",
+    "options": [
+      "Primary key",
+      "Foreign key",
+      "Index",
+      "View"
+    ],
+    "answer": "Primary key"
+  },
+  {
+    "question": "Which agile framework works in short iterations called sprints?",
+    "options": [
+      "Scrum",
+      "Waterfall",
+      "V-model",
+      "Spiral"
+    ],
+    "answer": "Scrum"
+  },
+  {
+    "question": "Which attack inserts malicious input into a database query?",
+    "options": [
+      "SQL injection",
+      "DDoS",
+      "Phishing",
+      "Man-in-the-middle"
+    ],
+    "answer": "SQL injection"
   }
 ]
