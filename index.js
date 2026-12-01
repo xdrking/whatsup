@@ -5,6 +5,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   jidNormalizedUser,
   makeCacheableSignalKeyStore,
   useMultiFileAuthState,
@@ -40,9 +41,24 @@ let reconnectAttempts = 0
 // Yönetim işleri yalnızca açık bağlantıyla işlenir (lib/yonetimIs.js).
 let acikSoket = null
 
+/**
+ * WhatsApp eski istemci sürümünü 405 ile reddeder. Baileys deposundaki sürüm dosyası güncellenmeyince bot
+ * her 30 sn'de 405 alıp hiç bağlanamadı; bu yüzden sürüm önce web.whatsapp.com'dan okunur. `.env`'de
+ * `WA_SURUM=2.3000.1234567890` verilirse o kullanılır (WhatsApp sayfayı değiştirip okuma bozulursa).
+ */
+async function waSurumu() {
+  const elle = String(process.env.WA_SURUM ?? '').trim().split('.').map(Number)
+  if (elle.length === 3 && elle.every((n) => Number.isInteger(n) && n >= 0)) return elle
+  const web = await fetchLatestWaWebVersion({ timeout: 10_000 })
+  if (web.isLatest) return web.version
+  logger.warn({ err: web.error?.message }, t('WhatsApp Web sürümü okunamadı, Baileys deposundaki kullanılıyor', 'Could not read the WhatsApp Web version, using the one from the Baileys repo'))
+  return (await fetchLatestBaileysVersion()).version
+}
+
 async function connect() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
-  const { version } = await fetchLatestBaileysVersion()
+  const version = await waSurumu()
+  logger.info({ version: version.join('.') }, t('WhatsApp Web sürümü', 'WhatsApp Web version'))
 
   const sock = makeWASocket({
     version,
