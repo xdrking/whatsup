@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Kişisel, eğlence amaçlı bir WhatsApp botu. Tek bir arkadaş grubunda kullanılır.
 
 - **Ticari değil.** Ücretli özellik, müşteri, SLA yok.
-- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
+- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz), bir de grupta yaratıcının adı geçince bırakılan ❤️ ve kısa yanıttır (Faz 100, grup başına 10 dakikada en çok bir yanıt); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
 - Kod kalitesi hedefi: bir kişinin altı ay sonra okuyup anlayabileceği sadelik. Üretim ölçekli soyutlama, DI container, mikroservis vb. **istenmiyor**.
 
 ## Stack
@@ -163,6 +163,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/mute.js` | `.sus` ile susturulan gruplar (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/uyeSustur.js` | `.sustur` ile susturulan üyeler ve bitişleri (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/toksik.js` | `.toksik` ile işaretlenen üyeler, bitiş ve koyan (bellekte de önbellekli); kişi başı son tepki anı yalnızca bellekte | `data/stats.db` (kalıcı) |
+| `lib/yaratici.js` | grup başına son yaratıcı tepkisi ve yanıtının anı | bellek (süreçle ölür) |
 | `lib/uyeSustur.js` | susturulan üyenin silinen mesaj sayısı | bellek (süreçle ölür) |
 | `lib/db.js` + `lib/turkishWords.js` | TDK kelime doğrulama önbelleği | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/panelHesap.js` | panel oyuncu hesapları (`.panel kayıt`) | `data/stats.db` (kalıcı) |
@@ -394,7 +395,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 97 (tamam):** İngilizce dil desteği, yeni kurulumda şans kapalı, faiz %0,5, `.roastsert` kapalı. Ayrıntı aşağıda.
 - **Faz 98 (tamam):** web paneli ve loglar İngilizce. Faz 97 bölümüne işlendi.
 - **Faz 99 (tamam):** `.toksik`. Ayrıntı aşağıda.
-- **Faz 100+:** yeni komutlar, her biri ayrı adım
+- **Faz 100 (tamam):** yaratıcı adı. Ayrıntı aşağıda.
+- **Faz 101+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1764,6 +1766,14 @@ Bot sahibinin isteği: işaretlenen üyenin her mesajına bot toksik bir emojiyl
 - Tepki, tepki ve sistem mesajlarına bırakılmaz (`ATLANAN_TURLER`). Susturulmuş grupta (`.sus`) tepki yoktur, botun kendi mesajına da. Kişi LID ya da numarayla gelebildiği için `sender` ve `senderPn` ikisine de bakılır.
 - Süresi dolan kayıt ilk okumada silinir, bot kendiliğinden duyurmaz.
 
+### Faz 100 — Yaratıcı adı
+
+Bot sahibinin isteği: grupta yaratıcının adı geçince bot mesaja ❤️ bırakır ve "X benim yaratıcımdır, biat edin" diye yanıtlar. Kurallar `lib/yaratici.js`'te, kanca `lib/handler.js`'te `if (!parsed.body) return`'ün hemen arkasındadır, beklenmez.
+
+- **Ad koda yazılmaz:** depo herkese açık. `.env`'deki `YARATICI_ADI` okunur, boşsa özellik kapalıdır. Tetikleyen sözcükler varsayılan olarak tam ad ve soyaddır (en az 4 harf); ad tek başına değildir, yaygın bir ad başka kişilerde de tetiklerdi. `YARATICI_KELIMELER` (virgülle) bunu değiştirir. Eşleşme Türkçe harf ve aksan katlanarak, bütün sözcük olarak yapılır ("Aciroğlu'na" tutar, "Aciroğlular" tutmaz).
+- **Döngü yok:** botun kendi mesajı (`sentByBot`) atlanır, yanıtta da ad geçtiği için bot kendine yanıt verirdi. Komut mesajı ve susturulmuş grup atlanır, özel sohbette çalışmaz.
+- **Sınır:** yazılı yanıt grup başına 10 dakikada bir (`YANIT_ARALIGI_MS`), tepki 3 sn'de bir; ad geçen öteki mesajlar sessiz kalır. Herkes adı yazarak botu konuşturabildiği için bu sınır kaldırılmaz. Sayaç bellektedir.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -1961,3 +1971,4 @@ Bot sahibinin isteği: işaretlenen üyenin her mesajına bot toksik bir emojiyl
 179. Yeni kurulumda `.banka` saatlik %0,5 yazar, `.roastsert` "kapalı" der, sahip `.şans aç` yazmadan şans yoktur
 180. `BOT_DIL=en` ile `npm run panel` → giriş, akış, kumarhane, hesap ve `/yonetim` sayfaları İngilizce; Şeker Fırtınası'nda otomatik çubuğu "STOP" yazar; log satırları İngilizce. Tarayıcıda tepki ve oy hâlâ çalışır (form alanları çevrilmemeli)
 181. `.toksik @kişi` → onay mesajı; kişinin sonraki mesajlarına emoji tepkisi düşer, yanıt mesajı gelmez; art arda 5 mesajda yalnızca 3 sn arayla tepki; başkası `.toksik kaldır @kişi` → reddedilir, koyan yazınca kalkar; `.toksik @kişi 1` → 1 dk sonra tepki durur; bot yeniden başlayınca işaret sürer
+182. `.env`'de `YARATICI_ADI` doluyken grupta soyadı geçen mesaj → mesaja ❤️ ve "… benim yaratıcımdır, biat edin" yanıtı; 10 dk içinde tekrar → yalnızca ❤️, yanıt yok; botun yanıtına bot tepki vermez; `YARATICI_ADI` boşken hiçbir şey olmaz

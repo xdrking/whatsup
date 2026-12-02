@@ -177,6 +177,7 @@ Aşağıdaki liste `.help` çıktısının özetidir; her komutun alias'ları da
 | `.iltifat @kişi` | Hedefe iltifat |
 | `.roast @kişi` | Hafif kızartma |
 | `.roastsert @kişi` | Ağır kızartma (küfürlü). Varsayılan kapalıdır, yönetim panelinden açılır |
+| (otomatik) | `.env`'de `YARATICI_ADI` doluysa, grupta bu ad ya da soyadı geçince bot ❤️ bırakır ve "X benim yaratıcımdır, biat edin" der (grup başına 10 dakikada bir) |
 | `.toksik @kişi [dakika]` | Kişinin her mesajına bot toksik emojiyle tepki bırakır (varsayılan 1 saat). Bir mesaja yanıt olarak da yazılır. `.toksik kaldır @kişi`, `.toksik liste` |
 | `.ship @a @b` | Uyum yüzdesi — aynı çift için hep aynı sonuç |
 | `.zar` | 1-6 zar |
