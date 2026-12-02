@@ -274,7 +274,9 @@ test('anlık fiyat: servet büyüdükçe artar, tabanın altına inmez, NFT bozm
 
   const ucuz = nftAl({ chatJid, userJid: 'a', no: 11, now: T })
   assert.equal(ucuz.fiyat, katliFiyat(20, ilk) * BIRIM)
+  // Servet coinle büyür: coin piyasaya girmediği için kur yerinde kalır, servetin Suly karşılığı artar.
   xpAyarla({ chatJid, userJid: 'b', miktar: 100_000_000_000 })
+  coinAyarla({ chatJid, userJid: 'b', adet: 200_000 })
   assert.ok(kat() > ilk * 10)
   const pahali = nftAl({ chatJid, userJid: 'a', no: 12, now: T })
   assert.ok(!pahali.yetersiz && pahali.fiyat > ucuz.fiyat * 10)
