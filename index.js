@@ -19,7 +19,7 @@ import { grupOnbellekSil, soketGrupBilgisi } from './lib/group.js'
 import { panelGrupKapat, panelUyeCikar } from './lib/panelHesap.js'
 import { loadCommands } from './commands/index.js'
 import { yonetimDongusu } from './lib/yonetimIs.js'
-import { denemeSayaci, signalGurultusunuSustur, yenidenDenemeIzle } from './lib/signalGurultu.js'
+import { denemeSayaci, gelenMesajIzle, signalGurultusunuSustur, yenidenDenemeIzle } from './lib/signalGurultu.js'
 
 // libsignal'in oturum dökümleri özel anahtar taşır ve döngüde log'u boğar.
 signalGurultusunuSustur()
@@ -86,6 +86,7 @@ async function connect() {
   // istatistiğe ve "son yazan" kaydına sokmasın diye buna bakar.
   trackOutgoing(sock)
   yenidenDenemeIzle(sock)
+  gelenMesajIzle(sock)
 
   sock.ev.on('creds.update', saveCreds)
 

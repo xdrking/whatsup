@@ -56,3 +56,13 @@ test('katılımcısız anahtarlar kotaya girmez', () => {
   for (let i = 0; i < CIHAZ_KOTA * 2; i++) c.set(`m${i}:undefined`, 1)
   assert.equal(c.get('yeni:undefined'), undefined)
 })
+
+test('gelen mesajı yeniden isteme kotaya girmez: kişinin mesajları kaybolmaz', () => {
+  const c = denemeSayaci({ uyar: () => {}, gelenMi: (id) => id.startsWith('gelen') })
+  const cihaz = '123:5@lid'
+  for (let i = 0; i < CIHAZ_KOTA * 3; i++) c.set(`gelen${i}:${cihaz}`, 1)
+  assert.equal(c.get(`gelenYeni:${cihaz}`), undefined)
+  for (let i = 0; i < CIHAZ_KOTA; i++) c.set(`bot${i}:${cihaz}`, 1)
+  assert.ok(c.get(`botYeni:${cihaz}`) >= 5)
+  assert.equal(c.get(`gelenSon:${cihaz}`), undefined)
+})
