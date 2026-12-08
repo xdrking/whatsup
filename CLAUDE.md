@@ -163,6 +163,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/mute.js` | `.sus` ile susturulan gruplar (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/uyeSustur.js` | `.sustur` ile susturulan üyeler ve bitişleri (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/toksik.js` | `.toksik` ile işaretlenen üyeler, bitiş ve koyan (bellekte de önbellekli); kişi başı son tepki anı yalnızca bellekte | `data/stats.db` (kalıcı) |
+| `lib/signalGurultu.js` | dakikalık Signal oturum yenileme sayısı, yeniden isteyen cihazlar, Baileys yeniden deneme sayaçları (1 saat) | bellek (süreçle ölür) |
 | `lib/yaratici.js` | grup başına son yaratıcı tepkisi ve yanıtının anı | bellek (süreçle ölür) |
 | `lib/uyeSustur.js` | susturulan üyenin silinen mesaj sayısı | bellek (süreçle ölür) |
 | `lib/db.js` + `lib/turkishWords.js` | TDK kelime doğrulama önbelleği | `data/stats.db` (kalıcı) |
@@ -261,7 +262,7 @@ JID karşılaştırırken `jidNormalizedUser()` kullan. Baileys yeni sürümlerd
 
 **`data/stats.db` commit edilmez.** İçinde grup üyelerinin JID'leri, WhatsApp adları ve aktivite sayaçları vardır. Mesaj içeriği tutulmaz, ama JID listesi de paylaşılacak bir şey değildir. `data/*.json` havuzları commit edilir.
 
-Oturum dosyalarının içeriği (creds, keys) hiçbir koşulda loglanmaz. `pino` logger'ı Baileys'e verilirken seviye `silent`/`warn` tutulur; `level: 'debug'` protokol mesajlarını ham haliyle konsola döker.
+Oturum dosyalarının içeriği (creds, keys) hiçbir koşulda loglanmaz. libsignal oturum değişikliklerini (`Closing session`, `Removing old closed session`…) özel zincir anahtarlarıyla birlikte `console.info`'ya döker; `lib/signalGurultu.js` bu satırları süreç başında yutar, yalnızca sayar (Faz 102). Bu filtre kaldırılmaz. `pino` logger'ı Baileys'e verilirken seviye `silent`/`warn` tutulur; `level: 'debug'` protokol mesajlarını ham haliyle konsola döker.
 
 ## Yapılmayacaklar
 
@@ -397,7 +398,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 99 (tamam):** `.toksik`. Ayrıntı aşağıda.
 - **Faz 100 (tamam):** yaratıcı adı. Ayrıntı aşağıda.
 - **Faz 101 (tamam):** SulyMarket katı anlık kurla ölçülür. Faz 73 bölümüne işlendi.
-- **Faz 102+:** yeni komutlar, her biri ayrı adım
+- **Faz 102 (tamam):** libsignal oturum dökümleri susturuldu, yeniden deneme sayacı kalıcı. Ayrıntı aşağıda.
+- **Faz 103+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1775,6 +1777,14 @@ Bot sahibinin isteği: grupta yaratıcının adı geçince bot mesaja ❤️ bı
 - **Döngü yok:** botun kendi mesajı (`sentByBot`) atlanır, yanıtta da ad geçtiği için bot kendine yanıt verirdi. Komut mesajı ve susturulmuş grup atlanır, özel sohbette çalışmaz.
 - **Sınır:** yazılı yanıt grup başına 10 dakikada bir (`YANIT_ARALIGI_MS`), tepki 3 sn'de bir; ad geçen öteki mesajlar sessiz kalır. Herkes adı yazarak botu konuşturabildiği için bu sınır kaldırılmaz. Sayaç bellektedir.
 
+### Faz 102 — Signal log yağmuru
+
+Bot sahibinin şikâyeti: pm2 logu `Closing session: SessionEntry {…}` dökümleriyle doluyor, bu sırada bot komutlara cevap vermiyordu. Dökümlerde hep aynı karşı kimlik anahtarı vardı: bir cihaz botun mesajlarını çözemiyor, her mesajı yeniden istiyor, Baileys her istekte oturumu zorla yeniliyor (`forced new session for retry recp`), libsignal da her yenilemede oturumun tamamını (özel anahtarlar dahil) senkron olarak konsola basıyordu.
+
+- `signalGurultusunuSustur()` (`index.js` başında) `console.log/info/warn`'u sarar, `SUSAN_ONEKLER` ile başlayan satırları yazmaz, yalnızca sayar. Dakikada 20 yenilemeyi geçerse tek satırlık uyarı yazar: sayı ve en çok yeniden isteyen 5 cihazın JID'i (`yenidenDenemeIzle`, `CB:receipt` `type=retry`). Anahtar yazılmaz.
+- `msgRetryCounterCache` soketten bağımsızdır (`denemeSayaci`, 1 saat): Baileys varsayılanı her yeniden bağlanmada sıfırlanıyor, aynı mesajın 5 deneme sınırı baştan başlıyordu.
+- Sebep olan cihaz genellikle kullanılmayan bir bağlı cihazdır (eski WhatsApp Web, kapalı tablet); uyarıdaki JID'in sahibi Bağlı cihazlar'dan onu çıkarır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -1974,3 +1984,4 @@ Bot sahibinin isteği: grupta yaratıcının adı geçince bot mesaja ❤️ bı
 181. `.toksik @kişi` → onay mesajı; kişinin sonraki mesajlarına emoji tepkisi düşer, yanıt mesajı gelmez; art arda 5 mesajda yalnızca 3 sn arayla tepki; başkası `.toksik kaldır @kişi` → reddedilir, koyan yazınca kalkar; `.toksik @kişi 1` → 1 dk sonra tepki durur; bot yeniden başlayınca işaret sürer
 182. `.env`'de `YARATICI_ADI` doluyken grupta soyadı geçen mesaj → mesaja ❤️ ve "… benim yaratıcımdır, biat edin" yanıtı; 10 dk içinde tekrar → yalnızca ❤️, yanıt yok; botun yanıtına bot tepki vermez; `YARATICI_ADI` boşken hiçbir şey olmaz
 183. Gün içinde kur katlanan grupta `.sulymarket` → başta "taban x…" satırı günün başındakiyle aynı kalır, NFT fiyatları patlamaz; `.nft boz` ödenenin yarısını verir
+184. Bot çalışırken pm2 logunda `Closing session` ya da `SessionEntry` görünmez; yeniden istek döngüsünde dakikada bir "Signal oturumları son dakikada sık yenilendi" uyarısı ve cihaz JID'i çıkar

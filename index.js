@@ -19,6 +19,12 @@ import { grupOnbellekSil, soketGrupBilgisi } from './lib/group.js'
 import { panelGrupKapat, panelUyeCikar } from './lib/panelHesap.js'
 import { loadCommands } from './commands/index.js'
 import { yonetimDongusu } from './lib/yonetimIs.js'
+import { denemeSayaci, signalGurultusunuSustur, yenidenDenemeIzle } from './lib/signalGurultu.js'
+
+// libsignal'in oturum dökümleri özel anahtar taşır ve döngüde log'u boğar.
+signalGurultusunuSustur()
+// Yeniden bağlanmada sıfırlanmasın: sıfırlanırsa aynı mesajın 5 deneme sınırı baştan başlar.
+const msgRetryCounterCache = denemeSayaci()
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const AUTH_DIR = path.join(ROOT, 'auth')
@@ -69,6 +75,7 @@ async function connect() {
     logger: baileysLogger,
     browser: Browsers.macOS('Desktop'),
     markOnlineOnConnect: false,
+    msgRetryCounterCache,
     // Alıcı mesajı çözemeyip yeniden isterse gövde buradan verilir; yoksa "Bu mesaj bekleniyor" kalır.
     getMessage: async (key) => gonderilenMesaj(key.id),
     // Verilmezse gruba giden her mesaj grup bilgisini yeniden sorar ve hız sınırına takılır.
@@ -78,6 +85,7 @@ async function connect() {
   // Gönderilen mesajların id'sini not eder; handler botun kendi yanıtlarını
   // istatistiğe ve "son yazan" kaydına sokmasın diye buna bakar.
   trackOutgoing(sock)
+  yenidenDenemeIzle(sock)
 
   sock.ev.on('creds.update', saveCreds)
 
