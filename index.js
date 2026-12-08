@@ -19,10 +19,13 @@ import { grupOnbellekSil, soketGrupBilgisi } from './lib/group.js'
 import { panelGrupKapat, panelUyeCikar } from './lib/panelHesap.js'
 import { loadCommands } from './commands/index.js'
 import { yonetimDongusu } from './lib/yonetimIs.js'
+import { sesliStickerIzle } from './lib/sesliSticker.js'
 import { denemeSayaci, gelenMesajIzle, signalGurultusunuSustur, yenidenDenemeIzle } from './lib/signalGurultu.js'
 
 // libsignal'in oturum dökümleri özel anahtar taşır ve döngüde log'u boğar.
 signalGurultusunuSustur()
+// Sesli sticker'ın biçimini öğrenmek için yapısını loga yazar (içeriksiz).
+sesliStickerIzle()
 // Yeniden bağlanmada sıfırlanmasın: sıfırlanırsa aynı mesajın 5 deneme sınırı baştan başlar.
 const msgRetryCounterCache = denemeSayaci()
 

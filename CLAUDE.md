@@ -399,7 +399,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 100 (tamam):** yaratıcı adı. Ayrıntı aşağıda.
 - **Faz 101 (tamam):** SulyMarket katı anlık kurla ölçülür. Faz 73 bölümüne işlendi.
 - **Faz 102 (tamam):** libsignal oturum dökümleri susturuldu, yeniden deneme sayacı kalıcı. Ayrıntı aşağıda.
-- **Faz 103+:** yeni komutlar, her biri ayrı adım
+- **Faz 103 (sürüyor):** sesli sticker teşhisi. Ayrıntı aşağıda.
+- **Faz 104+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1785,6 +1786,10 @@ Bot sahibinin şikâyeti: pm2 logu `Closing session: SessionEntry {…}` döküm
 - `msgRetryCounterCache` soketten bağımsızdır (`denemeSayaci`, 1 saat): Baileys varsayılanı her yeniden bağlanmada sıfırlanıyor, aynı mesajın 5 deneme sınırı baştan başlıyordu.
 - **Botun cevapsız kalmasının asıl sebebi:** Baileys yeniden isteğe yanıtı (oturumu zorla yenileme, ön anahtar sorgusu, mesajı yeniden şifreleyip gönderme; birincil telefonsa bütün gruba) gelen mesajları işleyen kilidin (`processingMutex`) içinde yapar. Hiç çözemeyen cihaz botun her mesajını 5 kez ister, gelen komutlar bu işlerin arkasında dakikalarca, döngü sürerse saatlerce bekler. `denemeSayaci` bu yüzden cihaz başına 10 dakikada en çok 10 yeniden deneme yapar (`CIHAZ_KOTA`), sonra o cihazın anahtarına sınırda değer (99) döner: Baileys "çok kez gönderildi" deyip hiçbir iş yapmadan geçer, kilit boşalır. Kota dolunca cihaz JID'iyle tek uyarı yazılır. Katılımcısız anahtar (`id:undefined`, özel sohbet) kotaya girmez. **Kota yalnızca botun kendi mesajını yeniden göndermeye uygulanır:** aynı sayaç, botun çözemediği gelen mesajı gönderenden yeniden istemek için de kullanılır; o yol kilidi tutmaz ve kotaya girerse kişinin mesajları kaybolurdu. `gelenMesajIzle` (`CB:message`) gelen mesajların id'sini not eder (son 5000), onların anahtarı hiç sayılmaz. Kota kaldırılmaz.
 - Sebep olan cihaz genellikle kullanılmayan bir bağlı cihazdır (eski WhatsApp Web, kapalı tablet); uyarıdaki JID'in sahibi Bağlı cihazlar'dan onu çıkarır.
+
+### Faz 103 — Sesli sticker teşhisi
+
+Bot sahibinin isteği: bot sesli sticker üretsin. WhatsApp 2026 sonunda getirdi; herkes alıp dinleyebiliyor, oluşturma çok az kişide. Baileys 6.7.24'ün protokolünde yok (en yeni protokolde `Message.audioStickerMessage` = alan 134, `FutureProofMessage` sarmalayıcı, ve `StickerMessage.audioMessage` var), biçim belgelenmemiş. Göndermeden önce gerçek bir mesajın yapısı öğrenilir: `lib/sesliSticker.js:sesliStickerIzle()` `proto.Message.decode`'u sarar, çözülen ham baytta alan 134 ya da sticker içinde 22'den büyük alan varsa ağacı loga yazar ("Sesli sticker yapısı"). Yalnızca alan numarası, tür, uzunluk, varint ve mime türü kalıbına uyan dizge yazılır; anahtar, adres ve metin yazılmaz. Süreç başına en çok 5 kayıt. Gönderme, yapı öğrenilince ve Baileys 7.x denenince yazılacak.
 
 ## Elle Doğrulama
 
