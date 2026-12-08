@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { denemeSayaci, ozetYaz, signalGurultusunuSustur, signalSatiriMi } from '../lib/signalGurultu.js'
+import { CIHAZ_KOTA, CIHAZ_PENCERE_MS, denemeSayaci, ozetYaz, signalGurultusunuSustur, signalSatiriMi } from '../lib/signalGurultu.js'
 
 test('libsignal oturum dökümleri tanınır, öteki satırlar geçer', () => {
   assert.equal(signalSatiriMi(['Closing session:', { privKey: 1 }]), true)
@@ -33,4 +33,26 @@ test('deneme sayacı Baileys’in beklediği gibi çalışır', () => {
   assert.equal(c.get('a'), 2)
   assert.equal(c.del('a'), 1)
   assert.equal(c.get('a'), undefined)
+})
+
+test('mesajları çözemeyen cihaz kotayı aşınca yeniden deneme durur, pencere bitince açılır', () => {
+  let simdi = 0
+  const uyarilan = []
+  const c = denemeSayaci({ now: () => simdi, uyar: (cihaz) => uyarilan.push(cihaz) })
+  const cihaz = '123:5@lid'
+  for (let i = 0; i < CIHAZ_KOTA; i++) {
+    assert.ok((c.get(`m${i}:${cihaz}`) ?? 0) < 5)
+    c.set(`m${i}:${cihaz}`, 1)
+  }
+  assert.deepEqual(uyarilan, [cihaz])
+  assert.ok(c.get(`yeni:${cihaz}`) >= 5)
+  assert.equal(c.get('yeni:456@s.whatsapp.net'), undefined)
+  simdi += CIHAZ_PENCERE_MS
+  assert.equal(c.get(`yeni:${cihaz}`), undefined)
+})
+
+test('katılımcısız anahtarlar kotaya girmez', () => {
+  const c = denemeSayaci({ uyar: () => {} })
+  for (let i = 0; i < CIHAZ_KOTA * 2; i++) c.set(`m${i}:undefined`, 1)
+  assert.equal(c.get('yeni:undefined'), undefined)
 })

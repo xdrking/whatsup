@@ -163,7 +163,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/mute.js` | `.sus` ile susturulan gruplar (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/uyeSustur.js` | `.sustur` ile susturulan üyeler ve bitişleri (bellekte de önbellekli) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/toksik.js` | `.toksik` ile işaretlenen üyeler, bitiş ve koyan (bellekte de önbellekli); kişi başı son tepki anı yalnızca bellekte | `data/stats.db` (kalıcı) |
-| `lib/signalGurultu.js` | dakikalık Signal oturum yenileme sayısı, yeniden isteyen cihazlar, Baileys yeniden deneme sayaçları (1 saat) | bellek (süreçle ölür) |
+| `lib/signalGurultu.js` | dakikalık Signal oturum yenileme sayısı, yeniden isteyen cihazlar, Baileys yeniden deneme sayaçları (1 saat), cihaz başı yeniden deneme kotası (10 dk) | bellek (süreçle ölür) |
 | `lib/yaratici.js` | grup başına son yaratıcı tepkisi ve yanıtının anı | bellek (süreçle ölür) |
 | `lib/uyeSustur.js` | susturulan üyenin silinen mesaj sayısı | bellek (süreçle ölür) |
 | `lib/db.js` + `lib/turkishWords.js` | TDK kelime doğrulama önbelleği | `data/stats.db` (kalıcı) |
@@ -1783,6 +1783,7 @@ Bot sahibinin şikâyeti: pm2 logu `Closing session: SessionEntry {…}` döküm
 
 - `signalGurultusunuSustur()` (`index.js` başında) `console.log/info/warn`'u sarar, `SUSAN_ONEKLER` ile başlayan satırları yazmaz, yalnızca sayar. Dakikada 20 yenilemeyi geçerse tek satırlık uyarı yazar: sayı ve en çok yeniden isteyen 5 cihazın JID'i (`yenidenDenemeIzle`, `CB:receipt` `type=retry`). Anahtar yazılmaz.
 - `msgRetryCounterCache` soketten bağımsızdır (`denemeSayaci`, 1 saat): Baileys varsayılanı her yeniden bağlanmada sıfırlanıyor, aynı mesajın 5 deneme sınırı baştan başlıyordu.
+- **Botun cevapsız kalmasının asıl sebebi:** Baileys yeniden isteğe yanıtı (oturumu zorla yenileme, ön anahtar sorgusu, mesajı yeniden şifreleyip gönderme; birincil telefonsa bütün gruba) gelen mesajları işleyen kilidin (`processingMutex`) içinde yapar. Hiç çözemeyen cihaz botun her mesajını 5 kez ister, gelen komutlar bu işlerin arkasında dakikalarca, döngü sürerse saatlerce bekler. `denemeSayaci` bu yüzden cihaz başına 10 dakikada en çok 10 yeniden deneme yapar (`CIHAZ_KOTA`), sonra o cihazın anahtarına sınırda değer (99) döner: Baileys "çok kez gönderildi" deyip hiçbir iş yapmadan geçer, kilit boşalır. Kota dolunca cihaz JID'iyle tek uyarı yazılır. Katılımcısız anahtar (`id:undefined`, özel sohbet) kotaya girmez. Kota kaldırılmaz.
 - Sebep olan cihaz genellikle kullanılmayan bir bağlı cihazdır (eski WhatsApp Web, kapalı tablet); uyarıdaki JID'in sahibi Bağlı cihazlar'dan onu çıkarır.
 
 ## Elle Doğrulama
@@ -1984,4 +1985,4 @@ Bot sahibinin şikâyeti: pm2 logu `Closing session: SessionEntry {…}` döküm
 181. `.toksik @kişi` → onay mesajı; kişinin sonraki mesajlarına emoji tepkisi düşer, yanıt mesajı gelmez; art arda 5 mesajda yalnızca 3 sn arayla tepki; başkası `.toksik kaldır @kişi` → reddedilir, koyan yazınca kalkar; `.toksik @kişi 1` → 1 dk sonra tepki durur; bot yeniden başlayınca işaret sürer
 182. `.env`'de `YARATICI_ADI` doluyken grupta soyadı geçen mesaj → mesaja ❤️ ve "… benim yaratıcımdır, biat edin" yanıtı; 10 dk içinde tekrar → yalnızca ❤️, yanıt yok; botun yanıtına bot tepki vermez; `YARATICI_ADI` boşken hiçbir şey olmaz
 183. Gün içinde kur katlanan grupta `.sulymarket` → başta "taban x…" satırı günün başındakiyle aynı kalır, NFT fiyatları patlamaz; `.nft boz` ödenenin yarısını verir
-184. Bot çalışırken pm2 logunda `Closing session` ya da `SessionEntry` görünmez; yeniden istek döngüsünde dakikada bir "Signal oturumları son dakikada sık yenilendi" uyarısı ve cihaz JID'i çıkar
+184. Bot çalışırken pm2 logunda `Closing session` ya da `SessionEntry` görünmez; yeniden istek döngüsünde "Bu cihaz mesajları çözemiyor" uyarısı ve cihaz JID'i çıkar, bot bu sırada komutlara cevap vermeye devam eder
