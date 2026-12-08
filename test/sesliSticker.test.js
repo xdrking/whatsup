@@ -57,21 +57,34 @@ test('gönderilecek sesli sticker gerçek yapıyla aynı biçimde kodlanır', as
   assert.equal(proto.Message.decode(duz).conversation, 'merhaba')
 })
 
-test('videonun sesi ayrılır, sessiz videoda null döner', { skip: !(await import('node:child_process')).spawnSync('ffmpeg', ['-version']).stdout?.length }, async () => {
+test('sesli sticker görüntüsü ve sesi aynı uzunlukta, sessiz videoda ses null', { skip: !(await import('node:child_process')).spawnSync('ffmpeg', ['-version']).stdout?.length }, async () => {
   const { execFileSync } = await import('node:child_process')
-  const { readFileSync, rmSync, mkdtempSync } = await import('node:fs')
+  const { readFileSync, writeFileSync, rmSync, mkdtempSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const pathMod = (await import('node:path')).default
-  const { videoSesi } = await import('../lib/sticker.js')
+  const { sesliStickerParcalari } = await import('../lib/sticker.js')
   const dir = mkdtempSync(pathMod.join(tmpdir(), 'ses-'))
+  const sure = (dosya) => Number.parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', dosya]).toString())
   try {
-    const sesli = pathMod.join(dir, 'a.mp4')
-    const sessiz = pathMod.join(dir, 'b.mp4')
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=64x64:d=2', '-f', 'lavfi', '-i', 'sine=d=2', '-shortest', '-c:v', 'libx264', '-c:a', 'aac', sesli])
+    const uzun = pathMod.join(dir, 'a.mp4')
+    const kisa = pathMod.join(dir, 'b.mp4')
+    const sessiz = pathMod.join(dir, 'c.mp4')
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=s=64x64:d=14', '-f', 'lavfi', '-i', 'sine=d=14', '-shortest', '-c:v', 'libx264', '-c:a', 'aac', uzun])
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=s=64x64:d=4', '-f', 'lavfi', '-i', 'sine=d=4', '-shortest', '-c:v', 'libx264', '-c:a', 'aac', kisa])
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=64x64:d=2', '-c:v', 'libx264', sessiz])
-    const ses = await videoSesi(readFileSync(sesli), 10)
-    assert.ok(ses && ses.subarray(0, 4).toString() === 'OggS')
-    assert.equal(await videoSesi(readFileSync(sessiz), 10), null)
+    const meta = { pack: 'p', author: 'a' }
+
+    const a = await sesliStickerParcalari(readFileSync(uzun), meta, 10)
+    assert.equal(a.saniye, 10)
+    assert.equal(a.ses.subarray(0, 4).toString(), 'OggS')
+    const sesDosyasi = pathMod.join(dir, 'a.ogg')
+    writeFileSync(sesDosyasi, a.ses)
+    assert.ok(Math.abs(sure(sesDosyasi) - 10) < 0.2)
+
+    const b = await sesliStickerParcalari(readFileSync(kisa), meta, 10)
+    assert.ok(Math.abs(b.saniye - 4) < 0.2)
+
+    assert.equal((await sesliStickerParcalari(readFileSync(sessiz), meta, 10)).ses, null)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

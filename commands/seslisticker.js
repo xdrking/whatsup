@@ -1,6 +1,6 @@
 import { downloadMediaMessage } from '@whiskeysockets/baileys'
 import logger, { baileysLogger } from '../lib/logger.js'
-import { videoSesi, videoToSticker } from '../lib/sticker.js'
+import { sesliStickerParcalari } from '../lib/sticker.js'
 import { AZAMI_SES_SANIYE, sesliStickerGonder } from '../lib/sesliSticker.js'
 import { t } from '../lib/dil.js'
 
@@ -21,11 +21,11 @@ export default {
   usage: t('.seslisticker (sesli bir videoyu yanıtlayarak)', '.soundsticker (replying to a video with sound)'),
   details: t([
     'Sesli bir videoyu yanıtlayıp `.seslisticker` yaz → dokununca sesi çalan sticker olur.',
-    `Video en fazla ${AZAMI_VIDEO_SANIYE} sn olmalı; görüntünün ilk 6 sn'si, sesin ilk ${AZAMI_SES_SANIYE} sn'si alınır.`,
+    `Video en fazla ${AZAMI_VIDEO_SANIYE} sn olmalı; ilk ${AZAMI_SES_SANIYE} sn'si alınır, görüntü ve ses aynı uzunluktadır.`,
     'Sesli sticker\'ı eski WhatsApp sürümleri düz sticker olarak gösterebilir.',
   ], [
     'Reply to a video with sound with `.soundsticker` → a sticker that plays its sound when tapped.',
-    `The video must be ${AZAMI_VIDEO_SANIYE} s or shorter; the first 6 s of video and the first ${AZAMI_SES_SANIYE} s of sound are used.`,
+    `The video must be ${AZAMI_VIDEO_SANIYE} s or shorter; the first ${AZAMI_SES_SANIYE} s are used, picture and sound the same length.`,
     'Older WhatsApp versions may show a sound sticker as a plain sticker.',
   ]),
   category: 'medya',
@@ -56,7 +56,10 @@ export default {
         video, 'buffer', {},
         { logger: baileysLogger, reuploadRequest: sock.updateMediaMessage },
       )
-      const ses = await videoSesi(buffer, AZAMI_SES_SANIYE)
+      const { webp, ses, saniye: sure } = await sesliStickerParcalari(buffer, {
+        pack: process.env.BOT_NAME || 'wp-bot',
+        author: parsed.pushName || 'wp-bot',
+      }, AZAMI_SES_SANIYE)
       if (!ses) {
         await sock.sendMessage(from, { react: { text: '❌', key: msg.key } })
         await sock.sendMessage(from, {
@@ -64,11 +67,7 @@ export default {
         }, { quoted: msg })
         return
       }
-      const webp = await videoToSticker(buffer, {
-        pack: process.env.BOT_NAME || 'wp-bot',
-        author: parsed.pushName || 'wp-bot',
-      })
-      const sesSaniye = Math.max(1, Math.min(saniye || AZAMI_SES_SANIYE, AZAMI_SES_SANIYE))
+      const sesSaniye = Math.max(1, Math.min(Math.round(sure), AZAMI_SES_SANIYE))
       await sesliStickerGonder(sock, from, { webp, ses, saniye: sesSaniye, alinti: msg })
       await sock.sendMessage(from, { react: { text: '✅', key: msg.key } })
     } catch (err) {
