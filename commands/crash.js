@@ -3,8 +3,7 @@ import { binlik } from '../lib/sayi.js'
 import { requireGroup } from '../lib/group.js'
 import {
   argumanlariAyir, CRASH_DONUS, CRASH_EN_AZ, CRASH_EN_COK, crashHedefCoz, crashUc, kumarOyna, MIN_BAHIS, MIN_KUMAR_BAKIYESI,
-  SAHIP_CRASH_ARALIK, SAHIP_CRASH_TABAN, sansliCevir,
-} from '../lib/kumar.js'
+  SAHIP_CRASH_ARALIK, SAHIP_CRASH_TABAN, sansliCevir, varlikAyir } from '../lib/kumar.js'
 import { REBORN_CRASH_SANSI } from '../lib/reborn.js'
 import { kumarOyunSayisi, rebornSansiVar } from '../lib/stats.js'
 import { t } from '../lib/dil.js'
@@ -32,6 +31,7 @@ export default {
     '📝 *Örnek*: `.crash 1000 2` → roket 3.4x\'te patlarsa 2.000 XP alırsın, 1.7x\'te patlarsa 1.000 XP gider.',
     `Hedef ${CRASH_EN_AZ}x-${binlik(CRASH_EN_COK)}x, ondalık \`2.5\` ya da \`2,5\` yazılır. Önce miktar, sonra hedef.`,
     `En az ${MIN_BAHIS} XP basılır, cüzdanda en az ${MIN_KUMAR_BAKIYESI} XP olmalı.`,
+    '🪙 Coin ya da mülkle de oynanır: `.crash 5 coin 2`, `.crash otel 1.5`. Mülk kaybedilirse bota geçer, kazanılırsa mülk kalır, kazanç coin olarak gelir.',
   ], [
     '🚀 *How to play*',
     '1. Type `.crash <amount> <target>`. The target is the multiplier you expect the rocket to reach.',
@@ -43,6 +43,7 @@ export default {
     '📝 *Example*: `.crash 1000 2` → if it explodes at 3.4x you get 2,000 XP, at 1.7x you lose 1,000 XP.',
     `Target ${CRASH_EN_AZ}x-${binlik(CRASH_EN_COK)}x, decimals as \`2.5\`. Amount first, then the target.`,
     `Minimum bet ${MIN_BAHIS} XP, and you need at least ${MIN_KUMAR_BAKIYESI} XP in your wallet.`,
+    '🪙 You can also bet coins or property: `.crash 5 coins 2`, `.crash hotel 1.5`. A lost property goes to the house; if you win you keep it and the winnings come as coins.',
   ]),
   category: 'kumar',
   cooldown: 5,
@@ -51,7 +52,8 @@ export default {
   async execute({ sock, msg, from, sender, args, parsed }) {
     if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
-    const { miktar, secim } = argumanlariAyir(args)
+    const { varlik, kalan } = varlikAyir(args)
+    const { miktar, secim } = varlik ? { miktar: null, secim: kalan[0] ?? null } : argumanlariAyir(args)
     const hedef = crashHedefCoz(secim)
     if (!hedef) {
       await sock.sendMessage(
@@ -71,6 +73,7 @@ export default {
       sock, msg, from, sender,
       sahip: sansliMi(sender, parsed.senderPn),
       miktarArg: miktar,
+      varlik,
       // Reborn'dan sonraki gizli şans: mesajda görünmez (lib/reborn.js).
       cevir: rebornSansiVar(from) ? sansliCevir(cevir, REBORN_CRASH_SANSI) : cevir,
       anlat: (s) => [

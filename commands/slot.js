@@ -1,6 +1,6 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
-import { IKILI_CARPAN, kumarOyna, MIN_BAHIS, SEMBOLLER, slotCevir } from '../lib/kumar.js'
+import { IKILI_CARPAN, kumarOyna, MIN_BAHIS, SEMBOLLER, slotCevir, varlikAyir } from '../lib/kumar.js'
 import { t } from '../lib/dil.js'
 
 export default {
@@ -14,10 +14,12 @@ export default {
       `${IKILI_CARPAN} katı geri döner.`,
     'Üçlü ödüller: ' + SEMBOLLER.map((x) => `${x.s} ${x.uclu}x`).join('  '),
     `\`hepsi\` bütün XP'ni, \`yarısı\` yarısını basar. En az ${MIN_BAHIS} XP.`,
+    '🪙 Coin ya da mülkle de oynanır: `.slot 5 coin`, `.slot ev`. Mülk kaybedilirse bota geçer, kazanılırsa mülk kalır, kazanç coin olarak gelir.',
   ], [
     `Three reels spin. Three of a kind pays big, two of a kind returns ${IKILI_CARPAN}x your bet.`,
     'Three of a kind: ' + SEMBOLLER.map((x) => `${x.s} ${x.uclu}x`).join('  '),
     `\`all\` bets all your XP, \`half\` bets half. Minimum ${MIN_BAHIS} XP.`,
+    '🪙 You can also bet coins or property: `.slot 5 coins`, `.slot house`. A lost property goes to the house; if you win you keep it and the winnings come as coins.',
   ]),
   category: 'kumar',
   cooldown: 5,
@@ -31,6 +33,7 @@ export default {
       sock, msg, from, sender,
       sahip: sansliMi(sender, parsed.senderPn),
       miktarArg: args[0],
+      varlik: varlikAyir(args).varlik,
       cevir: () => slotCevir(),
       anlat: (s) => {
         const satir = [`🎰 [ ${s.makaralar.join(' | ')} ]`]

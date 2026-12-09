@@ -403,7 +403,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 103 (tamam):** sesli sticker teşhisi ve `.seslisticker`. Ayrıntı aşağıda.
 - **Faz 104 (tamam):** kasalardan Suly. Faz 89 bölümüne işlendi.
 - **Faz 105 (tamam):** 999 sekstilyon para tavanı, otomatik reborn oylaması, donmuş ekonomi. Ayrıntı aşağıda.
-- **Faz 106+:** yeni komutlar, her biri ayrı adım
+- **Faz 106 (tamam):** coin ve mülkle kumar (WhatsApp ve panel). Ayrıntı aşağıda.
+- **Faz 107+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1810,6 +1811,16 @@ Bot sahibinin isteği: reborn atılsa bile para bir günde şişiyordu. Tavan `l
 - **Donmuş ekonomi iki katmanlıdır:** para getiren ve taşıyan komutlar kapanır (`donuktaKapali`: kumar, ekonomi ve toplum kategorileri ile `.vurgun`; bakma komutları, makamlar, `.reborn` ve sahibe özel komutlar açık), özel sohbette herhangi bir grup donmuşsa kapalıdır. Panelde yeni kumar eli, hesap işlemleri ve bahşiş kapanır. Kaçan yollar (mesaj XP'si, faiz, tahsilat) için `lib/db.js`'teki tetikleyiciler bot dışında kimsenin `stats.xp` ve `banka.bakiye` artışını geri alır; eksi cüzdan sıfıra kadar düzelebilir. `addXp` ve `oyunOdulu` 0 döner, oyun mesajı "+0" yazar. Bot (hazine) kayıpları almaya devam eder.
 - Bayrak `ayar`'dadır, panel ve bot ayrı süreç olduğu için 10 sn bellekte kalır.
 
+### Faz 106 — Coin ve mülkle kumar
+
+Bot sahibinin isteği: tek adımlı oyunlar (`.bahis`, `.slot`, `.rulet`, `.kazı`, `.plinko`, `.crash`; panelde bunlar ve Şeker Fırtınası, Yıldırım Kalesi) XP yerine coin ya da mülkle de oynanır. Yazma `lib/stats.js:varlikBahsi()`'dir, tek transaction.
+
+- **WhatsApp:** `lib/kumar.js:varlikAyir()` argümanlardan `5 coin`, `coin 5`, `hepsi coin` ya da bir mülk adını (`ev`, `efsane dükkan`) ayırır, kalanı komutun kendi ayrıştırmasına gider (`.rulet 5 coin kırmızı`, `.bahis ev tura`). `kumarOyna({ varlik })` 500 XP şartını aramaz, kumar yasağı (iflas, hapis, tavan) yine işler.
+- **Karşı taraf botun coin bakiyesidir:** coin kaybı ona gider, kazanç ondan ödenir, yetmezse basılır (XP'deki `hazinedenOde` gibi). Coin bahsinde `floor(adet × çarpan)` döner. Mülk bahsinde değer mülkün coin fiyatıdır: çarpan 1 ve üstündeyse mülk kalır, `floor(değer × (çarpan − 1))` coin gelir; altındaysa mülk bota geçer (`mulkTasi`, birikmiş kira sahibine ödenir), `floor(değer × çarpan)` coin teselli döner. Beklenen dönüş XP oyunuyla aynıdır (aşağı yuvarlama dışında).
+- Hileli zar, ayarlı makine, sahip şansı ve reborn crash şansı işler; kumar karnesi, günlük tavan, nazar boncuğu ve kasa düşmesi işlemez (hepsi XP üzerindendir).
+- **Panel:** tek adımlı oyun kartında "Ne ile" seçimi (`para`: `xp`, `coin` ya da mülk kodu; yalnızca coini ya da mülkü olana çıkar, `mulkListesi`). Coinde bahis alanı adettir, Şeker Fırtınası ve Yıldırım Kalesi'nde bonus adedi katıyla çarpar; mülkle bonus alınmaz. Sonuç kartı `varlikSonucu` ile coin ve mülk yazar, animasyon XP oyunuyla aynıdır.
+- Donmuş ekonomide (Faz 105) kumar komutları ve panelde yeni el kapalı olduğu için varlık bahsi de kapalıdır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2013,3 +2024,4 @@ Bot sahibinin isteği: reborn atılsa bile para bir günde şişiyordu. Tavan `l
 185. Sesli bir videoya yanıt verip `.seslisticker` → ⏳, sonra sticker gelir; telefonda üstünde hoparlör simgesi, dokununca ses çalar ve animasyonla aynı anda biter (10 sn'den uzun videoda ikisi de 10 sn); sessiz videoya → "bu videoda ses yok"; 30 sn'den uzun videoya → "çok uzun"
 186. `.kasa aç 5` birkaç kez → ara sıra "🟠 N Suly", `.kripto` bakiyesi o kadar artar; panelde Kasalar içerik listesinde Suly satırları
 187. `.devret @kişi 5 sekstilyon` (cüzdanda varsa) → çalışır, `.banka` 1 kentilyonun üstünü gösterir. Piyasa 999 sekstilyona ulaşınca ilk mesajlardan birinde "REBORN OYLAMASI" kendiliğinden gelir, özelden mesaj gitmez; herkes `hayır` derse "EKONOMİ DONDU": `.slot`, `.banka`, `.devret` "Ekonomi donmuş" der, mesaj yazınca `.profil` XP'si artmaz, `.servet` ve `.tüik` çalışır; panelde oyun ve hesap işlemi hata verir. Sahip `.reborn onay` ile oylama açar, kabul edilince ekonomi açılır
+188. `.slot 5 coin` → "+N coin" ya da "-5 coin", `.coinmarket` coini yazar; `.rulet ev kırmızı` → kazanınca "mülk sende kaldı, +15 coin", kaybedince ev bota geçer, `.mülk` bir eksik yazar; mülkü olmayan → "Hiç … yok". Panelde slotta "Ne ile" Coin seçip çevir → sonuç kartı coin yazar, XP değişmez; mülk seçip rulet → kart "Villa sende" ya da "kasaya gitti"

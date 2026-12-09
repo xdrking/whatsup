@@ -6,7 +6,7 @@
 import logger from '../lib/logger.js'
 import {
   crashHedefCoz, crashUc, CRASH_EN_AZ, CRASH_EN_COK, degerAdi, kaziCevir, kumarEngeli, miktarCoz, plinkoAt,
-  plinkoRiskCoz, ruletCevir, ruletSecimCoz, sahipKurtarir, sahipSansi, sahipSekerSansi, sansliCevir, slotCevir, tuzakTasi, yaziTura, yuzCoz,
+  coinAdetCoz, plinkoRiskCoz, ruletCevir, ruletSecimCoz, sahipKurtarir, sahipSansi, sahipSekerSansi, sansliCevir, slotCevir, tuzakTasi, yaziTura, yuzCoz,
 } from '../lib/kumar.js'
 import { sansliMi } from '../lib/sahipSans.js'
 import { REBORN_CRASH_SANSI } from '../lib/reborn.js'
@@ -15,7 +15,8 @@ import { BONUS_FIYATI as YILDIRIM_BONUS, yildirimCevir } from '../lib/yildirim.j
 import { AZAMI_KAT as ZINCIR_TAVAN, BOYUT, GIRIS_TABAN, hamleYap, ipucu, kodla, komsuMu, PAKETLER, paketCoz, SAHIP_SANS, tahtaKur } from '../lib/zincir.js'
 import { miktarlariCoz } from '../lib/sayi.js'
 import { getDb } from '../lib/db.js'
-import { bahisOyna, botHesabiMi, botHesabiniTani, getStats, girisliCek, girisUcreti, kumarOde, rebornSansiVar, sonReborn, xpCek } from '../lib/stats.js'
+import { bahisOyna, botHesabiMi, botHesabiniTani, coinDurumu, getStats, girisliCek, girisUcreti, kumarOde, mulkListesi, rebornSansiVar, sonReborn, varlikBahsi, xpCek } from '../lib/stats.js'
+import { MULKLER } from '../lib/mulk.js'
 import { desteKur, elDegeri, odemeCarpani } from '../games/blackjack.js'
 import { KUTU, mayinCarpani, mayinKur } from '../games/mayin.js'
 import { KAT, kuleCarpani, kuleKur, ZORLUK, zorlukCoz } from '../games/kule.js'
@@ -197,12 +198,12 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     return { miktar: cozum.miktar }
   }
 
-  function tekOyna(h, { oyun, miktar, secim }) {
+  function tekOyna(h, { oyun, miktar, secim, para = '' }) {
     const k = anahtar(h)
     // Form aynı bahis ve seçimle yeniden çizilsin diye sonuç (hata dahil) yazılanı taşır.
     const sonucYaz = (anahtarAdi, sonuc) => {
       vurgunNotu(anahtarAdi, sonuc)
-      sonuclar.set(anahtarAdi, { yazilan: String(miktar ?? ''), secim: String(secim ?? ''), ...sonuc })
+      sonuclar.set(anahtarAdi, { yazilan: String(miktar ?? ''), secim: String(secim ?? ''), para: String(para ?? ''), ...sonuc })
     }
     const tanim = Object.hasOwn(TEK_OYUNLAR, oyun) ? TEK_OYUNLAR[oyun] : null
     if (!tanim) return sonucYaz(k, { hata: t('Böyle bir oyun yok.', 'No such game.') })
@@ -214,6 +215,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
 
     const hazir = tanim.hazirla(secim)
     if (hazir.hata) return sonucYaz(k, { oyun, hata: hazir.hata })
+    if (para && para !== 'xp') return varlikOyna(h, k, { oyun, miktar, para, hazir }, sonucYaz)
     const g = giris(h, miktar)
     if (g.hata) return sonucYaz(k, { oyun, hata: g.hata })
 
@@ -226,6 +228,32 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (!s) return sonucYaz(k, { oyun, hata: t('Kumarhane şu an kapalı, sonra dene.', 'The casino is closed right now, try later.') })
     if (s.yetersiz) return sonucYaz(k, { oyun, hata: hazir.kat ? t(`Bonus ${binlik.format(bahis)} XP tutar (bahsin ${hazir.kat} katı).`, `The bonus costs ${binlik.format(bahis)} XP (${hazir.kat}x the bet).`) : t('O kadar XP\'n yok.', "You don't have that much XP.") })
     sonucYaz(k, { oyun, bahis, taban: g.miktar, sonuc: s.sonuc, once: s.once, xp: s.xp, fark: s.fark, kesilen: s.kesilen })
+  }
+
+  /**
+   * Coin ya da mülkle tek adımlı oyun (Faz 106). `para`: 'coin' ya da mülk kodu. Bonus satın almada coin
+   * adedi bonusun katıyla çarpılır; mülkle bonus alınmaz. Sahip şansı ve reborn şansı XP oyunundaki gibi işler.
+   */
+  function varlikOyna(h, k, { oyun, miktar, para, hazir }, sonucYaz) {
+    if (!hazineyiTani()) return sonucYaz(k, { oyun, hata: HAZINE_YOK })
+    const mulk = para === 'coin' ? null : MULKLER.find((m) => m.kod === para)
+    if (para !== 'coin' && !mulk) return sonucYaz(k, { oyun, hata: t('Böyle bir mülk yok.', 'No such property.') })
+    if (mulk && hazir.kat) return sonucYaz(k, { oyun, hata: t('Bonus mülkle alınmaz, coin ya da XP seç.', 'The bonus cannot be bought with property, pick coins or XP.') })
+    let adet = 0
+    if (!mulk) {
+      const cozum = coinAdetCoz(miktarMetni(miktar), coinDurumu(h.chat, h.user).bakiye)
+      if (cozum.hata) return sonucYaz(k, { oyun, hata: cozum.hata.replace(/`/g, '') })
+      adet = cozum.adet * (hazir.kat ?? 1)
+    }
+    let cevir = oyun === 'crash' && rebornSansiVar(h.chat, saat()) ? sansliCevir(hazir.cevir, REBORN_CRASH_SANSI) : hazir.cevir
+    if (sahipMi(h)) cevir = oyun === 'şeker' || oyun === 'yıldırım' ? sahipSekerSansi(cevir) : sahipSansi(cevir)
+    const s = varlikBahsi({ chatJid: h.chat, userJid: h.user, tur: mulk ? 'mulk' : 'coin', adet, mulk, cevir, oyun })
+    if (!s) return sonucYaz(k, { oyun, hata: t('Kumarhane şu an kapalı, sonra dene.', 'The casino is closed right now, try later.') })
+    if (s.yetersiz) return sonucYaz(k, { oyun, hata: hazir.kat ? t(`Bonus ${binlik.format(adet)} coin tutar.`, `The bonus costs ${binlik.format(adet)} coins.`) : t('O kadar coinin yok.', "You don't have that many coins.") })
+    if (s.yok) return sonucYaz(k, { oyun, hata: t('O mülk sende yok.', "You don't own that property.") })
+    const { xp } = getStats(h.chat, h.user)
+    // Şeker ve yıldırım animasyonu tabanı bahis sayar: varlıkta bu coin cinsinden bahistir.
+    sonucYaz(k, { oyun, varlik: s, sonuc: s.sonuc, taban: mulk ? s.deger : adet / (hazir.kat ?? 1), once: xp, xp, fark: 0 })
   }
 
   /** Eli kapatır, ödemeyi yazar, sonucu bırakır. */
@@ -617,7 +645,12 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     const el = eller.get(k)
     const sonuc = sonuclar.get(k) ?? null
     sonuclar.delete(k)
-    return { xp, el: el ? gorunum(el) : null, sonuc }
+    // Bahis seçimi (Faz 106): XP, coin ya da elindeki bir mülk.
+    const varliklar = {
+      coin: coinDurumu(h.chat, h.user).bakiye,
+      mulkler: mulkListesi(h.chat, h.user).map((m) => ({ ...m, mulk: MULKLER.find((x) => x.kod === m.kod) })).filter((m) => m.mulk),
+    }
+    return { xp, el: el ? gorunum(el) : null, sonuc, varliklar }
   }
 
   /** Paylaşılmamış son büyük kazanç; alınınca silinir, aynı kazanç iki kez paylaşılmaz. */

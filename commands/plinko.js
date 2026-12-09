@@ -1,6 +1,6 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
-import { argumanlariAyir, degerAdi, kumarOyna, MIN_BAHIS, MIN_KUMAR_BAKIYESI, PLINKO_RISK, PLINKO_SIRA, plinkoAt, plinkoRiskCoz } from '../lib/kumar.js'
+import { argumanlariAyir, degerAdi, kumarOyna, MIN_BAHIS, MIN_KUMAR_BAKIYESI, PLINKO_RISK, PLINKO_SIRA, plinkoAt, plinkoRiskCoz, varlikAyir } from '../lib/kumar.js'
 import { t } from '../lib/dil.js'
 
 const tablo = (risk, kutu = -1) =>
@@ -23,6 +23,7 @@ export default {
     'Risk büyüdükçe kenarlar büyür, orta küçülür.',
     '📝 *Örnek*: `.plinko 1000` (orta risk), `.plinko hepsi yüksek`',
     `En az ${MIN_BAHIS} XP basılır, cüzdanda en az ${MIN_KUMAR_BAKIYESI} XP olmalı.`,
+    '🪙 Coin ya da mülkle de oynanır: `.plinko 5 coin`, `.plinko dükkan yüksek`. Mülk kaybedilirse bota geçer, kazanılırsa mülk kalır, kazanç coin olarak gelir.',
   ], [
     '🎯 *How to play*',
     '1. Type `.plinko <amount> <risk>`, the ball drops right away. One-message game, no waiting.',
@@ -34,6 +35,7 @@ export default {
     'Higher risk makes the edges bigger and the middle smaller.',
     '📝 *Example*: `.plinko 1000` (medium risk), `.plinko all high`',
     `Minimum bet ${MIN_BAHIS} XP, and you need at least ${MIN_KUMAR_BAKIYESI} XP in your wallet.`,
+    '🪙 You can also bet coins or property: `.plinko 5 coins`, `.plinko shop high`. A lost property goes to the house; if you win you keep it and the winnings come as coins.',
   ]),
   category: 'kumar',
   cooldown: 5,
@@ -42,7 +44,8 @@ export default {
   async execute({ sock, msg, from, sender, args, parsed }) {
     if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
-    const { miktar, secim } = argumanlariAyir(args)
+    const { varlik, kalan } = varlikAyir(args)
+    const { miktar, secim } = varlik ? { miktar: null, secim: kalan[0] ?? null } : argumanlariAyir(args)
     const risk = plinkoRiskCoz(secim)
     if (!risk) {
       await sock.sendMessage(from, { text: t('🔴 Risk `düşük`, `orta` ya da `yüksek` olmalı.', '🔴 Risk must be `low`, `medium` or `high`.') }, { quoted: msg })
@@ -54,6 +57,7 @@ export default {
       sock, msg, from, sender,
       sahip: sansliMi(sender, parsed.senderPn),
       miktarArg: miktar,
+      varlik,
       cevir: () => plinkoAt(risk),
       anlat: (s) => [
         `🔴 *PLINKO* (${degerAdi(risk)} risk)`,

@@ -112,6 +112,9 @@ main.degisti .masa-kart, main.degisti .kasa { animation: none; }
 .masa-kart.tek .alan { grid-row: 2; grid-column: 1; }
 .masa-kart.tek > button { grid-row: 2; grid-column: 2; width: auto; white-space: nowrap; padding-inline: 1.1rem; }
 .masa-kart.tek .cipler { grid-row: 3; grid-column: 1 / -1; }
+/* Bahis türü (Faz 106): XP, coin ya da mülk. */
+.masa-kart.tek .alan.para-secim { grid-row: 4; grid-column: 1 / -1; }
+.para-secim select { width: 100%; min-width: 0; }
 
 .kumarhane .alan input, .kumarhane .alan select {
   background: #0b0812; border-color: rgb(139 92 246 / .32); font-variant-numeric: tabular-nums;

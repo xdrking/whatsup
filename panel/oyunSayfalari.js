@@ -147,7 +147,16 @@ export function kasa({ xp, grupAdi, dar = false }) {
 
 /** `tek`: tek düğmeli oyun; bahis alanı ile düğme yan yana durur, telefonda kart kısalır. */
 /** `secim`: son oynanan seçim (crash hedefi, rulet); form onunla dolar, her elde yeniden yazılmasın. */
-function oyunKarti(chat, oyun, varsayilan, secim = '') {
+/** Bahis türü (Faz 106): XP, coin ya da elindeki bir mülk. Mülkte bahis alanı yok sayılır. */
+function paraSecimi(varliklar, secili) {
+  if (!varliklar || (!varliklar.coin && !varliklar.mulkler.length)) return ''
+  const secenek = (deger, ad) => h`<option value="${deger}"${deger === secili ? h` selected` : ''}>${ad}</option>`
+  return h`<label class="alan para-secim">${t(h`<small>Ne ile</small>`, h`<small>Bet with</small>`)}
+    <select name="para">${secenek('xp', 'XP')}${varliklar.coin ? secenek('coin', t(`🪙 Coin (${sayi.format(varliklar.coin)})`, `🪙 Coins (${sayi.format(varliklar.coin)})`)) : ''}
+    ${varliklar.mulkler.map((m) => secenek(m.kod, t(`${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coin`, `${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coins`)))}</select></label>`
+}
+
+function oyunKarti(chat, oyun, varsayilan, secim = '', varliklar = null, para = '') {
   const td = OYUN_ADI[oyun]
   const { aciklama, etiket, govde } = VITRIN[oyun]
   const icerik = govde(secim, chat)
@@ -160,7 +169,8 @@ function oyunKarti(chat, oyun, varsayilan, secim = '') {
     ${etiket ? h`<span class="rozet">${etiket}</span>` : ''}
   </div>
   <label class="alan">${t(h`<small>Bahis</small>`, h`<small>Bet</small>`)}
-    <input name="miktar" value="${varsayilan}" placeholder="1000, 5m, hepsi" autocomplete="off" required></label>
+    <input name="miktar" value="${varsayilan}" placeholder="${t('1000, 5m, hepsi · coinde adet', '1000, 5m, all · count for coins')}" autocomplete="off"></label>
+  ${paraSecimi(varliklar, para)}
   <div class="cipler" hidden>
     <button type="button" data-cip="yari">½</button>
     <button type="button" data-cip="iki">2x</button>
@@ -363,6 +373,7 @@ function sonucKarti(chat, s) {
   if (s.hata) {
     return h`<section id="sonuc" class="sonuc kaybetti" role="alert" data-durum="hata"><h2>${baslik}</h2>${s.el ? elCizimi(chat, s.el, true) : ''}<p class="hata">${s.hata}</p></section>`
   }
+  if (s.varlik) return varlikSonucu(chat, s, baslik)
   const durum = s.fark > 0 ? 'kazandi' : s.fark < 0 ? 'kaybetti' : 'berabere'
   const buyuk = s.fark > 0 && s.fark >= s.bahis * VURGUN_KAT
   const ozet = s.fark > 0 ? `+${sayi.format(s.fark)} XP` : s.fark < 0 ? `${sayi.format(s.fark)} XP` : t('Paran geri döndü', 'You got your stake back')
@@ -380,6 +391,30 @@ function sonucKarti(chat, s) {
     <p class="not orta">${sayi.format(s.once)} → ${sayi.format(s.xp)} XP</p>
     ${buyuk ? h`<form class="vurgun-paylas" method="post" action="/s/vurgun"><input type="hidden" name="grup" value="${chat}">
       <input name="metin" maxlength="300" placeholder="${t('Bir şey ekle (isteğe bağlı)', 'Add something (optional)')}" autocomplete="off"><button class="dugme">${t('📣 Akışta paylaş', '📣 Share to feed')}</button></form>` : ''}
+  </div>
+</section>`
+}
+
+/** Coin ya da mülk bahsinin sonuç kartı (Faz 106). Animasyon XP oyunuyla aynıdır, yazılar coin ve mülk der. */
+function varlikSonucu(chat, s, baslik) {
+  const v = s.varlik
+  const durum = v.tur === 'coin'
+    ? (v.fark > 0 ? 'kazandi' : v.fark < 0 ? 'kaybetti' : 'berabere')
+    : (v.kaybetti ? 'kaybetti' : v.coin > 0 ? 'kazandi' : 'berabere')
+  const ozet = v.tur === 'coin'
+    ? (v.fark > 0 ? t(`+${sayi.format(v.fark)} coin`, `+${sayi.format(v.fark)} coins`) : v.fark < 0 ? t(`${sayi.format(v.fark)} coin`, `${sayi.format(v.fark)} coins`) : t('Coinin geri döndü', 'You got your coins back'))
+    : v.kaybetti ? t(`${v.mulk.ad} kasaya gitti`, `${v.mulk.ad} went to the house`)
+      : v.coin > 0 ? t(`${v.mulk.ad} sende, +${sayi.format(v.coin)} coin`, `You keep ${v.mulk.ad}, +${sayi.format(v.coin)} coins`) : t(`${v.mulk.ad} sende kaldı`, `You keep ${v.mulk.ad}`)
+  const not = v.tur === 'coin'
+    ? t(`🪙 ${sayi.format(v.once)} → ${sayi.format(v.bakiye)} coin`, `🪙 ${sayi.format(v.once)} → ${sayi.format(v.bakiye)} coins`)
+    : t(`${v.kaybetti && v.coin ? `Teselli +${sayi.format(v.coin)} coin · ` : ''}elinde ${v.kalan} tane · 🪙 ${sayi.format(v.bakiye)} coin`, `${v.kaybetti && v.coin ? `Consolation +${sayi.format(v.coin)} coins · ` : ''}you own ${v.kalan} · 🪙 ${sayi.format(v.bakiye)} coins`)
+  return h`<section id="sonuc" class="sonuc ${durum}" role="status" data-oyun="${s.oyun}" data-durum="${durum}" data-carpan="${s.sonuc?.carpan ?? 0}" data-nokta="${s.sonuc?.nokta ?? ''}">
+  <h2>${baslik}</h2>
+  ${tekCizim(s.oyun, s.sonuc, s)}
+  <div class="gecikmeli">
+    ${v.sonuc?.carpan > 1 ? h`<p class="kat">${virgul(v.sonuc.carpan)}x</p>` : ''}
+    <p class="fark">${ozet}</p>
+    <p class="not orta">${not}</p>
   </div>
 </section>`
 }
@@ -431,7 +466,7 @@ export function oyunSayfasi({ chat, oyun, cokGrup, durum }) {
   const masa = baska
     ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${t(h`${baska.ikon} Önce açık ${baska.ad} elini bitir · <strong>ele dön ›</strong>`, h`${baska.ikon} Finish your open ${baska.ad} hand first · <strong>back to it ›</strong>`)}</a>`
     : el ? acikElKarti(chat, el)
-      : h`<section class="oyunlar tekli">${oyunKarti(chat, oyun, String(sonuc?.taban ?? sonuc?.bahis ?? sonuc?.yazilan ?? ''), sonuc?.oyun === oyun ? sonuc.secim ?? '' : '')}</section>`
+      : h`<section class="oyunlar tekli">${oyunKarti(chat, oyun, sonuc?.varlik ? sonuc.yazilan ?? '' : String(sonuc?.taban ?? sonuc?.bahis ?? sonuc?.yazilan ?? ''), sonuc?.oyun === oyun ? sonuc.secim ?? '' : '', durum.varliklar, sonuc?.para ?? '')}</section>`
   return kabuk(td.ad, h`
 ${kasa({ xp, dar: true })}
 ${(oyun === 'şeker' || oyun === 'yıldırım') && !(sonuc?.oyun === oyun && !sonuc.hata)

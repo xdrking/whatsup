@@ -257,7 +257,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
         return yonlendir(res, hesapLink(chat, donus))
       }
 
-      const alanlar = { oyun: form.get('oyun') ?? '', miktar: form.get('miktar') ?? '', secim: form.get('secim') ?? '', hamle: form.get('hamle') ?? '' }
+      const alanlar = { oyun: form.get('oyun') ?? '', miktar: form.get('miktar') ?? '', secim: form.get('secim') ?? '', hamle: form.get('hamle') ?? '', para: form.get('para') ?? '' }
       if (yol === 'POST /oyun/hamle') kumar.hamle(kim, alanlar)
       else if (Object.hasOwn(TEK, alanlar.oyun)) kumar.tekOyna(kim, alanlar)
       else kumar.basla(kim, alanlar)

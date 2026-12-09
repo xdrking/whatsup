@@ -1,6 +1,6 @@
 import { sansliMi } from '../lib/sahipSans.js'
 import { requireGroup } from '../lib/group.js'
-import { argumanlariAyir, degerAdi, kumarOyna, MIN_BAHIS, ruletCevir, ruletSecimCoz } from '../lib/kumar.js'
+import { argumanlariAyir, degerAdi, kumarOyna, MIN_BAHIS, ruletCevir, ruletSecimCoz, varlikAyir } from '../lib/kumar.js'
 import { t } from '../lib/dil.js'
 
 const RENK_EMOJI = { kırmızı: '🔴', siyah: '⚫', yeşil: '🟢' }
@@ -21,11 +21,13 @@ export default {
     'Renk ve tek/çift bahsi 2x öder, tek sayı bahsi 36x. `yeşil` sıfıra oynamaktır (36x).',
     '0 (yeşil) gelirse renk ve tek/çift bahisleri kaybeder.',
     `İkisi de sayıysa önce miktar yazılır. En az ${MIN_BAHIS} XP.`,
+    '🪙 Coin ya da mülkle de oynanır: `.rulet 5 coin kırmızı`, `.rulet ev siyah`. Mülk kaybedilirse bota geçer, kazanılırsa mülk kalır, kazanç coin olarak gelir.',
   ], [
     'Examples: `.roulette 100 red`, `.roulette 50 even`, `.roulette 20 17`',
     'Color and odd/even pay 2x, a single number 36x. `green` bets on zero (36x).',
     'If 0 (green) comes up, color and odd/even bets lose.',
     `If both are numbers, the amount comes first. Minimum ${MIN_BAHIS} XP.`,
+    '🪙 You can also bet coins or property: `.roulette 5 coins red`, `.roulette house black`. A lost property goes to the house; if you win you keep it and the winnings come as coins.',
   ]),
   category: 'kumar',
   cooldown: 5,
@@ -34,7 +36,8 @@ export default {
   async execute({ sock, msg, from, sender, args, parsed }) {
     if (!(await requireGroup({ sock, msg, from, parsed }))) return
 
-    const { miktar, secim: secimArg } = argumanlariAyir(args)
+    const { varlik, kalan } = varlikAyir(args)
+    const { miktar, secim: secimArg } = varlik ? { miktar: null, secim: kalan[0] ?? null } : argumanlariAyir(args)
     const secim = ruletSecimCoz(secimArg)
     if (!secim) {
       await sock.sendMessage(
@@ -50,6 +53,7 @@ export default {
       sock, msg, from, sender,
       sahip: sansliMi(sender, parsed.senderPn),
       miktarArg: miktar,
+      varlik,
       cevir: () => ruletCevir(secim),
       anlat: (s) => [
         `🎡 ${t('Senin bahsin', 'Your bet')}: *${secimMetni(secim)}*`,
