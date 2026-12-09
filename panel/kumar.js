@@ -383,9 +383,11 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     el.bitis = saat() + SURE_MS
   }
 
-  function basla(h, { oyun, miktar, secim }) {
+  function basla(h, { oyun, miktar, secim, para = '' }) {
     const k = anahtar(h)
     if (!Object.hasOwn(COK_OYUNLAR, oyun)) return sonucYaz(k, { hata: t('Böyle bir oyun yok.', 'No such game.') })
+    // Çok adımlı el XP iledir (Faz 106); coin seçilip XP'nin sessizce oynanması kullanıcıyı yanıltıyordu.
+    if (para && para !== 'xp') return sonucYaz(k, { oyun, hata: t('Bu oyun yalnızca XP ile oynanır. Coin ve mülk tek elde biten oyunlarda geçer.', 'This game is played with XP only. Coins and property work in single-round games.') })
     if (!hizKontrol(k)) return
     if (komutKapali(h.chat, `panel:${oyun}`)) return sonucYaz(k, { oyun, hata: BAKIMDA })
     // Donmuş ekonomide yeni el açılmaz (Faz 105).

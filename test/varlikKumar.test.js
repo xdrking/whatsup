@@ -99,3 +99,37 @@ test('panel: coin ve mülkle tek adımlı oyun, XP değişmez; seçim formda ç�
   m.tekOyna(kim, { oyun: 'slot', miktar: '999', para: 'coin' })
   assert.match(m.durum(kim).sonuc.hata, /coin/)
 })
+
+test('panel: Yıldırım coin bonusu bakiyeye tam yazılır; çok adımlı oyun coin almaz; biten coinde seçim kalır', () => {
+  const chatJid = 'v4@g.us'
+  getDb().prepare('INSERT INTO stats (chat_jid, user_jid, messages, stickers, voices, xp, last_seen) VALUES (?, ?, 0, 0, 0, 1000000, 1)').run(chatJid, 'y@s')
+  coinAyarla({ chatJid, userJid: 'y@s', adet: 1_000_000 })
+  let simdi = 2_000_000
+  const m = kumarMotoru({ saat: () => simdi })
+  const kim = { chat: chatJid, user: 'y@s' }
+
+  // Kazanç, bonus dahil, coin bakiyesine oynanan adet × çarpan olarak girer; XP değişmez.
+  for (let i = 0; i < 60; i++) {
+    simdi += 1000
+    const once = coinDurumu(chatJid, 'y@s').bakiye
+    m.tekOyna(kim, { oyun: 'yıldırım', miktar: '10', secim: i % 6 === 0 ? 'bonus' : '', para: 'coin' })
+    const { varlik } = m.durum(kim).sonuc
+    assert.equal(coinDurumu(chatJid, 'y@s').bakiye - once, Math.floor(varlik.adet * varlik.sonuc.carpan) - varlik.adet)
+  }
+  assert.equal(getStats(chatJid, 'y@s').xp, 1000000)
+
+  // Mayın XP ile açılır; coin seçilmişse el açılmaz, seçim mayın sayfasında çizilmez.
+  simdi += 1000
+  m.basla(kim, { oyun: 'mayın', miktar: '1000', para: 'coin' })
+  let d = m.durum(kim)
+  assert.match(d.sonuc.hata, /yalnızca XP/)
+  assert.equal(d.el, null)
+  assert.doesNotMatch(String(oyunSayfasi({ chat: chatJid, oyun: 'mayın', cokGrup: false, durum: d })), /name="para"/)
+
+  // Coin bitince seçim kaybolmaz: otomatik çevirme XP'ye kaymasın, "coinin yok" deyip dursun.
+  coinAyarla({ chatJid, userJid: 'y@s', adet: -10_000_000 })
+  simdi += 1000
+  m.tekOyna(kim, { oyun: 'yıldırım', miktar: '10', para: 'coin' })
+  d = m.durum(kim)
+  assert.match(String(oyunSayfasi({ chat: chatJid, oyun: 'yıldırım', cokGrup: false, durum: d })), /<option value="coin" selected>/)
+})

@@ -8,6 +8,7 @@ import * as YK from '../lib/yildirim.js'
 import { COK_OYUNLAR, TEK_OYUNLAR, VURGUN_KAT, zincirGirisi } from './kumar.js'
 import { h, kabuk } from './sayfalar.js'
 import { komutKapali } from '../lib/komutKilit.js'
+import { MULKLER } from '../lib/mulk.js'
 import { t, YEREL } from '../lib/dil.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
@@ -149,13 +150,18 @@ export function kasa({ xp, grupAdi, dar = false }) {
 
 /** `tek`: tek düğmeli oyun; bahis alanı ile düğme yan yana durur, telefonda kart kısalır. */
 /** `secim`: son oynanan seçim (crash hedefi, rulet); form onunla dolar, her elde yeniden yazılmasın. */
-/** Bahis türü (Faz 106): XP, coin ya da elindeki bir mülk. Mülkte bahis alanı yok sayılır. */
+/** Bahis türü (Faz 106): XP, coin ya da elindeki bir mülk. Mülkte bahis alanı yok sayılır. Yalnızca tek adımlı
+ * oyunlarda çizilir: çok adımlı el XP ile açılıp XP ile ödenir, seçim görünseydi coin sanılıp XP oynanıyordu. */
 function paraSecimi(varliklar, secili) {
-  if (!varliklar || (!varliklar.coin && !varliklar.mulkler.length)) return ''
+  // Son oynanan coin ya da mülk bitse de seçenek kalır: kalkarsa otomatik çevirme sessizce XP ile sürüyordu.
+  const eskiMulk = secili && secili !== 'xp' && secili !== 'coin' && !varliklar?.mulkler.some((m) => m.kod === secili) ? secili : ''
+  const coinGoster = varliklar?.coin || secili === 'coin'
+  if (!varliklar || (!coinGoster && !varliklar.mulkler.length && !eskiMulk)) return ''
   const secenek = (deger, ad) => h`<option value="${deger}"${deger === secili ? h` selected` : ''}>${ad}</option>`
   return h`<label class="alan para-secim">${t(h`<small>Ne ile</small>`, h`<small>Bet with</small>`)}
-    <select name="para">${secenek('xp', 'XP')}${varliklar.coin ? secenek('coin', t(`🪙 Coin (${sayi.format(varliklar.coin)})`, `🪙 Coins (${sayi.format(varliklar.coin)})`)) : ''}
-    ${varliklar.mulkler.map((m) => secenek(m.kod, t(`${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coin`, `${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coins`)))}</select></label>`
+    <select name="para">${secenek('xp', 'XP')}${coinGoster ? secenek('coin', t(`🪙 Coin (${sayi.format(varliklar.coin)})`, `🪙 Coins (${sayi.format(varliklar.coin)})`)) : ''}
+    ${varliklar.mulkler.map((m) => secenek(m.kod, t(`${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coin`, `${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coins`)))}
+    ${eskiMulk ? secenek(eskiMulk, `${MULKLER.find((m) => m.kod === eskiMulk)?.ad ?? eskiMulk} ×0`) : ''}</select></label>`
 }
 
 function oyunKarti(chat, oyun, varsayilan, secim = '', varliklar = null, para = '') {
@@ -172,7 +178,7 @@ function oyunKarti(chat, oyun, varsayilan, secim = '', varliklar = null, para = 
   </div>
   <label class="alan">${t(h`<small>Bahis</small>`, h`<small>Bet</small>`)}
     <input name="miktar" value="${varsayilan}" placeholder="${t('1000, 5m, hepsi · coinde adet', '1000, 5m, all · count for coins')}" autocomplete="off"></label>
-  ${paraSecimi(varliklar, para)}
+  ${Object.hasOwn(TEK_OYUNLAR, oyun) ? paraSecimi(varliklar, para) : ''}
   <div class="cipler" hidden>
     <button type="button" data-cip="yari">½</button>
     <button type="button" data-cip="iki">2x</button>
