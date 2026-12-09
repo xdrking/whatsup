@@ -28,11 +28,15 @@ test('birimsiz ondalık, sözcükler ve sınırı aşan tutar olduğu gibi kalı
   assert.deepEqual(coz('çek hepsi'), ['çek', 'hepsi'])
   assert.deepEqual(coz('@222 50 m'), ['@222', '50', 'm'])
   assert.deepEqual(coz('ver kalem bin'), ['ver', 'kalem', 'bin'])
-  assert.deepEqual(coz('101 kentilyon'), ['101', 'kentilyon'])
+  assert.deepEqual(coz('1000 sekstilyon'), ['1000', 'sekstilyon'])
 })
 
-test('9 katrilyonun üstü de yazılır, sınır 100 kentilyon', () => {
+test('9 katrilyonun üstü de yazılır, sınır 999 sekstilyon ve rakamla yazılır', () => {
   assert.deepEqual(coz('99 katrilyon'), ['99000000000000000'])
   assert.deepEqual(coz('2,5 kentilyon'), ['2500000000000000000'])
   assert.deepEqual(coz('100 kentilyon'), ['100000000000000000000'])
+  // 1e21 ve üstü "1e+21" değil rakam olarak döner (Faz 105).
+  assert.deepEqual(coz('5 sekstilyon'), ['5000000000000000000000'])
+  assert.deepEqual(coz('999 sekstilyon'), ['999000000000000000000000'])
+  assert.equal(Number(coz('999 sekstilyon')[0]), 999e21)
 })

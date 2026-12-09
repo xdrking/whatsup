@@ -1,6 +1,7 @@
 // Sosyal bölümün yolları (Faz 66): /s altında. Oyuncu oturumuyla girilir, kişi her grupta
 // o gruptaki üye kimliğiyle (panel_hesap.user_jid) görünür. Yazma lib/sosyal.js'tedir.
 import { createReadStream, existsSync } from 'node:fs'
+import { DONUK_MESAJI, paraDonukMu } from '../lib/paraTavani.js'
 import logger from '../lib/logger.js'
 import { ROZETLER } from '../lib/rozet.js'
 import * as S from '../lib/sosyal.js'
@@ -273,6 +274,10 @@ async function postIsle({ req, res, yol, hesapBul, ortak, motor, now }) {
     const ham = al('miktar') || al('ozel').trim()
     const [cozulen] = miktarlariCoz(ham.split(/\s+/)).filter(Boolean)
     const miktar = Number(cozulen)
+    if (paraDonukMu(chat)) {
+      motor.bildir(kim, DONUK_MESAJI(), true)
+      return yonlendir(res, `${geriAdres(req, P.sLink(chat))}#g${id}`)
+    }
     const s = S.bahsisVer({ chatJid: chat, userJid: ben, id, miktar, devret: xpDevret, now })
     if (s.hata) motor.bildir(kim, s.hata, true)
     else motor.bildir(kim, t(`☕ ${sayi.format(miktar)} XP bahşiş gönderdin. Cüzdanında ${sayi.format(s.kalan)} XP kaldı.`, `☕ You tipped ${sayi.format(miktar)} XP. ${sayi.format(s.kalan)} XP left in your wallet.`))

@@ -21,6 +21,7 @@ import { KUTU, mayinCarpani, mayinKur } from '../games/mayin.js'
 import { KAT, kuleCarpani, kuleKur, ZORLUK, zorlukCoz } from '../games/kule.js'
 import { HILO_TAVAN, hiloCarpani, hiloTuttu, kartCek, kartYaz } from '../games/hilo.js'
 import { komutKapali } from '../lib/komutKilit.js'
+import { DONUK_MESAJI, paraDonukMu } from '../lib/paraTavani.js'
 import { t, YEREL } from '../lib/dil.js'
 
 // Yönetim panelinden bakıma alınan oyun (Faz 91).
@@ -207,6 +208,8 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (!tanim) return sonucYaz(k, { hata: t('Böyle bir oyun yok.', 'No such game.') })
     if (!hizKontrol(k)) return
     if (komutKapali(h.chat, `panel:${oyun}`)) return sonucYaz(k, { oyun, hata: BAKIMDA })
+    // Donmuş ekonomide yeni el açılmaz (Faz 105).
+    if (paraDonukMu(h.chat)) return sonucYaz(k, { oyun, hata: DONUK_MESAJI() })
     if (eller.has(k)) return sonucYaz(k, { oyun, hata: t('Önce açık elini bitir.', 'Finish your open hand first.') })
 
     const hazir = tanim.hazirla(secim)
@@ -357,6 +360,8 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (!Object.hasOwn(COK_OYUNLAR, oyun)) return sonucYaz(k, { hata: t('Böyle bir oyun yok.', 'No such game.') })
     if (!hizKontrol(k)) return
     if (komutKapali(h.chat, `panel:${oyun}`)) return sonucYaz(k, { oyun, hata: BAKIMDA })
+    // Donmuş ekonomide yeni el açılmaz (Faz 105).
+    if (paraDonukMu(h.chat)) return sonucYaz(k, { oyun, hata: DONUK_MESAJI() })
     if (eller.has(k)) return sonucYaz(k, { oyun, hata: t('Önce açık elini bitir.', 'Finish your open hand first.') })
 
     const zorluk = oyun === 'kule' ? zorlukCoz(secim) : null

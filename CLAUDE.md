@@ -181,6 +181,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/sosyal.js` | yönetimin sosyal bölümde koyduğu yazma engeli | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/yonetim.js` | yönetim uyarıları ve uyarı alan cihazlar | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/islenenMesaj.js` | son 7 günde işlenen mesajların kimliği (yalnızca kimlik, içerik değil) | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/paraTavani.js` | donmuş ekonomi bayrağı (`ayar.para_donuk:<grup>`), 10 sn bellekte; grup başına son tavan denetimi yalnızca bellekte | `data/stats.db` (kalıcı) |
 | `panel/yonetim.js` | botun son bilinen bağlantı durumu, yöneticiye gösterilen son uyarı | panel belleği (panelle ölür) |
 | tarayıcı çerezi `tema` | sosyal bölümün açık/koyu tema tercihi | tarayıcıda |
 
@@ -401,7 +402,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 102 (tamam):** libsignal oturum dökümleri susturuldu, yeniden deneme sayacı kalıcı. Ayrıntı aşağıda.
 - **Faz 103 (tamam):** sesli sticker teşhisi ve `.seslisticker`. Ayrıntı aşağıda.
 - **Faz 104 (tamam):** kasalardan Suly. Faz 89 bölümüne işlendi.
-- **Faz 105+:** yeni komutlar, her biri ayrı adım
+- **Faz 105 (tamam):** 999 sekstilyon para tavanı, otomatik reborn oylaması, donmuş ekonomi. Ayrıntı aşağıda.
+- **Faz 106+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1798,6 +1800,16 @@ Bot sahibinin isteği: bot sesli sticker üretsin. WhatsApp 2026 sonunda getirdi
 - **Süre:** görüntü ve ses aynı uzunluktadır (`lib/sticker.js:sesliStickerParcalari()`, bot sahibinin şikâyeti: ses 6 sn'lik animasyondan uzun kalıyordu): videonun süresi (`ffprobe`) ya da 10 sn, hangisi kısaysa. Video `temp/`'e yazılır (mp4'ün dizini sonda olabilir, pipe'tan okunmaz). Animasyon 800 KB'a uzun basamaklarla (`UZUN_ADIMLAR`, 6 fps'e kadar) sığdırılır; yine sığmazsa görüntü ve ses birlikte %80'e, sonra %60'a kısalır. Ses akışı yoksa `ses: null` döner ve komut "bu videoda ses yok" der. `audioMessage.seconds` bu sürenin yuvarlanmışıdır.
 - Canlı bağlantıda çalıştı (bot sahibi denedi). Alıcıda düz sticker ya da "desteklenmiyor" görünürse yapı yeniden loglanan gerçek mesajla karşılaştırılır.
 
+### Faz 105 — Para tavanı ve donmuş ekonomi
+
+Bot sahibinin isteği: reborn atılsa bile para bir günde şişiyordu. Tavan `lib/sayi.js:PARA_TAVANI`'dır (999 sekstilyon, 9,99e23); banka tavanı ve yazılabilen tutar (`AZAMI_TUTAR`) da budur, `sekstilyon`/`sextillion` birimi okunur. Kurallar `lib/paraTavani.js`'tedir.
+
+- **Rakam yazımı:** JS 1e21 ve üstünü `String()`'de "1e+21" yazar. Tutarı rakam olarak geri okunacak metne yazan her yer `rakam()` kullanır: `miktarlariCoz` çıktısı, kopyalanacak komut örnekleri, panelde `h` şablonu (sayı değerleri hep `rakam` ile yazılır), `oyun.js`'teki hızlı bahis düğmeleri. Gösterim `binlik()` ile kalır, o zaten rakam yazar.
+- **Otomatik oylama:** `lib/handler.js` grup mesajında, grup başına dakikada bir (`denetimZamani`) `piyasaParasi()`'na bakar; tavana ulaşmışsa `rebornDuyur({ otomatik: true })` başlatır. Donmuş, susturulmuş, darbe ya da oylama süren grupta başlamaz. Otomatik oylamada kimseye özelden yazılmaz (sahibin kararı değil, grup etiketi yeter).
+- **Ret:** oylama (otomatik ya da sahibin) reddedildiğinde piyasa hâlâ tavandaysa ekonomi donar (`paraDondur`), bot "kimse para kazanamaz" der, akışa bülten düşer. Donukluk yalnızca reborn ile kalkar (`rebornYap` → `paraCoz`); sahip `.reborn onay` ya da yönetim panelinden yeni oylama açabilir. Donmuş grupta otomatik oylama yeniden başlamaz.
+- **Donmuş ekonomi iki katmanlıdır:** para getiren ve taşıyan komutlar kapanır (`donuktaKapali`: kumar, ekonomi ve toplum kategorileri ile `.vurgun`; bakma komutları, makamlar, `.reborn` ve sahibe özel komutlar açık), özel sohbette herhangi bir grup donmuşsa kapalıdır. Panelde yeni kumar eli, hesap işlemleri ve bahşiş kapanır. Kaçan yollar (mesaj XP'si, faiz, tahsilat) için `lib/db.js`'teki tetikleyiciler bot dışında kimsenin `stats.xp` ve `banka.bakiye` artışını geri alır; eksi cüzdan sıfıra kadar düzelebilir. `addXp` ve `oyunOdulu` 0 döner, oyun mesajı "+0" yazar. Bot (hazine) kayıpları almaya devam eder.
+- Bayrak `ayar`'dadır, panel ve bot ayrı süreç olduğu için 10 sn bellekte kalır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2000,3 +2012,4 @@ Bot sahibinin isteği: bot sesli sticker üretsin. WhatsApp 2026 sonunda getirdi
 184. Bot çalışırken pm2 logunda `Closing session` ya da `SessionEntry` görünmez; yeniden istek döngüsünde "Bu cihaz mesajları çözemiyor" uyarısı ve cihaz JID'i çıkar, bot bu sırada komutlara cevap vermeye devam eder
 185. Sesli bir videoya yanıt verip `.seslisticker` → ⏳, sonra sticker gelir; telefonda üstünde hoparlör simgesi, dokununca ses çalar ve animasyonla aynı anda biter (10 sn'den uzun videoda ikisi de 10 sn); sessiz videoya → "bu videoda ses yok"; 30 sn'den uzun videoya → "çok uzun"
 186. `.kasa aç 5` birkaç kez → ara sıra "🟠 N Suly", `.kripto` bakiyesi o kadar artar; panelde Kasalar içerik listesinde Suly satırları
+187. `.devret @kişi 5 sekstilyon` (cüzdanda varsa) → çalışır, `.banka` 1 kentilyonun üstünü gösterir. Piyasa 999 sekstilyona ulaşınca ilk mesajlardan birinde "REBORN OYLAMASI" kendiliğinden gelir, özelden mesaj gitmez; herkes `hayır` derse "EKONOMİ DONDU": `.slot`, `.banka`, `.devret` "Ekonomi donmuş" der, mesaj yazınca `.profil` XP'si artmaz, `.servet` ve `.tüik` çalışır; panelde oyun ve hesap işlemi hata verir. Sahip `.reborn onay` ile oylama açar, kabul edilince ekonomi açılır

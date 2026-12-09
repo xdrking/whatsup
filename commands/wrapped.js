@@ -18,7 +18,7 @@ export function tarihYaz(gun) {
   return `${g} ${AYLAR[a - 1]} ${y}`
 }
 
-const BIRIMLER = t([[1e18, 'kentilyon'], [1e15, 'katrilyon'], [1e12, 'trilyon'], [1e9, 'milyar'], [1e6, 'milyon']], [[1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']])
+const BIRIMLER = t([[1e21, 'sekstilyon'], [1e18, 'kentilyon'], [1e15, 'katrilyon'], [1e12, 'trilyon'], [1e9, 'milyar'], [1e6, 'milyon']], [[1e21, 'sextillion'], [1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']])
 
 /** Kartta uzun rakam taşmasın: 1234567 → '1,2 milyon'. Milyonun altı binlik yazılır. */
 export function kisaSayi(n) {

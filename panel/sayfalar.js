@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { fnv1a } from '../lib/hash.js'
 import { oranYaz } from '../lib/banka.js'
+import { rakam } from '../lib/sayi.js'
 import { DIL, t, YEREL } from '../lib/dil.js'
 import { ARALIKLAR, SIRALAMALAR } from './veri.js'
 
@@ -26,6 +27,8 @@ function yaz(deger) {
   if (deger === null || deger === undefined || deger === false) return ''
   if (deger instanceof Ham) return deger.metin
   if (Array.isArray(deger)) return deger.map(yaz).join('')
+  // Form değerinde ve data-* özniteliğinde tutar "1e+21" diye yazılırsa geri okunmaz.
+  if (typeof deger === 'number') return rakam(deger)
   return String(deger).replace(/[&<>"']/g, (c) => KACIS[c])
 }
 

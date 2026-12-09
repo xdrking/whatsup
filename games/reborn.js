@@ -9,7 +9,8 @@ import { getDb } from '../lib/db.js'
 import { REBORN_SANS_MS, REBORN_SURE_MS, rebornKabul, rebornOyu, YILDIZ_ADEDI } from '../lib/reborn.js'
 import { binlik } from '../lib/sayi.js'
 import { botGonderisi } from '../lib/sosyal.js'
-import { botHesabiMi, rebornYap } from '../lib/stats.js'
+import { botHesabiMi, piyasaParasi, rebornYap } from '../lib/stats.js'
+import { PARA_TAVANI, paraDondur, paraDonukMu } from '../lib/paraTavani.js'
 import { displayName, mentionOf } from '../lib/target.js'
 import logger from '../lib/logger.js'
 import { endGame } from './gameManager.js'
@@ -64,7 +65,24 @@ async function bitir(sock, chatJid) {
   const sayim = t(`✅ Evet: ${evet}  •  ❌ Hayır: ${hayir}  •  🤐 Oy vermeyen: ${state.uyeler.length - evet - hayir}`, `✅ Yes: ${evet}  •  ❌ No: ${hayir}  •  🤐 Didn\'t vote: ${state.uyeler.length - evet - hayir}`)
 
   if (!rebornKabul(evet, hayir)) {
-    await sock.sendMessage(chatJid, { text: [t('♻️ *Reborn reddedildi*', '♻️ *Reborn rejected*'), '', sayim, '', t('Evet çoğunlukta değil, ekonomi olduğu gibi kaldı.', 'Yes is not the majority, the economy stays as it is.')].join('\n') })
+    // Para tavanındayken reddedilen reborn ekonomiyi dondurur (Faz 105, bot sahibinin kararı).
+    const tavanda = (piyasaParasi(chatJid) ?? 0) >= PARA_TAVANI
+    if (tavanda && !paraDonukMu(chatJid)) {
+      paraDondur(chatJid)
+      logger.warn({ chatJid }, t('Reborn reddedildi, ekonomi donduruldu', 'Reborn rejected, economy frozen'))
+    }
+    const satirlar = [t('♻️ *Reborn reddedildi*', '♻️ *Reborn rejected*'), '', sayim, '']
+    if (tavanda) {
+      satirlar.push(
+        t('🧊 *EKONOMİ DONDU*', '🧊 *THE ECONOMY IS FROZEN*'),
+        t(`Piyasadaki para ${binlik(PARA_TAVANI)} XP sınırında. Reborn istemediniz, bundan sonra *kimse para kazanamaz*: kumar, maaş, faiz, kira, oyun ödülleri, soygun ve devir durdu.`, `The money supply is at the ${binlik(PARA_TAVANI)} XP cap. You didn't want a reborn, so from now on *nobody can earn money*: gambling, salaries, interest, rent, game rewards, robberies and transfers are stopped.`),
+        t('Bakmak serbest: `.servet`, `.tüik`, `.kumartop`. Ekonomiyi yalnızca reborn açar.', 'Looking is free: `.wealth`, `.economy`, `.gambletop`. Only a reborn reopens the economy.'),
+      )
+    } else {
+      satirlar.push(t('Evet çoğunlukta değil, ekonomi olduğu gibi kaldı.', 'Yes is not the majority, the economy stays as it is.'))
+    }
+    await sock.sendMessage(chatJid, { text: satirlar.join('\n') })
+    if (tavanda) botGonderisi(chatJid, t('🧊 Reborn reddedildi, ekonomi dondu: kimse para kazanamaz.', '🧊 Reborn rejected, the economy froze: nobody can earn money.'))
     return
   }
 
@@ -110,9 +128,10 @@ async function bitir(sock, chatJid) {
 
 /**
  * Oylamayı duyurur: herkesi etiketler, reborn'un ne olduğunu anlatır.
+ * `otomatik`: piyasa para tavanına ulaştı (Faz 105); başlatan kişi yoktur, özelden yazılmaz.
  * @returns {Promise<boolean>} grup mesajı gönderilemezse ya da oylama zaten sürüyorsa false
  */
-export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
+export async function rebornDuyur({ sock, chatJid, metadata, sahip, otomatik = false }) {
   if (oylamalar.has(chatJid)) return false
 
   const katilimcilar = (metadata.participants || [])
@@ -123,7 +142,9 @@ export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
   const metin = [
     t('♻️♻️ *REBORN OYLAMASI* ♻️♻️', '♻️♻️ *REBORN VOTE* ♻️♻️'),
     '',
-    t(`${mentionOf(sahip)} ekonomiyi sıfırdan başlatmayı oylamaya sunuyor.`, `${mentionOf(sahip)} puts restarting the economy from zero to a vote.`),
+    otomatik
+      ? t(`💰 Piyasadaki para *${binlik(PARA_TAVANI)} XP* sınırına ulaştı. Ekonomi sıfırdan başlasın mı? Reddedilirse ekonomi donar, *kimse para kazanamaz*.`, `💰 The money supply hit the *${binlik(PARA_TAVANI)} XP* cap. Restart the economy from zero? If rejected, the economy freezes and *nobody can earn money*.`)
+      : t(`${mentionOf(sahip)} ekonomiyi sıfırdan başlatmayı oylamaya sunuyor.`, `${mentionOf(sahip)} puts restarting the economy from zero to a vote.`),
     '',
     t('❓ *Reborn nedir?*', '❓ *What is a reborn?*'),
     t('Para o kadar şişti ki rakamların anlamı kalmadı. Reborn herkesi aynı çizgiye çeker: ekonomi sıfırlanır, yeni bir devir başlar, herkes yeniden sıfırdan zengin olmaya çalışır.', 'Money has inflated so much the numbers mean nothing. A reborn puts everyone back on the same line: the economy resets, a new era begins and everyone tries to get rich from scratch.'),
@@ -143,11 +164,11 @@ export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
     ...uyeler.map((j) => `• ${mentionOf(j)}`),
   ].join('\n')
 
-  const gonderilen = await sock.sendMessage(chatJid, { text: metin, mentions: [...new Set([sahip, ...uyeler])] })
+  const gonderilen = await sock.sendMessage(chatJid, { text: metin, mentions: [...new Set([sahip, ...uyeler].filter(Boolean))] })
   const mesajId = gonderilen?.key?.id
   if (!mesajId) return false
 
-  const state = { uyeler, mesajId, oylar: new Map(), timer: null }
+  const state = { uyeler, mesajId, oylar: new Map(), timer: null, otomatik }
   state.timer = setTimeout(() => {
     bitir(sock, chatJid).catch((err) => logger.error({ err, chatJid }, t('Reborn sonucu işlenemedi', 'Could not process reborn result')))
   }, REBORN_SURE_MS)
@@ -163,6 +184,8 @@ export async function rebornDuyur({ sock, chatJid, metadata, sahip }) {
     '',
     t(`Gruptaki oylama mesajına *evet* ya da *hayır* yazarak yanıt ver. ⏱️ ${sure} dakikan var. Buraya yazılan oy sayılmaz.`, `Reply *yes* or *no* to the vote message in the group. ⏱️ You have ${sure} minutes. Votes written here don\'t count.`),
   ].join('\n')
+  // Otomatik oylamada kimseye özelden yazılmaz: sahibin kararı değil, grup etiketi yeter (ban riski).
+  if (otomatik) return true
   // Oylamayı başlatan zaten biliyor, ona yazılmaz.
   const hedefler = katilimcilar.filter((u) => jidNormalizedUser(u.id) !== sahip)
   ozeldenBildir({ sock, chatJid, state, hedefler, metin: dm })

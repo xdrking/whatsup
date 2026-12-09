@@ -276,8 +276,8 @@ test('banka hesapları: faiz bileşik, tavansız, saat sınırlı; vergi yalnız
   assert.equal(faizHesapla(5, 1, 0.5, 15).faiz, 1)
   // Yeni kurulumun varsayılanı %0,5 (Faz 97).
   assert.equal(faizHesapla(10_000, 1).faiz, 50)
-  // Tavan 9 katrilyonun üstünde: aradaki fark tam tutulabilen bir sayı olmalı (2^20).
-  assert.deepEqual(faizHesapla(BANKA_TAVANI - 2 ** 20, 168), { faiz: 2 ** 20, artik: 0 })
+  // Tavan 999 sekstilyon: aradaki fark o büyüklükte tam tutulabilen bir sayı olmalı (2^30).
+  assert.deepEqual(faizHesapla(BANKA_TAVANI - 2 ** 30, 168), { faiz: 2 ** 30, artik: 0 })
   assert.ok(Number.isFinite(faizHesapla(BANKA_TAVANI / 2, 168).faiz))
   assert.deepEqual(faizHesapla(BANKA_TAVANI, 168), { faiz: 0, artik: 0 })
   assert.equal(servetVergisi(1_000_000, 1_000_000), 0)

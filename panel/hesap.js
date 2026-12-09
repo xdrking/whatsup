@@ -3,6 +3,7 @@ import { tutarGecerli } from '../lib/sayi.js'
 // çalış, kira) buradan da yapılır. Kurallar kopyalanmaz, komutların çağırdığı `lib/stats.js`
 // fonksiyonları çağrılır; iki taraf aynı veritabanına yazar.
 import { randomInt } from 'node:crypto'
+import { DONUK_MESAJI, paraDonukMu } from '../lib/paraTavani.js'
 import { krediBankasi, krediUrunu, MIN_KREDI, vadeBorcu } from '../lib/kredi.js'
 import { sulyCoz, sulyYaz } from '../lib/kripto.js'
 import { miktarCoz } from '../lib/kumar.js'
@@ -426,6 +427,8 @@ export function hesapMotoru({ saat = Date.now } = {}) {
     if (!calistir) return bildirimler.set(k, hata(t('Böyle bir işlem yok.', 'No such action.')))
     // Maaş, kira ve kredi hazineden çıkar; bot kimliği bilinmeden hazine bulunamaz.
     if (!hazineyiTani()) return bildirimler.set(k, hata(HAZINE_YOK))
+    // Donmuş ekonomide hesap işlemi yapılmaz (Faz 105): para getiren ya da taşıyan her işlem tetikleyiciye takılırdı.
+    if (paraDonukMu(h.chat)) return bildirimler.set(k, hata(DONUK_MESAJI()))
     const sonuc = calistir(h, alanlar, simdi)
     bildirimler.set(k, sonuc.hata ? hata(sonuc.hata.replace(/`/g, '')) : sonuc)
   }

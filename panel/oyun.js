@@ -434,7 +434,8 @@
     const bakiye = Number(document.querySelector('.bakiye-sayi')?.dataset.xp) || 0
     const simdiki = /^\d+$/.test(alan.value.trim()) ? Number(alan.value.trim()) : bakiye
     const yeniDeger = dugme.dataset.cip === 'yari' ? Math.floor(simdiki / 2) : simdiki * 2
-    bahisYaz(String(Math.max(10, Math.min(yeniDeger, Math.max(bakiye, 10)))))
+    // String() 1e21 ve üstünü "1e+21" yazar, sunucu onu okuyamaz.
+    bahisYaz(Math.max(10, Math.min(yeniDeger, Math.max(bakiye, 10))).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 0 }))
   })
 
   // Suly borsası: üstüne gelinen (ya da dokunulan) noktanın değeri grafiğin başındaki satıra yazılır.

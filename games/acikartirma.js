@@ -1,4 +1,4 @@
-import { binlik } from '../lib/sayi.js'
+import { binlik, rakam } from '../lib/sayi.js'
 import logger from '../lib/logger.js'
 import { mentionOf } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
@@ -20,7 +20,7 @@ function sonucMetni(state, baslik) {
       '',
       t(`🏆 ${mentionOf(enYuksek.jid)} kazandı. Teklif: *${binlik(enYuksek.teklif)}*`, `🏆 ${mentionOf(enYuksek.jid)} won. Bid: *${binlik(enYuksek.teklif)}*`),
       '',
-      t(`➡️ ${mentionOf(satici)}, ${binlik(miktar)} XP'yi \`.devret @kişi ${miktar}\` ile göndermelisin.`, `➡️ ${mentionOf(satici)}, send the ${binlik(miktar)} XP with \`.transfer @user ${miktar}\`.`),
+      t(`➡️ ${mentionOf(satici)}, ${binlik(miktar)} XP'yi \`.devret @kişi ${rakam(miktar)}\` ile göndermelisin.`, `➡️ ${mentionOf(satici)}, send the ${binlik(miktar)} XP with \`.transfer @user ${rakam(miktar)}\`.`),
       t('Bot XP aktarmaz, devri satıcı kendisi yapar.', 'The bot doesn\'t move XP, the seller makes the transfer.'),
     ].join('\n'),
     mentions: [enYuksek.jid, satici],
