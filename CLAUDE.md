@@ -173,6 +173,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/sosyal.js` | sosyal bölümün gönderi, yorum, beğeni, DM, grup sohbeti, hikâye, etkinlik, bildirim, profil kayıtları | `data/stats.db` + `data/medya/` (kalıcı) |
 | `panel/sosyal.js` | sosyal bölümde bir kez gösterilen sonuç, iki yazma arası bekleme, DM ve grup sohbetinde "yazıyor" sinyali, son çevrimiçi yazımı | panel belleği (panelle ölür) |
 | `panel/kumar.js` | paylaşılmamış son büyük kazanç (akışta paylaşılır) | panel belleği (panelle ölür) |
+| `panel/liman.js` | Sisli Liman masaları: oyuncular, roller, gece eylemleri, oylar, sohbet | panel belleği (panelle ölür) |
 | `lib/db.js` + `lib/panelHesap.js` | panel oturumları (jetonun sha256 özeti) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/yonetim.js` | yöneticiler, giriş kodları (sha256 özeti), panelin bota bıraktığı işler, işlem kaydı, bot nabzı | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/ayarlar.js` | yönetim panelinden değişen ayarlar (`ayar.yonetim:*`), 10 sn bellekte | `data/stats.db` (kalıcı) |
@@ -404,7 +405,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 104 (tamam):** kasalardan Suly. Faz 89 bölümüne işlendi.
 - **Faz 105 (tamam):** 999 sekstilyon para tavanı, otomatik reborn oylaması, donmuş ekonomi. Ayrıntı aşağıda.
 - **Faz 106 (tamam):** coin ve mülkle kumar (WhatsApp ve panel). Ayrıntı aşağıda.
-- **Faz 107+:** yeni komutlar, her biri ayrı adım
+- **Faz 107 (tamam):** panelde Sisli Liman (gizli rol grup oyunu). Ayrıntı aşağıda.
+- **Faz 108+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1821,6 +1823,18 @@ Bot sahibinin isteği: tek adımlı oyunlar (`.bahis`, `.slot`, `.rulet`, `.kaz�
 - **Panel:** tek adımlı oyun kartında "Ne ile" seçimi (`para`: `xp`, `coin` ya da mülk kodu; yalnızca coini ya da mülkü olana çıkar, `mulkListesi`). Coinde bahis alanı adettir, Şeker Fırtınası ve Yıldırım Kalesi'nde bonus adedi katıyla çarpar; mülkle bonus alınmaz. Sonuç kartı `varlikSonucu` ile coin ve mülk yazar, animasyon XP oyunuyla aynıdır.
 - Donmuş ekonomide (Faz 105) kumar komutları ve panelde yeni el kapalı olduğu için varlık bahsi de kapalıdır.
 
+### Faz 107 — Sisli Liman (yalnızca panel)
+
+Bot sahibinin isteği: WhatsApp'taki `.vampir` düzelene kadar panelde gizli rollü bir grup oyunu (Town of Salem, Feign, Wolvesville türü), telefon, tablet ve bilgisayardan, en az 4 kişiyle. Oyun türün **özgün** bir örneğidir: adı, rolleri, teması (sisli liman, kaçakçılar) ve görünümü kopyalanmadı. Kurallar `lib/liman.js`'te saftır, masa `panel/liman.js`'te (`limanMotoru`), HTML `panel/limanSayfalari.js`'te, tarayıcı betiği `panel/liman-istemci.js`'tedir (`/liman.js`). Yan menüde "👥 Grup oyunları", lobide afiş.
+
+- **Masa grup başına tektir ve yalnızca panel belleğindedir:** panel yeniden başlarsa masa düşer. Para yatırılmaz, kayıp yoktur. 4-15 kişi (`MIN_OYUNCU`, `MAX_OYUNCU`), kuran başlatır, lobi 15 dk hareketsiz kalırsa kapanır.
+- **Roller** (`ROLLER`, `rolListesi`): kaçakçı (4-6 kişide 1, 7-10'da 2, 11+'da 3; gece birini hedef alır, kendi kanalında konuşur), fener bekçisi (gece birinin kaçakçı olup olmadığını öğrenir, meczup temiz görünür), gemi hekimi (gece birini korur, kendini bir kez), meczup (7+ kişide; asılırsa kazanır, oyun sürer), liman halkı.
+- **Fazlar:** gece 60 sn (`GECE_MS`), gündüz 150 sn (`GUNDUZ_MS`); herkes eylemini yapınca ya da oy verince faz erken biter. Kaçakçı oyu bölünürse en çok oy alanlardan biri çekilir. Gündüz tek başına en çok oyu alan asılır, eşitlikte ve pas çoğunluktaysa kimse asılmaz (`.vampir` gibi). Ölenin ve asılanın rolü açılır. 20 günde biterse kazanan yoktur (`AZAMI_GUN`). Oyun sürerken masadan kalkan ölmüş sayılır.
+- **Kazanma:** kaçakçı kalmazsa liman, kaçakçılar öteki canlılara yetişirse kaçakçılar (`kazanan`). Kazanan takımın herkesi (ölüler dahil) `oyunOdulu` alır (`ODUL` taban: liman 120, kaçakçı 200, meczup 250), sonuç akışa bülten düşer. Biten masa 10 dk görünür, yeni masa hemen kurulabilir.
+- **Gizlilik:** `gorunum()` oyuncuya yalnızca görmesi gerekeni verir: kendi rolü, ölülerin rolü, kaçakçıya öteki kaçakçılar; gece genel sohbet kapalıdır, kaçakçı ve ölü kanalları yalnızca onlara gider. Bitince her şey açılır. Roller sayfaya hiç yazılmaz, betikten okunamaz.
+- **Canlılık:** WebSocket yok. Betik `/oyun/liman/durum?grup=&v=<sürüm>`'ü 2 sn'de bir (sekme arkadaysa 8 sn) sorar, masa değişmediyse 204, değiştiyse `#liman`'ın yeni HTML'i JSON'da gelir; yazılan mesaj, odak ve sohbet kaydırması korunur. Formlar `X-Liman: 1` başlığıyla `POST /oyun/liman`'a gider, yanıt yine HTML'dir. `oyun.js` `data-liman` formlarına dokunmaz. Betik yoksa formlar normal gönderilir, hata bir kez gösterilir. Gövde sınırı 4096 (Türkçe 200 karakter kodlanınca 1024'ü geçiyordu). Aynı kişinin iki işlemi arası 800 ms.
+- Geri sayım sunucu saatine göredir (`data-simdi` ile fark). Sohbet en çok 200 karakter, masada son 150 mesaj kalır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2025,3 +2039,4 @@ Bot sahibinin isteği: tek adımlı oyunlar (`.bahis`, `.slot`, `.rulet`, `.kaz�
 186. `.kasa aç 5` birkaç kez → ara sıra "🟠 N Suly", `.kripto` bakiyesi o kadar artar; panelde Kasalar içerik listesinde Suly satırları
 187. `.devret @kişi 5 sekstilyon` (cüzdanda varsa) → çalışır, `.banka` 1 kentilyonun üstünü gösterir. Piyasa 999 sekstilyona ulaşınca ilk mesajlardan birinde "REBORN OYLAMASI" kendiliğinden gelir, özelden mesaj gitmez; herkes `hayır` derse "EKONOMİ DONDU": `.slot`, `.banka`, `.devret` "Ekonomi donmuş" der, mesaj yazınca `.profil` XP'si artmaz, `.servet` ve `.tüik` çalışır; panelde oyun ve hesap işlemi hata verir. Sahip `.reborn onay` ile oylama açar, kabul edilince ekonomi açılır
 188. `.slot 5 coin` → "+N coin" ya da "-5 coin", `.coinmarket` coini yazar; `.rulet ev kırmızı` → kazanınca "mülk sende kaldı, +15 coin", kaybedince ev bota geçer, `.mülk` bir eksik yazar; mülkü olmayan → "Hiç … yok". Panelde slotta "Ne ile" Coin seçip çevir → sonuç kartı coin yazar, XP değişmez; mülk seçip rulet → kart "Villa sende" ya da "kasaya gitti"
+189. Panelde 👥 Grup oyunları › Sisli Liman → Masa kur; üç kişi daha kendi telefonundan Masaya otur, kuran Oyunu başlat → herkes yalnızca kendi rolünü görür, geri sayım işler. Gece genel sohbet kapalı, kaçakçılar kendi kanalında konuşur; herkes seçince gün hemen gelir, ölen ve rolü yazılır. Gündüz oy verince sayılar görünür, en çok oy alan asılır, rolü açılır; kaçakçılar bitince "Liman kazandı", kazananların XP'si artar, akışta bülten. Sayfa yenilemeden 2 sn içinde öteki cihazlarda değişir; telefonda yatay taşma yok

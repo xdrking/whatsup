@@ -24,6 +24,8 @@ import { ikonlar, MANIFEST } from './pwa.js'
 import { pushMotoru } from './push.js'
 import { bildirimKancasiKur } from '../lib/sosyal.js'
 import { yonetimIsle, yonetimMotoru } from './yonetim.js'
+import { limanMotoru } from './liman.js'
+import { limanIcerik, limanSayfasi } from './limanSayfalari.js'
 import { betikDili, t } from '../lib/dil.js'
 
 const CEREZ = '__Host-panel'
@@ -37,6 +39,7 @@ const ZINCIR_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'zincir.js')))
 const YILDIRIM_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'yildirim.js')))
 const EMLAK_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'emlak.js')))
 const KASA_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'kasa.js')))
+const LIMAN_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'liman-istemci.js')))
 const SOSYAL_STIL = readFileSync(path.join(KLASOR, 'sosyal.css'))
 const SOSYAL_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'sosyal-istemci.js')))
 const SERVIS_ISCISI = betikDili(readFileSync(path.join(KLASOR, 'sw.js')))
@@ -83,7 +86,7 @@ function bekleMetni(ms) {
 }
 
 /** @param {{ sifreHash: string, veri: object, yedekKlasoru: string }} ayar */
-export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru(), hesap: hesapIsleri = hesapMotoru(), sosyal = sosyalMotoru(), push = pushMotoru(), depo = oturumDeposu(), yonetim = null, fiyat = btcFiyati, gecmis = btcGecmisi }) {
+export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru(), hesap: hesapIsleri = hesapMotoru(), sosyal = sosyalMotoru(), push = pushMotoru(), depo = oturumDeposu(), yonetim = null, liman = limanMotoru(), fiyat = btcFiyati, gecmis = btcGecmisi }) {
   bildirimKancasiKur(push)
   const sinir = denemeSiniri()
   const oturum = oturumlar({ depo })
@@ -176,6 +179,9 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
 
   const grupAdlari = () => new Map(veri.gruplar().map((g) => [g.chat_jid, g.ad]))
 
+  // Betiksiz Sisli Liman formunun hatası bir kez gösterilir.
+  const limanHata = new Map()
+
   const ortak = { gonder, yonlendir, govdeOku, grupAdlari: () => grupAdlari(), guvenlik: GUVENLIK_BASLIKLARI, vurgunAl: (kim) => kumar.vurgunAl(kim) }
 
   async function oyuncuIsle(req, res, url, yontem, hesaplar) {
@@ -228,6 +234,38 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       const durum = kumar.durum(kim)
       if (oyunVar(oyun)) return gonder(res, 200, oyunSayfasi({ chat, oyun, cokGrup, durum }))
       return gonder(res, 200, lobi({ chat, grupAdi: grupAdlari().get(chat) ?? '', cokGrup, durum, vurgunlar: buyukVurgunlar(chat) }))
+    }
+
+    // Sisli Liman (Faz 107): masa bellektedir, betik durumu 2 sn'de bir sorar, değiştiyse yeni HTML alır.
+    if (url.pathname === '/oyun/liman' || url.pathname === '/oyun/liman/durum') {
+      const json = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+      if (yontem === 'POST' && url.pathname === '/oyun/liman') {
+        const form = await govdeOku(req, 4096)
+        const hesap = form && hesapBul(form.get('grup') ?? '')
+        const betikle = req.headers['x-liman'] === '1'
+        if (!hesap) return betikle ? gonder(res, 403, JSON.stringify({ git: '/oyun' }), json) : yonlendir(res, '/oyun')
+        const kim = { chat: hesap.chat_jid, user: hesap.user_jid }
+        const sonuc = liman.islem(kim, { islem: form.get('islem') ?? '', hedef: form.get('hedef') ?? '', metin: form.get('metin') ?? '', kanal: form.get('kanal') ?? '' })
+        if (betikle) {
+          return gonder(res, 200, JSON.stringify({ surum: liman.surum(kim.chat), html: limanIcerik(kim.chat, liman.gorunum(kim), sonuc.hata ?? '').metin }), json)
+        }
+        if (sonuc.hata) limanHata.set(`${kim.chat}|${kim.user}`, sonuc.hata)
+        return yonlendir(res, `/oyun/liman?grup=${encodeURIComponent(kim.chat)}`)
+      }
+      if (yontem !== 'GET') return gonder(res, 405, '')
+      const chat = url.searchParams.get('grup') ?? (hesaplar.length === 1 ? hesaplar[0].chat_jid : '')
+      const hesap = hesapBul(chat)
+      if (!hesap) return url.pathname === '/oyun/liman' ? yonlendir(res, '/oyun') : gonder(res, 403, '', json)
+      const kim = { chat, user: hesap.user_jid }
+      if (url.pathname === '/oyun/liman/durum') {
+        const surum = liman.surum(chat)
+        if (String(surum) === url.searchParams.get('v')) return gonder(res, 204, '', json)
+        return gonder(res, 200, JSON.stringify({ surum, html: limanIcerik(chat, liman.gorunum(kim)).metin }), json)
+      }
+      const anahtar = `${chat}|${hesap.user_jid}`
+      const hata = limanHata.get(anahtar) ?? ''
+      limanHata.delete(anahtar)
+      return gonder(res, 200, limanSayfasi({ chat, cokGrup: hesaplar.length > 1, gorunum: liman.gorunum(kim), hata }))
     }
 
     // Şeker Zinciri hamlesi: sayfa yenilenmez, adımlar JSON gelir, tarayıcı oynatır (panel/zincir.js).
@@ -342,6 +380,9 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     }
     if (yol === 'GET /yildirim.js') {
       return gonder(res, 200, YILDIRIM_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+    }
+    if (yol === 'GET /liman.js') {
+      return gonder(res, 200, LIMAN_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
     }
     if (yol === 'GET /kasa.js') {
       return gonder(res, 200, KASA_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })

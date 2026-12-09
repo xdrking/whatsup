@@ -116,6 +116,8 @@ export function yanMenu({ chat, cokGrup, secili = '' }) {
   ${baglanti(hesapLink(chat, 'hesap'), 'hesap', '💎', t('Hesabım', 'My account'))}
   ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', t('Banka ve kredi', 'Bank and loans'))}
   ${baglanti(hesapLink(chat, 'emlak'), 'emlak', '🏘️', 'Emlak')}
+  <h3>${t('👥 Grup oyunları', '👥 Party games')}</h3>
+  ${baglanti(`/oyun/liman?grup=${encodeURIComponent(chat)}`, 'liman', '🌫️', t('Sisli Liman', 'Foggy Harbor'))}
   <h3>${t('🎁 Ödüller', '🎁 Rewards')}</h3>
   ${baglanti(hesapLink(chat, 'kasa'), 'kasa', '🎁', 'Kasalar')}
   ${baglanti(hesapLink(chat, 'cark'), 'cark', '🎡', t('Çark', 'Wheel'))}
@@ -455,6 +457,7 @@ ${sonucKarti(chat, sonuc)}
 ${el ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${t(h`${td.ikon} Açık ${td.ad} elin var · <strong>devam et ›</strong>`, h`${td.ikon} You have an open ${td.ad} hand · <strong>continue ›</strong>`)}</a>` : ''}
 ${KATEGORILER.map((k) => h`<h2 class="bolum">${k.ikon} ${k.ad}</h2>
 <section class="vitrin">${k.oyunlar.map((o) => oyunKutusu(chat, o))}</section>`)}
+<a class="devam liman-afis" href="/oyun/liman?grup=${encodeURIComponent(chat)}">${t(h`🌫️ <strong>Sisli Liman</strong> · arkadaşlarınla gizli rol oyunu (4-15 kişi) ›`, h`🌫️ <strong>Foggy Harbor</strong> · secret-role game with friends (4-15 players) ›`)}</a>
 ${altNot}`, { ust: '🎰 Kumarhane', kumarhane: true, yan: yanMenu({ chat, cokGrup, secili: 'lobi' }) })
 }
 

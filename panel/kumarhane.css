@@ -1201,3 +1201,89 @@ main.degisti .oyun-kutu { animation: none; }
 
 /* Kasa açılışında coin satırı büyüyüp küçülür (panel/kasa.js); satır içi öğe transform almaz. */
 .kasa-coin { display: inline-block; }
+
+/* Sisli Liman (Faz 107): gizli rol masası. Gece mavi-mor sis, gündüz soluk altın. Telefonda tek sütun,
+   geniş ekranda oyuncular solda, sohbet sağda. */
+.liman-afis { display: block; margin-top: 1.4rem; text-align: center; border-color: rgb(139 92 246 / .45); }
+.liman {
+  --sis: #7c8fb8; --liman-zemin: rgb(20 24 40 / .82); --liman-cizgi: rgb(124 143 184 / .25);
+  max-width: 64rem; margin-inline: auto; display: grid; gap: .9rem;
+}
+.liman.faz-gunduz { --sis: #e9c46a; --liman-zemin: rgb(38 32 20 / .82); --liman-cizgi: rgb(233 196 106 / .25); }
+.liman.faz-bitti { --sis: var(--altin); }
+.liman.faz-gecti { animation: limanGecis .9s var(--yumusak); }
+@keyframes limanGecis { from { opacity: .35; transform: scale(.985); } to { opacity: 1; transform: none; } }
+.liman .hata { margin: 0; padding: .6rem .8rem; border-radius: 10px; background: rgb(255 77 77 / .15); color: #ffb3b3; }
+.liman-ust { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.liman-ust h2 { margin: 0; font-size: 1.25rem; color: var(--sis); }
+.liman-ust .faz { opacity: .8; }
+.geri-sayim { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; padding: .2rem .6rem; border-radius: 99px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi); }
+.geri-sayim.az { color: #ff8a8a; animation: limanNabiz 1s ease-in-out infinite; }
+@keyframes limanNabiz { 50% { transform: scale(1.08); } }
+
+.liman-giris { text-align: center; padding: 1.6rem 1rem; border-radius: 16px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi); }
+.liman-giris .sis { font-size: 2.4rem; letter-spacing: .3rem; animation: suzul 9s ease-in-out infinite alternate; }
+.liman-giris h2 { margin: .3rem 0; color: var(--sis); }
+.liman-giris p { max-width: 34rem; margin: 0 auto 1rem; opacity: .85; }
+
+.liman-form { margin: 0; }
+.liman-form.satir-ici { display: inline; }
+.liman .buyuk-dugme { font-size: 1.05rem; padding: .75rem 1.3rem; }
+.liman button.ikincil { background: transparent; border: 1px solid var(--liman-cizgi); color: inherit; box-shadow: none; }
+.liman button.kucuk { font-size: .85rem; padding: .35rem .7rem; }
+.liman button.secili { outline: 2px solid var(--sis); outline-offset: 1px; }
+.liman button[disabled] { opacity: .45; cursor: not-allowed; }
+.liman-eylem { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; }
+
+.rol-kart {
+  display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start; padding: .9rem 1rem;
+  border-radius: 14px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi);
+}
+.rol-kart.r-kacakci { border-color: rgb(255 77 77 / .5); }
+.rol-kart.r-meczup { border-color: rgb(255 77 148 / .5); }
+.rol-kart.olu { opacity: .7; filter: grayscale(.6); }
+.rol-emoji { font-size: 2.4rem; line-height: 1; }
+.rol-kart small { display: block; opacity: .7; }
+.rol-kart strong { font-size: 1.15rem; }
+.rol-kart p { margin: .3rem 0 0; }
+.rol-kart .ipucu { color: var(--sis); font-weight: 600; }
+.rol-kart .notlar { margin: .4rem 0 0; padding-left: 1.1rem; }
+
+.liman-govde { display: grid; gap: .9rem; }
+@media (min-width: 860px) { .liman-govde { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: start; } }
+.oyuncular { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.oyuncu {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; padding: .55rem .7rem;
+  border-radius: 12px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi);
+}
+.oyuncu.ben { border-color: var(--sis); }
+.oyuncu.olu { opacity: .55; }
+.oyuncu.olu .ad { text-decoration: line-through; }
+.oyuncu .ad { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.oyuncu small { flex-basis: 100%; opacity: .75; }
+.oyuncu .rol { font-size: .8rem; padding: .1rem .45rem; border-radius: 99px; background: rgb(255 255 255 / .08); }
+.oyuncu .rol.r-kacakci { background: rgb(255 77 77 / .2); }
+.oyuncu .rol.r-meczup { background: rgb(255 77 148 / .2); }
+.oyuncu .rol.gizli { opacity: .5; }
+.oyuncu .oy-sayi, .oyuncu .odul { font-weight: 700; color: var(--sis); }
+.oyuncu .liman-form { margin-left: auto; }
+.oyuncu button { padding: .35rem .7rem; font-size: .85rem; }
+
+.liman-sohbet { display: grid; gap: .5rem; border-radius: 14px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi); padding: .6rem; }
+.mesajlar { list-style: none; margin: 0; padding: 0 .2rem; max-height: min(55vh, 28rem); min-height: 10rem; overflow-y: auto; display: grid; gap: .3rem; align-content: start; overscroll-behavior: contain; }
+.mesajlar li { padding: .3rem .55rem; border-radius: 10px; background: rgb(255 255 255 / .05); overflow-wrap: anywhere; line-height: 1.35; }
+.mesajlar li.sistem { background: none; text-align: center; font-size: .88rem; opacity: .85; color: var(--sis); }
+.mesajlar li.benim { background: rgb(139 92 246 / .18); }
+.mesajlar li.k-kacakci { background: rgb(255 77 77 / .14); }
+.mesajlar li.k-olu { background: rgb(160 160 160 / .12); font-style: italic; }
+.mesajlar .kanal { font-size: .72rem; opacity: .8; margin-right: .3rem; }
+.mesajlar time { float: right; margin-left: .5rem; font-size: .7rem; opacity: .5; }
+.yaz-form { display: flex; gap: .4rem; }
+.yaz-form input[name="metin"] { flex: 1; min-width: 0; }
+.liman .yaz-form button { width: auto; flex: none; padding-inline: 1rem; }
+.liman-sonuc { text-align: center; padding: 1rem; border-radius: 14px; background: var(--liman-zemin); border: 1px solid var(--sis); display: grid; gap: .2rem; }
+.liman-sonuc strong { font-size: 1.3rem; color: var(--sis); }
+.liman-kural { padding: .6rem .9rem; border-radius: 12px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi); }
+.liman-kural summary { cursor: pointer; font-weight: 600; }
+.liman-kural ul { padding-left: 1.1rem; }
+@media (prefers-reduced-motion: reduce) { .liman.faz-gecti, .geri-sayim.az, .liman-giris .sis { animation: none; } }
