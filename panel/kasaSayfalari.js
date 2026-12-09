@@ -29,6 +29,7 @@ const bildirimsiz = (veri) => ({ ...veri, durum: { ...veri.durum, bildirim: null
 /** Şeritteki kutunun simgesi ve kısa yazısı. */
 function kutu(odul) {
   if (odul.tur === 'coin') return { ikon: '🪙', yazi: t(`${odul.adet} coin`, `${odul.adet} coins`) }
+  if (odul.tur === 'suly') return { ikon: '🟠', yazi: `${odul.adet.toLocaleString('tr-TR')} Suly` }
   if (odul.tur === 'kart') return { ikon: '🃏', yazi: t('Kart', 'Card') }
   if (odul.tur === 'unvan') return { ikon: '🏷️', yazi: t('Unvan', 'Title') }
   if (odul.no) return { ikon: '👑', yazi: 'Suly NFT' }

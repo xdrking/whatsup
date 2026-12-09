@@ -127,3 +127,27 @@ test('sahibin dağıtımı: her üyeye 1 kasa, Mistik yok, bot almaz, haftalık 
   assert.equal(durum.kasa[4], 1)
   assert.equal(durum.hafta.kumar + durum.hafta.soygun + durum.hafta.alim, 0)
 })
+
+test('her kasadan Suly çıkar; Mistik\'in 5.000 Suly\'si 1.000 coinden sık', async () => {
+  const { sulyBeklentisi } = await import('../lib/sandik.js')
+  for (const k of KASALAR) assert.ok(sulyBeklentisi(k) > 0, k.ad)
+  const t5 = KASALAR[4].oduller
+  const buyuk = t5.find((o) => o.tur === 'suly' && o.adet === 5000)
+  const bin = t5.find((o) => o.tur === 'coin' && o.adet === 1000)
+  assert.ok(buyuk.agirlik > bin.agirlik)
+  assert.ok(KASALAR.every((k, i) => !i || sulyBeklentisi(k) > sulyBeklentisi(KASALAR[i - 1])))
+})
+
+test('Suly ödülü açanın Suly bakiyesine yazılır', async () => {
+  const { BIRIM } = await import('../lib/kripto.js')
+  const chatJid = yeniGrup()
+  coinAyarla({ chatJid, userJid: 'a', adet: 1000 })
+  sandikAl({ chatJid, userJid: 'a', tur: 'kasa', tier: 5, now: T })
+  sandikAl({ chatJid, userJid: 'a', tur: 'anahtar', tier: 5, now: T })
+  const sira = KASALAR[4].oduller.findIndex((o) => o.tur === 'suly' && o.adet === 5000)
+  const once = KASALAR[4].oduller.slice(0, sira).reduce((t, o) => t + o.agirlik, 0)
+  const s = sandikAc({ chatJid, userJid: 'a', tier: 5, now: T, rnd: () => once })
+  assert.equal(s.sonuc.suly, 5000)
+  assert.match(odulMetni(s.odul, s.sonuc), /5\.000 Suly/)
+  assert.equal(getDb().prepare('SELECT birim FROM kripto WHERE chat_jid = ? AND user_jid = ?').get(chatJid, 'a').birim, 5000 * BIRIM)
+})

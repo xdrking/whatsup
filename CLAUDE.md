@@ -400,7 +400,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 101 (tamam):** SulyMarket katı anlık kurla ölçülür. Faz 73 bölümüne işlendi.
 - **Faz 102 (tamam):** libsignal oturum dökümleri susturuldu, yeniden deneme sayacı kalıcı. Ayrıntı aşağıda.
 - **Faz 103 (tamam):** sesli sticker teşhisi ve `.seslisticker`. Ayrıntı aşağıda.
-- **Faz 104+:** yeni komutlar, her biri ayrı adım
+- **Faz 104 (tamam):** kasalardan Suly. Faz 89 bölümüne işlendi.
+- **Faz 105+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1645,7 +1646,7 @@ sandik_gun(chat_jid, user_jid, day)                                 PK(chat_jid,
 Bot sahibinin isteğiyle CS tarzı kasalar. Kurallar `lib/sandik.js`'te saftır, yazma `lib/stats.js`'in sonundaki kasa bölümündedir. `.market`'in XP'li random key'leri (`lib/kasa.js`, Faz 23) ayrı sistemdir, karıştırılmaz.
 
 - **Tier:** 5 kasa (`KASALAR`): Çaylak 10, Asker 25, Elit 50, Efsane 100, Mistik 200 coin; anahtarları 3, 6, 12, 20, 40 coin. Kasa aynı tier'den bir anahtarla açılır (`sandikAc`, kasa ve anahtar aynı transaction'da düşer). Ödülün rengi CS'teki nadirliktir (`RENKLER`: mavi, mor, pembe, kırmızı, altın). Ağırlıkların toplamı 1000'dir.
-- **Ödüller:** coin, koleksiyon kartı (`lib/kart.js`), unvan (var olan unvanı ezmez, yerine yedek coin), NFT (o sınıftan grupta sahibi olmayan biri; hepsi satılmışsa yedek coin, `alis` 0). Suly NFT'si (mistik) yalnızca Mistik Kasası'ndan %0,1 çıkar. Coin beklentisi (yedekler dahil) kasa ve anahtarın fiyatının %35-75'i arasında kalmalı, `test/sandik.test.js` denetler: kasa coinle alındığı için beklenti fiyatı geçerse coin basılırdı.
+- **Ödüller:** coin, koleksiyon kartı (`lib/kart.js`), unvan (var olan unvanı ezmez, yerine yedek coin), NFT (o sınıftan grupta sahibi olmayan biri; hepsi satılmışsa yedek coin, `alis` 0). Suly NFT'si (mistik) yalnızca Mistik Kasası'ndan %0,1 çıkar. Coin beklentisi (yedekler dahil) kasa ve anahtarın fiyatının %35-75'i arasında kalmalı, `test/sandik.test.js` denetler: kasa coinle alındığı için beklenti fiyatı geçerse coin basılırdı. **Suly (Faz 104, bot sahibinin isteği):** her tier'den Suly çıkar (`suly()`, tam Suly, `kripto` bakiyesine yazılır): Suly'nin XP fiyatı kurla büyüdüğü için almak zorlaşmıştı. Mor dilim %7 (30-800 Suly), nadir dilim 200-5.000 Suly; Mistik'in 5.000 Suly'si (%1,5) 1.000 coinden (%0,7) sık çıkmalı (bot sahibinin şartı, test denetler). Suly coin beklentisine girmez.
 - **Bedava kasa (bot sahibinin kararı):** WhatsApp kumarında kazanılan elde %4 (`KUMAR_DUSME`), başarılı `.soygun`'da %25 (`SOYGUN_DUSME`), haftada kumardan 3, soygundan 2 (`sandik_hafta`). Düşme `bahisOyna` ve `kumarOde`'de `tavansiz` değilken (yani panel değilken) ve `soygunYap`'ta başarıda olur (`kasaDusur`); sonuç `kasa` alanıyla döner, `sonucSatirlari` ve soygun mesajı yazar. Tier rastgeledir (`rastgeleTier`, Mistik %2).
 - **Gecelik anahtar:** her İstanbul gece yarısı herkese 1 rastgele anahtar. Bot kendiliğinden yazmadığı için anahtar kişi `.kasa`'ya ya da paneldeki Kasalar'a baktığında verilir (`gecelikAnahtar`, `sandik_gun`); girmeyenin anahtarı en çok 7 gün birikir (`ANAHTAR_BIRIKME`), ilk bakışta 1.
 - **Alım:** `.coinmarket kasa|anahtar <tier> [adet]` ya da `.kasa al|anahtar` (`sandikAl`), ödenen coin yanar. Coinle haftada en çok 7 kasa (`HAFTALIK_ALIM`), anahtar sınırsız. Sınırlar sabittir, değişirse yalnızca `lib/sandik.js` değişir.
@@ -1998,3 +1999,4 @@ Bot sahibinin isteği: bot sesli sticker üretsin. WhatsApp 2026 sonunda getirdi
 183. Gün içinde kur katlanan grupta `.sulymarket` → başta "taban x…" satırı günün başındakiyle aynı kalır, NFT fiyatları patlamaz; `.nft boz` ödenenin yarısını verir
 184. Bot çalışırken pm2 logunda `Closing session` ya da `SessionEntry` görünmez; yeniden istek döngüsünde "Bu cihaz mesajları çözemiyor" uyarısı ve cihaz JID'i çıkar, bot bu sırada komutlara cevap vermeye devam eder
 185. Sesli bir videoya yanıt verip `.seslisticker` → ⏳, sonra sticker gelir; telefonda üstünde hoparlör simgesi, dokununca ses çalar ve animasyonla aynı anda biter (10 sn'den uzun videoda ikisi de 10 sn); sessiz videoya → "bu videoda ses yok"; 30 sn'den uzun videoya → "çok uzun"
+186. `.kasa aç 5` birkaç kez → ara sıra "🟠 N Suly", `.kripto` bakiyesi o kadar artar; panelde Kasalar içerik listesinde Suly satırları
