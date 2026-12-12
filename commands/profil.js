@@ -1,4 +1,4 @@
-import { bankaBakiyesi, botHesabiMi, coinDurumu, getStats, mulkDurumu, marketDurumu, nftListesi, rebornYildizi, sampiyonlukSayisi, seviyeIlerlemesi, sosyalDurum } from '../lib/stats.js'
+import { bankaBakiyesi, botHesabiMi, coinDurumu, getStats, mulkDurumu, marketDurumu, nftListesi, rebornYildizi, rozetOku, sampiyonlukSayisi, seviyeIlerlemesi, sosyalDurum } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { t, YEREL } from '../lib/dil.js'
 
@@ -51,7 +51,7 @@ export default {
     const nftler = nftListesi(from, jid)
 
     const lines = [
-      `👤 *${ad}*  ${mentionOf(jid)}`,
+      `👤 *${ad}*${rozetOku(from, jid) ? ` ${rozetOku(from, jid)}` : ''}  ${mentionOf(jid)}`,
       ...(unvan ? [unvan] : []),
       ...(sampiyonluk ? [t(`🏆 Sezon şampiyonu (${sampiyonluk} kez)`, `🏆 Season champion (${sampiyonluk}x)`)] : []),
       ...(yildiz ? [`${t('⭐ Devir zengini', '⭐ Era tycoon')}${yildiz > 1 ? ` (${yildiz}${t(' kez', 'x')})` : ''}`] : []),

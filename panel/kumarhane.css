@@ -1288,3 +1288,14 @@ main.degisti .oyun-kutu { animation: none; }
 .liman-kural summary { cursor: pointer; font-weight: 600; }
 .liman-kural ul { padding-left: 1.1rem; }
 @media (prefers-reduced-motion: reduce) { .liman.faz-gecti, .geri-sayim.az, .liman-giris .sis { animation: none; } }
+
+/* Coin Market › isim rengi örnekleri (Faz 109). Kumarhane koyu zeminlidir, renkler sosyal bölümün koyu temasıyla aynı. */
+.sus-ornek { font-weight: 800; }
+.sus-ornek.renk-altin { color: #f2c14e; }
+.sus-ornek.renk-yakut { color: #ff6b81; }
+.sus-ornek.renk-zumrut { color: #4fd38e; }
+.sus-ornek.renk-safir { color: #6fa8ff; }
+.sus-ornek.renk-ametist { color: #b88cff; }
+.sus-ornek.renk-neon { color: #ff5ccf; text-shadow: 0 0 6px rgb(255 92 207 / .5); }
+.sus-ornek.renk-gokkusagi { background: linear-gradient(90deg, #ff6b4a, #f2c14e, #4fd38e, #6fa8ff, #b88cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sus-urun form { margin: 0; }

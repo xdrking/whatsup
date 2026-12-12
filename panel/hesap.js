@@ -11,6 +11,7 @@ import { nftBul } from '../lib/nft.js'
 import {
   bankaCek, bankaDurumu, bankaYatir, calis, claimDaily, coinAl, coinDurumu, coinPiyasasi, coinSat, ekonomiDurumu, faizDurumu, getStats,
   fidyeDurumu, fidyeOde, firarEt, hapisDurumu, karaborsaAl, karaborsaDurumu, kiraTopla, kriptoAl, kriptoDurumu, kriptoSat,
+  bakimDurumu, bakimOde, muzayedeDurumu, muzayedeTeklif, susAl, susDurumu, susTak,
   carkDurumu, carkOyna, coinMarketAl, sandikAc, sandikAl, sandikDevret, sandikDurumu,
   krediCek, krediDurumu, krediOde, maskeBitisi, maskeTak, meslekDurumu, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYukselt, nftAl, nftBoz, nftListesi, pasaportKullan, rusvetVer, servetDurumu, sulyPiyasasi,
 } from '../lib/stats.js'
@@ -256,6 +257,47 @@ const ISLEMLER = {
     return { tamam: `${s.etiket}${s.ucret ? t(` · ücret ${sayi.format(s.ucret)} XP`, ` · fee ${sayi.format(s.ucret)} XP`) : ''}`, cark: { dilim: CARK_ODULLERI.indexOf(s.odul) } }
   },
 
+  // Faz 109: bakım, süs, müzayede. Kural kopyalanmaz, komutların fonksiyonları çağrılır.
+  'mulk-bakim': ({ chat, user }, { miktar }, simdi) => {
+    const s = bakimOde({ chatJid: chat, userJid: user, gun: tamSayi(miktar) || 1, now: simdi })
+    if (!s) return hata(TAPU_KAPALI)
+    if (s.gerekYok) return hata(t('Bakım isteyen büyük mülkün yok.', 'You have no big property that needs upkeep.'))
+    if (s.dolu) return hata(t('Bakım en çok 7 gün peşin ödenir, şu an dolu.', 'Upkeep can be prepaid 7 days at most, it is full now.'))
+    if (s.yetersiz) return hata(t(`${sayi.format(s.ucret)} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`, `You need ${sayi.format(s.ucret)} coins, you have ${sayi.format(s.bakiye)}.`))
+    return tamam(t(`${s.gun} günlük bakım ödendi: ${sayi.format(s.ucret)} coin.`, `Paid ${s.gun} day(s) of upkeep: ${sayi.format(s.ucret)} coins.`))
+  },
+
+  // `urun` "renk:altin" biçimindedir: form alanları sunucuda sabit bir listeden okunur.
+  'sus-al': ({ chat, user }, { urun }) => {
+    const [tur, kod = ''] = String(urun).split(':')
+    const s = susAl({ chatJid: chat, userJid: user, tur, ad: kod })
+    if (!s) return hata(t('Süs dükkânı şu an kapalı.', 'The style shop is closed right now.'))
+    if (s.yok) return hata(t('Böyle bir süs yok.', 'No such style.'))
+    if (s.zatenVar) return hata(t('Bu sende zaten var.', 'You already own it.'))
+    if (s.yetersiz) return hata(t(`Coinin yetmiyor, sende ${sayi.format(s.bakiye)} var.`, `Not enough coins, you have ${sayi.format(s.bakiye)}.`))
+    return tamam(t(`${s.oge.emoji ?? ''} ${s.oge.ad} alındı ve takıldı.`, `Bought and wearing ${s.oge.emoji ?? ''} ${s.oge.ad}.`))
+  },
+
+  'sus-tak': ({ chat, user }, { urun }) => {
+    const [tur, kod = ''] = String(urun).split(':')
+    const s = susTak({ chatJid: chat, userJid: user, tur, ad: kod })
+    if (!s) return hata(t('Süs dükkânı şu an kapalı.', 'The style shop is closed right now.'))
+    if (s.yok || s.sahipDegil) return hata(t('Bu süs sende yok.', 'You don\'t own that style.'))
+    return tamam(s.oge ? t(`${s.oge.emoji ?? ''} ${s.oge.ad} takıldı.`, `Wearing ${s.oge.emoji ?? ''} ${s.oge.ad}.`) : t('Çıkarıldı.', 'Removed.'))
+  },
+
+  'muzayede-teklif': ({ chat, user }, { miktar }, simdi) => {
+    const teklif = tamSayi(miktar)
+    if (!teklif) return hata(t('Teklifi coin olarak yaz.', 'Write your bid in coins.'))
+    const s = muzayedeTeklif({ chatJid: chat, userJid: user, teklif, now: simdi })
+    if (!s) return hata(t('Müzayede şu an kapalı.', 'The auction is closed right now.'))
+    if (s.bot) return hata(t('Bot teklif veremez.', 'The bot can\'t bid.'))
+    if (s.dusuk) return hata(t(`En az ${sayi.format(s.asgari)} coin teklif etmelisin.`, `You must bid at least ${sayi.format(s.asgari)} coins.`))
+    if (s.yetersiz) return hata(t(`${sayi.format(s.gereken)} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`, `You need ${sayi.format(s.gereken)} coins, you have ${sayi.format(s.bakiye)}.`))
+    botGonderisi(chat, t(`🔨 Müzayede: ${s.lot.unvan} için yeni teklif ${sayi.format(s.teklif)} coin.`, `🔨 Auction: new bid of ${sayi.format(s.teklif)} coins for ${s.lot.unvan}.`))
+    return tamam(t(`En yüksek teklif senin: ${sayi.format(s.teklif)} coin.`, `You hold the top bid: ${sayi.format(s.teklif)} coins.`))
+  },
+
   'coinmarket-al': ({ chat, user }, { urun: no }) => {
     const urun = COIN_URUNLERI[Number(no) - 1]
     if (!urun) return hata(t('Böyle bir ürün yok.', 'No such item.'))
@@ -465,7 +507,7 @@ export function hesapMotoru({ saat = Date.now } = {}) {
 
   /** Emlak sayfası: devir için grubun öteki üyeleri. */
   function emlak(h) {
-    return { uyeler: uyeler(h.chat).filter((u) => u.jid !== h.user).map((u) => ({ jid: u.jid, ad: u.ad || displayName(u.jid) })) }
+    return { bakim: bakimDurumu({ chatJid: h.chat, userJid: h.user, now: saat() }), uyeler: uyeler(h.chat).filter((u) => u.jid !== h.user).map((u) => ({ jid: u.jid, ad: u.ad || displayName(u.jid) })) }
   }
 
   /** Coin borsasının grup verisi; bildirimi tüketmez, canlı yenileme de okur. */
@@ -491,5 +533,12 @@ export function hesapMotoru({ saat = Date.now } = {}) {
 
   const cark = (h) => carkDurumu({ chatJid: h.chat, userJid: h.user })
 
-  return { islem, durum, suly, coinBorsa, market, emlak, kasalar, cark }
+  /** Coin Market sayfası: süsler ve haftanın müzayedesi (Faz 109). */
+  function coinmarket(h) {
+    const muzayede = muzayedeDurumu({ chatJid: h.chat, now: saat() })
+    const adOf = (jid) => (jid ? uyeler(h.chat).find((u) => u.jid === jid)?.ad || displayName(jid) : '')
+    return { sus: susDurumu(h.chat, h.user), muzayede, ben: h.user, simdi: saat(), teklifci: adOf(muzayede?.enYuksek?.user), sonKazanan: adOf(muzayede?.son?.user_jid) }
+  }
+
+  return { islem, durum, suly, coinBorsa, market, emlak, kasalar, cark, coinmarket }
 }

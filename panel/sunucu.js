@@ -226,7 +226,8 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
           : hesapSayfa === 'sulymarket' ? { market: hesapIsleri.market(kim), ben: hesap.user_jid }
           : hesapSayfa === 'emlak' ? { emlak: hesapIsleri.emlak(kim) }
           : hesapSayfa === 'kasa' ? { kasalar: hesapIsleri.kasalar(kim) }
-          : hesapSayfa === 'cark' ? { cark: hesapIsleri.cark(kim) } : {}
+          : hesapSayfa === 'cark' ? { cark: hesapIsleri.cark(kim) }
+          : hesapSayfa === 'coinmarket' ? { cm: hesapIsleri.coinmarket(kim) } : {}
         return gonder(res, 200, HESAP_CIZIMI[hesapSayfa]({ chat, cokGrup, durum: hesapIsleri.durum(kim), ...ek }))
       }
 

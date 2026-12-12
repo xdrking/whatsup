@@ -11,6 +11,7 @@
   --golge-yuksek: 0 12px 32px rgb(16 24 40 / .16), 0 0 0 1px rgb(16 24 40 / .06);
   --yazi-tipi: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ust-yukseklik: 56px;
+  --i-altin: #9a6b00; --i-yakut: #c0263f; --i-zumrut: #17804d; --i-safir: #1f5fc4; --i-ametist: #7b3fc4; --i-neon: #c21d8f;
   color-scheme: light;
 }
 /* Koyu tema: cihaz ayarı ya da panelde elle seçilen (`<html data-tema>`, Faz 72). Değerler iki yerde aynı kalmalı. */
@@ -21,6 +22,7 @@
     --vurgu-acik: #1f2a3d; --sicak: #f07a55; --artis: #6cc08f; --dusus: #ef7a6c;
     --ust: #1b2433; --ust-koyu: #141b27; --ust-yazi: #e6e8eb;
     --golge: 0 0 0 1px rgb(255 255 255 / .05); --golge-yuksek: 0 12px 32px rgb(0 0 0 / .5), 0 0 0 1px rgb(255 255 255 / .06);
+    --i-altin: #f2c14e; --i-yakut: #ff6b81; --i-zumrut: #4fd38e; --i-safir: #6fa8ff; --i-ametist: #b88cff; --i-neon: #ff5ccf;
     color-scheme: dark;
   }
 }
@@ -30,6 +32,7 @@
   --vurgu-acik: #1f2a3d; --sicak: #f07a55; --artis: #6cc08f; --dusus: #ef7a6c;
   --ust: #1b2433; --ust-koyu: #141b27; --ust-yazi: #e6e8eb;
   --golge: 0 0 0 1px rgb(255 255 255 / .05); --golge-yuksek: 0 12px 32px rgb(0 0 0 / .5), 0 0 0 1px rgb(255 255 255 / .06);
+  --i-altin: #f2c14e; --i-yakut: #ff6b81; --i-zumrut: #4fd38e; --i-safir: #6fa8ff; --i-ametist: #b88cff; --i-neon: #ff5ccf;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -659,3 +662,13 @@ body.tek .secim { max-width: 440px; margin: 0 auto; padding: 56px 16px; display:
 @media (max-width: 480px) {
   .dugmeler:has(.bahsis-sec) .etk { display: none; }
 }
+
+/* Coinle alınan isim rengi (Faz 109). Renkler iki temada da tanımlıdır (--i-*). */
+.isim { font-weight: inherit; }
+.renk-altin { color: var(--i-altin); }
+.renk-yakut { color: var(--i-yakut); }
+.renk-zumrut { color: var(--i-zumrut); }
+.renk-safir { color: var(--i-safir); }
+.renk-ametist { color: var(--i-ametist); }
+.renk-neon { color: var(--i-neon); text-shadow: 0 0 6px color-mix(in srgb, var(--i-neon) 45%, transparent); }
+.renk-gokkusagi { background: linear-gradient(90deg, #e4572e, #d9a400, #2f8a57, #2f6fd6, #8b4fd8); -webkit-background-clip: text; background-clip: text; color: transparent; }

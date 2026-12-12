@@ -154,6 +154,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `games/reborn.js` | süren reborn oylamasının oyları | bellek (süreçle ölür) |
 | `lib/db.js` + `lib/stats.js` | geçmiş reborn'lar ve o anki en zenginler | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | `.pet` evcil hayvanlar | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/stats.js` | mülk bakımının bitişi, `.süs` envanteri ve takılı olanlar, çete üssü, haftalık müzayedenin en yüksek teklifi | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | kasa ve anahtar envanteri, haftalık düşme ve alım sayaçları, gecelik anahtarın günü | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | `.kripto` Suly bakiyeleri ve son Bitcoin fiyatı | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | kara borsa envanteri, hack hakkı ve duvarı, çete cephaneliği, NFT sahipleri | `data/stats.db` (kalıcı) |
@@ -407,7 +408,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 106 (tamam):** coin ve mülkle kumar (WhatsApp ve panel). Ayrıntı aşağıda.
 - **Faz 107 (tamam):** panelde Sisli Liman (gizli rol grup oyunu). Ayrıntı aşağıda.
 - **Faz 108 (tamam):** panelde coinle mayın, kule, hi-lo ve blackjack; slot makarası görünmüyordu; coinmarkete yeni ürünler, yeni mülkler. Ayrıntı aşağıda.
-- **Faz 109+:** yeni komutlar, her biri ayrı adım
+- **Faz 109 (tamam):** mülk bakımı, `.süs` (isim rengi ve rozet), çete üssü, `.müzayede`. Ayrıntı aşağıda.
+- **Faz 110+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1847,6 +1849,23 @@ Bot sahibinin isteği: coinle kumar coin fazlası yarattı, mayın coinle oynanm
 - **Coin market:** `COIN_URUNLERI`'nin sonuna 15 ürün (numaralar kaymaz): büyük soygun ve toplu soygun paketleri, 30 günlük kalkan, 14 günlük sigorta, 50 kat XP bonusu, 5 çark hakkı (`carkHakki`, key ödülüyle aynı `carkHakkiEkle`), hapisten anında çıkış (`hapisAf`), günlük kumar tavanını sıfırlama (`kumarAf`, `.kumaraf` gibi net sıfırlanır, tavan aynı kalır), her kasadan birer anahtar (`anahtarSeti`) ve 250-10.000 coinlik unvanlar. Hapiste değilken af ya da tavana takılmamışken kumar affı coin harcamaz (`gereksiz`). Unvanlar yalnızca prestijdir, coin yakar.
 - **Mülkler:** `SATILIK`'ın sonuna yat, AVM, fabrika, kumarhane, gökdelen, stadyum, özel ada, uzay istasyonu (400-10.000 coin, saatlik %6-10 kira); efsanevileri kendiliğinden türer. Kira yüzdesi fiyata göre yavaş artar: kira hazineden ödenir, yetmezse basılır.
 
+### Faz 109 — Mülk bakımı, `.süs`, çete üssü, `.müzayede`
+
+```
+mulk_bakim(chat_jid, user_jid, bitis ms)                              PK(chat_jid,user_jid)
+sus(chat_jid, user_jid, tur, kod)                                     PK(chat_jid,user_jid,tur,kod)   tur renk|rozet
+sus_secili(chat_jid, user_jid, renk, rozet)                           PK(chat_jid,user_jid)
+cete_us(chat_jid, anahtar, seviye)                                    PK(chat_jid,anahtar)
+muzayede(chat_jid, hafta, lot, user_jid, teklif, teslim, zaman)       PK(chat_jid,hafta)
+```
+
+Bot sahibinin isteği: coinle kumar coin fazlası yarattı, dört yeni coin yakma yolu. Kurallar `lib/prestij.js`'te saftır, yazma `lib/stats.js`'in sonundaki prestij bölümündedir. Ödenen coin yanar. `kod` alanları veritabanına yazılır, değiştirilmez.
+
+- **Mülk bakımı:** coin fiyatı `BAKIM_ESIK` (400) ve üstü mülkler (yat ve üstü, büyük efsaneviler) günde fiyatının `BAKIM_YUZDE`'si (%2) coin ister. Bakım kişi başınadır (`mulk_bakim.bitis`), `.mülk bakım [gün]` ya da paneldeki Emlak o anki büyük mülklere göre peşin öder, en çok `BAKIM_AZAMI_GUN` (7) ileriye. Bitince `kiraIsle` bu mülklerin kirasını bitiş saatinde keser, saat yine ilerler: bakımsız geçen saatlerin kirası yanar. Ödemeden önce kira şimdiye kadar işlenir (`bakimliKiraIsle`), yoksa yeni ödeme geçmiş saatlerin kirasını geri getirirdi. `mulkAl` ve başarılı `mulkYukselt` bakım boşsa ilk günü bedava verir (`bakimIlkGun`); devir, hack ya da darbeyle gelen büyük mülkte ilk gün yoktur. Ödedikten sonra alınan büyük mülk ödenmiş süreden yararlanır, bilerek. Bot muaftır. Mülk tablosuyla birlikte reborn'da silinir.
+- **`.süs`:** isim rengi (`RENKLER`) ve rozet (`ROZETLER`) coinle alınır, alınan kalır, `.süs tak` değiştirir, `.süs çıkar` çıkarır; alınca hemen takılır. Panelin sosyal bölümünde renk `renk-<kod>` sınıfıdır (`panel/sosyalSayfalar.js:isim`, CSP satır içi stile kapalı; renkler `sosyal.css`'te iki temada `--i-*`), rozet `adi()`'nin sonuna düz metin olarak eklenir, `.profil`'de de adın yanında yazar. `uyeler()` `sus_secili`'yi okur. Kumarhanedeki örnekler `kumarhane.css`'teki `.sus-ornek`'tir. Reborn'da kalır (unvan gibi).
+- **Çete üssü:** `.çete üs` seviyeleri, `.çete üs yükselt` bir seviye çıkarır; her üye ödeyebilir, coin ödeyenden yanar (`usYukselt`). `US_SEVIYELERI`: 50-2.500 coin, güç +10..+100, koruma 2..10. Güç `.çete bas`'ta saldırıya da savunmaya da eklenir, savunanın üssü kasasından alınan payı düşürür (`ganimetYuzdesi`: %20 − koruma). Çete kapanınca ve reborn'da silinir.
+- **`.müzayede`:** her hafta (pazartesi başı, `haftaAnahtari`) tek lot, yalnızca müzayededen çıkan bir unvan (`LOTLAR`, `haftaninLotu` grup ve haftadan hash'le). Açılış `MUZAYEDE_ACILIS` (100) coin, her teklif en az %10 yüksek. Coin teklifte alınır, geçilen teklif sahibine iade edilir, kendi teklifini artıran yalnızca farkı öder. Bot kendiliğinden yazmadığı için hafta kapanışı okumadadır (`muzayedeKapat`, `.sezon` gibi): biten haftanın kazananına unvan yazılır (var olanın yerine, kalkan korunur), satır `teslim = 1` olur. Teklif akışa bülten olarak düşer. Panelde Coin Market'in altındadır. Reborn tabloyu siler: emanetteki coin iade edilmez, yoksa eski para yeni ekonomiye girerdi.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2054,3 +2073,7 @@ Bot sahibinin isteği: coinle kumar coin fazlası yarattı, mayın coinle oynanm
 189. Panelde 👥 Grup oyunları › Sisli Liman → Masa kur; üç kişi daha kendi telefonundan Masaya otur, kuran Oyunu başlat → herkes yalnızca kendi rolünü görür, geri sayım işler. Gece genel sohbet kapalı, kaçakçılar kendi kanalında konuşur; herkes seçince gün hemen gelir, ölen ve rolü yazılır. Gündüz oy verince sayılar görünür, en çok oy alan asılır, rolü açılır; kaçakçılar bitince "Liman kazandı", kazananların XP'si artar, akışta bülten. Sayfa yenilemeden 2 sn içinde öteki cihazlarda değişir; telefonda yatay taşma yok
 190. Panelde Mayın › Ne ile: Coin, bahis 100 → `.coinmarket` 100 coin eksik yazar, el "Bahis 100 coin"; kutu açıp ÇEK → kazanç coin olarak gelir, XP değişmez; blackjack'te coinle ✖️2 ÇİFT coin keser; Şeker Zinciri'nde coin seçilemez. Slotta çevirirken bulanık semboller akar, durunca üç sembol görünür
 191. `.coinmarket` → 24 ürün; hapiste değilken `.coinmarket al 16` → "hapiste değilsin", coin düşmez; `.coinmarket al 18` → `.kasa`'da her tier'den bir anahtar; `.coinmarket al 15` → `.çark durum` 5 hak fazla; `.mülk al yat` → 400 coin düşer, `.mülk yükselt yat` efsanevi yat verebilir; panelde Emlak pazarında yeni mülkler görünür
+192. `.mülk al yat` → "ilk gün bedava", `.mülk` "Bakım: günde 8 coin, ödendi → …" yazar; 24 saat sonra `.mülk` "ÖDENMEDİ" der ve yatın kirası artmaz; `.mülk bakım 3` → 24 coin düşer, kira yeniden birikir; `.mülk bakım 30` → 7 güne kırpılır. Panelde Emlak › Bakımı öde aynı işi yapar
+193. `.süs` → renkler ve rozetler; `.süs al rozet taç` → 500 coin düşer, `.profil` adın yanında 👑; `.süs al renk safir` → panelde akışta ve profilde adın mavi; `.süs çıkar rozet` → 👑 kalkar; `.süs tak rozet taç` → para almadan geri gelir. Panelde Coin Market › İsim rengi ve rozet aynı işi yapar
+194. `.çete üs` → beş seviye; çetesiz → "bir çetede değilsin"; `.çete üs yükselt` → 50 coin düşer, Depo olur, akışta bülten; `.çete` 💪 gücü 10 artmış gösterir; beşinci seviyeden sonra "en üst seviyede"
+195. `.müzayede` → haftanın unvanı, teklif yok; `.müzayede teklif 100` → coin düşer; başkası `.müzayede teklif 105` → "en az 110"; `.müzayede teklif 200` → ilk teklif sahibinin coini geri gelir; pazartesi `.müzayede` → "Geçen hafta X … aldı", kazananın `.profil`'inde unvan

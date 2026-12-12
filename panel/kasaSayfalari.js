@@ -4,6 +4,7 @@
 import { EKSTRA_GUNLUK, ODULLER as CARK_ODULLERI, UCRETSIZ_HAK } from '../lib/cark.js'
 import { COIN_URUNLERI } from '../lib/coin.js'
 import { KASALAR, RENKLER } from '../lib/sandik.js'
+import { RENKLER as ISIM_RENKLERI, ROZETLER } from '../lib/prestij.js'
 import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
@@ -174,8 +175,45 @@ export function carkSayfasi(veri) {
 
 // --- Coin Market -------------------------------------------------------------------------
 
+/** İsim rengi ve rozet (Faz 109). Form `urun` alanı "renk:altin" taşır. */
+function susBolumu(chat, cm, coin) {
+  const { sus } = cm
+  const oge = (tur, o, sahip, secili) => h`<div class="market-urun sus-urun">
+    <span>${tur === 'renk' ? h`<span class="sus-ornek renk-${o.kod}">Aa</span> ` : `${o.emoji} `}${o.ad}</span>
+    ${secili
+      ? h`<form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'sus-tak', `${tur}:`)}<button class="ikincil">${t('✅ Takılı · çıkar', '✅ Worn · remove')}</button></form>`
+      : sahip
+        ? h`<form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'sus-tak', `${tur}:${o.kod}`)}<button>${t('Tak', 'Wear')}</button></form>`
+        : h`<form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'sus-al', `${tur}:${o.kod}`)}<button class="${coin >= o.fiyat ? '' : 'ikincil'}">🪙 ${sayi.format(o.fiyat)}</button></form>`}
+  </div>`
+  return h`<section class="kart hesap-kart">
+  <h2>${t('🎨 İsim rengi ve rozet', '🎨 Name color and badge')}</h2>
+  <div class="market-liste">${ISIM_RENKLERI.map((r) => oge('renk', r, sus.renkler.includes(r.kod), sus.renk === r.kod))}</div>
+  <div class="market-liste">${ROZETLER.map((r) => oge('rozet', r, sus.rozetler.includes(r.kod), sus.rozet === r.kod))}</div>
+  <p class="not">${t('Renk sosyal bölümde adını boyar, rozet adının yanında görünür. Alınan süs senin kalır, istediğin zaman değiştirirsin. Ödenen coin yanar.', 'The color paints your name in the social section, the badge shows next to it. Bought styles stay yours, swap them any time. Coins paid are burned.')}</p>
+</section>`
+}
+
+/** Haftanın müzayedesi (Faz 109). */
+function muzayedeBolumu(chat, cm, coin) {
+  const m = cm.muzayede
+  const benim = m.enYuksek?.user === cm.ben
+  return h`<section class="kart hesap-kart">
+  <h2>${t('🔨 Haftanın müzayedesi', '🔨 Auction of the week')}</h2>
+  ${satir('🏷️', t('Lot', 'Lot'), m.lot.unvan)}
+  ${satir('💰', t('En yüksek teklif', 'Top bid'), m.enYuksek ? `${sayi.format(m.enYuksek.teklif)} coin · ${benim ? t('sen', 'you') : cm.teklifci}` : t('henüz yok', 'none yet'))}
+  ${satir('⏳', t('Kalan', 'Left'), dakika(m.bitis - cm.simdi))}
+  <form class="islem" method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'muzayede-teklif')}
+    <label class="alan">${t(h`<small>Teklif (coin)</small>`, h`<small>Bid (coins)</small>`)}<input name="tutar" value="${m.asgari}" inputmode="numeric" autocomplete="off" required></label>
+    <button class="${coin >= m.asgari ? '' : 'ikincil'}">${t('🔨 Teklif ver', '🔨 Bid')}</button>
+  </form>
+  ${m.son ? h`<p class="not">${t(`🏆 Son kazanan: ${cm.sonKazanan} — ${m.son.unvan} (${sayi.format(m.son.teklif)} coin)`, `🏆 Last winner: ${cm.sonKazanan} — ${m.son.unvan} (${sayi.format(m.son.teklif)} coins)`)}</p>` : ''}
+  <p class="not">${t(`Bu unvan yalnızca müzayededen çıkar. Her teklif öncekinden en az %10 yüksek olmalı; coin teklifte alınır, geçilirsen geri gelir. Hafta pazartesi biter, kazanan unvanı alır, coin yanar.`, `This title only comes from the auction. Each bid must be at least 10% above the last; coins are taken on bidding and returned if you are outbid. The week ends on Monday, the winner gets the title and the coins burn.`)}</p>
+</section>`
+}
+
 export function coinMarketSayfasi(veri) {
-  const { chat, durum } = veri
+  const { chat, durum, cm } = veri
   const coin = durum.coin?.bakiye ?? 0
   return sayfa('Coin Market', t('🛒 Coin Market', '🛒 Coin Market'), 'coinmarket', veri, h`
 <section class="kart hesap-kart">
@@ -195,5 +233,7 @@ export function coinMarketSayfasi(veri) {
     <form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'anahtar-al', k.tier)}<button class="${coin >= anahtarFiyati(k.tier) ? '' : 'ikincil'}">🔑 ${anahtarFiyati(k.tier)}</button></form>
   </div>`)}</div>
   <p class="not">${t(h`Coinle haftada en çok ${ayarDeger('kasaHaftalikAlim')} kasa alınır, anahtar sınırsız. Açmak için <a href="${hesapLink(chat, 'kasa')}">🎁 Kasalar</a>.`, h`You can buy at most ${ayarDeger('kasaHaftalikAlim')} cases a week with coins, keys are unlimited. To open them: <a href="${hesapLink(chat, 'kasa')}">🎁 Cases</a>.`)}</p>
-</section>`)
+</section>
+${cm ? susBolumu(chat, cm, coin) : ''}
+${cm?.muzayede ? muzayedeBolumu(chat, cm, coin) : ''}`)
 }

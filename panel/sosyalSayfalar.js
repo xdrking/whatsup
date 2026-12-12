@@ -7,6 +7,7 @@ import { ANKET_AZAMI, ANKET_GUNLERI, cevrimiciMi, DURUM_AZAMI, DUZENLEME_MS, duz
 import { MAKAMLAR } from '../lib/devlet.js'
 import { NADIRLIK, nftBul } from '../lib/nft.js'
 import { OYUN_ADI } from '../lib/wrapped.js'
+import { RENKLER, rozetEmojisi } from '../lib/prestij.js'
 import { ikon } from './ikonlar.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { t, YEREL } from '../lib/dil.js'
@@ -25,7 +26,11 @@ export const sLink = (chat, yol = '', ek = {}) => `/s${yol}?${new URLSearchParam
 export const medyaLink = (chat, ad) => `/s/medya/${ad}?${q(chat)}`
 const profilLink = (chat, jid) => sLink(chat, '/profil', { id: jid })
 
-export const adi = (u) => u?.ad || (u?.jid ? t(`Üye ${u.jid.split('@')[0].slice(-4)}`, `Member ${u.jid.split('@')[0].slice(-4)}`) : t('Eski üye', 'Former member'))
+const yalinAd = (u) => u?.ad || (u?.jid ? t(`Üye ${u.jid.split('@')[0].slice(-4)}`, `Member ${u.jid.split('@')[0].slice(-4)}`) : t('Eski üye', 'Former member'))
+// Coinle alınan rozet adın yanında yazılır (Faz 109); düz metindir, her yerde çalışır.
+export const adi = (u) => (u?.rozet && rozetEmojisi(u.rozet) ? `${yalinAd(u)} ${rozetEmojisi(u.rozet)}` : yalinAd(u))
+// Coinle alınan isim rengi CSS sınıfıdır (`renk-<kod>`), CSP satır içi stili engeller.
+const isim = (u) => (u?.renk && RENKLER.some((r) => r.kod === u.renk) ? h`<span class="isim renk-${u.renk}">${adi(u)}</span>` : adi(u))
 
 export function zamanYaz(ms, now = Date.now()) {
   const fark = Math.max(0, now - ms)
@@ -119,7 +124,7 @@ ${tema ? h`<meta name="theme-color" content="${tema === 'koyu' ? '#1b2433' : '#3
 </header>
 <div class="duzen">
   <nav class="sol" aria-label="${t('Ana menü', 'Main menu')}">
-    <a class="sol-ben" href="${profilLink(chat, ben.jid)}">${avatar(chat, ben)}<span><strong>${adi(ben)}</strong>${t(h`<small>Profili gör</small>`, h`<small>View profile</small>`)}</span></a>
+    <a class="sol-ben" href="${profilLink(chat, ben.jid)}">${avatar(chat, ben)}<span><strong>${isim(ben)}</strong>${t(h`<small>Profili gör</small>`, h`<small>View profile</small>`)}</span></a>
     ${menu(sLink(chat), 'akis', 'ev', t('Haber kaynağı', 'News feed'))}
     ${menu(sLink(chat, '/ara'), 'ara', 'ara', 'Ara')}
     ${menu(sLink(chat, '/mesaj'), 'mesaj', 'mesaj', t('Mesajlar', 'Messages'), rozetSayi(sayac.dm))}
@@ -174,7 +179,7 @@ ${gundem.length ? h`<section class="kutu gundem">
 </section>
 <section class="kutu">
   <h2>Grubun zirvesi</h2>
-  ${zirve.map((u, i) => h`<a class="mini" href="${profilLink(chat, u.jid)}"><b class="sira">${i + 1}</b><span>${adi(u)}</span><small>${sayi.format(u.xp)} XP</small></a>`)}
+  ${zirve.map((u, i) => h`<a class="mini" href="${profilLink(chat, u.jid)}"><b class="sira">${i + 1}</b><span>${isim(u)}</span><small>${sayi.format(u.xp)} XP</small></a>`)}
 </section>
 <p class="dipnot">${t('Yalnızca grup üyelerine açık.', 'Open to group members only.')}</p>`
 }
@@ -284,7 +289,7 @@ function tekYorum(chat, g, y, uyeler, ben, now) {
   // Yanıta yanıt verilince yanıtlanan etiketlenir: tek seviyede kime yazıldığı belli olsun.
   const onEk = y.yanit_id && y.user_jid !== ben.jid ? `@${adi(u)} ` : ''
   return h`<div class="yorum" id="c${y.id}">${avatar(chat, u, 'kucuk')}<div class="yorum-govde">
-    <div class="balon"><a href="${profilLink(chat, u.jid)}"><strong>${adi(u)}</strong></a> ${metinCiz(chat, y.metin, uyeler)}
+    <div class="balon"><a href="${profilLink(chat, u.jid)}"><strong>${isim(u)}</strong></a> ${metinCiz(chat, y.metin, uyeler)}
       ${y.begeni ? h`<span class="yorum-ozet" title="${y.tepkiler.map((e) => `${e.tepki} ${e.n}`).join('  ')}">${y.tepkiler.slice(0, 3).map((e) => e.tepki).join('')}${y.begeni > 1 ? ` ${y.begeni}` : ''}</span>` : ''}</div>
     <div class="yorum-alt">
       ${yorumTepkiFormu(chat, y)}
@@ -317,7 +322,7 @@ function alintiKarti(chat, a, uyeler, now) {
   if (!a || a.silindi) return h`<div class="alinti silik">${t('Bu gönderi silinmiş.', 'This post was deleted.')}</div>`
   const yazan = a.user_jid ? bul(uyeler, a.user_jid) : BOT
   return h`<a class="alinti" href="${sLink(chat, '/gonderi', { id: a.id })}">
-    <span class="alinti-kim">${a.user_jid ? avatar(chat, yazan, 'mini') : ''}<strong>${adi(yazan)}</strong> <small>${zamanYaz(a.zaman, now)}</small></span>
+    <span class="alinti-kim">${a.user_jid ? avatar(chat, yazan, 'mini') : ''}<strong>${isim(yazan)}</strong> <small>${zamanYaz(a.zaman, now)}</small></span>
     ${a.metin ? h`<span class="alinti-metin">${a.metin}</span>` : ''}
     ${a.medya ? h`<img src="${medyaLink(chat, a.medya)}" alt="" loading="lazy">` : ''}
   </a>`
@@ -398,8 +403,8 @@ function govde(chat, g, uyeler, ben, now, { ustNot = '', silinebilir = true } = 
   <header>
     ${bot ? botAvatar : h`<a href="${profilLink(chat, yazan.jid)}">${avatar(chat, yazan)}</a>`}
     <div class="kim">
-      ${bot ? h`<strong>${BOT.ad}</strong>` : h`<a href="${profilLink(chat, yazan.jid)}"><strong>${adi(yazan)}</strong></a>`}
-      ${hedef ? h` <span class="ok">▸</span> <a href="${profilLink(chat, hedef.jid)}"><strong>${adi(hedef)}</strong></a>` : ''}
+      ${bot ? h`<strong>${BOT.ad}</strong>` : h`<a href="${profilLink(chat, yazan.jid)}"><strong>${isim(yazan)}</strong></a>`}
+      ${hedef ? h` <span class="ok">▸</span> <a href="${profilLink(chat, hedef.jid)}"><strong>${isim(hedef)}</strong></a>` : ''}
       <a class="zaman" href="${sLink(chat, '/gonderi', { id: g.id })}">${zamanYaz(g.zaman, now)}</a>${g.duzenlendi ? h`<span class="duzenlendi" title="${tarih.format(g.duzenlendi)}">${t(' · düzenlendi', ' · edited')}</span>` : ''}
       ${g.kaynak ? h`<span class="kaynak">· WhatsApp'tan${g.kaynak !== g.user_jid ? h` · yazan <a href="${profilLink(chat, g.kaynak)}">${adi(bul(uyeler, g.kaynak))}</a>` : ''}</span>` : ''}
     </div>
@@ -541,7 +546,7 @@ export function profilSayfasi({ chat, ben, kisi, profil, stats, seviye, rozetler
   <div class="kapak r${fnv1a(kisi.jid) % RENK}">${profil.kapak ? h`<img src="${medyaLink(chat, profil.kapak)}" alt="">` : ''}</div>
   <div class="profil-kim">
     ${avatarDurum(chat, kim, 'buyuk', now)}
-    <div><h1>${adi(kisi)}</h1>${cevrimiciMi(kisi, now) ? h`<p class="cevrimici-yazi">${t('● Çevrimiçi', '● Online')}</p>` : ''}${profil.durum ? h`<p class="durum-satir">${profil.durum}</p>` : ''}${profil.bio ? h`<p class="bio">${profil.bio}</p>` : kendim ? h`<p class="bio soluk">${t('Henüz bir şey yazmadın.', 'You have not written anything yet.')} <a href="${sLink(chat, '/ayar')}">${t('Biyografi ekle', 'Add a bio')}</a></p>` : ''}</div>
+    <div><h1>${isim(kisi)}</h1>${cevrimiciMi(kisi, now) ? h`<p class="cevrimici-yazi">${t('● Çevrimiçi', '● Online')}</p>` : ''}${profil.durum ? h`<p class="durum-satir">${profil.durum}</p>` : ''}${profil.bio ? h`<p class="bio">${profil.bio}</p>` : kendim ? h`<p class="bio soluk">${t('Henüz bir şey yazmadın.', 'You have not written anything yet.')} <a href="${sLink(chat, '/ayar')}">${t('Biyografi ekle', 'Add a bio')}</a></p>` : ''}</div>
   </div>
   <div class="profil-eylem">
     ${kendim
@@ -602,7 +607,7 @@ export function ayarSayfasi({ chat, profil, bildirim, tema = '', now = Date.now(
 export function arkadasSayfasi({ chat, uyeler, now = Date.now() }) {
   return h`<section class="kart liste-kart">
   <h2>${t(h`Arkadaşlar <small>${uyeler.length} kişi · gruptaki herkes</small>`, h`Friends <small>${uyeler.length} people · everyone in the group</small>`)}</h2>
-  <div class="arkadaslar">${uyeler.map((u) => h`<a class="arkadas" href="${profilLink(chat, u.jid)}">${avatarDurum(chat, u, 'orta', now)}<strong>${adi(u)}</strong><small>${cevrimiciMi(u, now) ? t('Çevrimiçi', 'Online') : `${u.panelde ? t('Burada', 'Here') : t('Henüz katılmadı', 'Not joined yet')} · ${zamanYaz(u.last_seen, now)}`}</small>${u.durum ? h`<small class="durum-metin">${u.durum}</small>` : ''}</a>`)}</div>
+  <div class="arkadaslar">${uyeler.map((u) => h`<a class="arkadas" href="${profilLink(chat, u.jid)}">${avatarDurum(chat, u, 'orta', now)}<strong>${isim(u)}</strong><small>${cevrimiciMi(u, now) ? t('Çevrimiçi', 'Online') : `${u.panelde ? t('Burada', 'Here') : t('Henüz katılmadı', 'Not joined yet')} · ${zamanYaz(u.last_seen, now)}`}</small>${u.durum ? h`<small class="durum-metin">${u.durum}</small>` : ''}</a>`)}</div>
 </section>`
 }
 
@@ -700,13 +705,13 @@ export function mesajListesi({ chat, konusmalar, sohbetler = [], uyeler, ben, bi
     const u = bul(uyeler, k.ile)
     const onizleme = k.son.hikaye_id ? `↩ Hikâyeye: ${k.son.metin}` : onizlemeYaz(k.son)
     return h`<a class="konusma${k.okunmamis ? ' yeni' : ''}" href="${sLink(chat, '/mesaj', { ile: k.ile })}">${avatar(chat, u)}
-      <span><strong>${adi(u)}</strong><small>${k.son.gonderen === ben.jid ? t('Sen: ', 'You: ') : ''}${onizleme}</small></span>
+      <span><strong>${isim(u)}</strong><small>${k.son.gonderen === ben.jid ? t('Sen: ', 'You: ') : ''}${onizleme}</small></span>
       <time>${zamanYaz(k.son.zaman, now)}</time>${rozetSayi(k.okunmamis)}</a>`
   }) : h`<p class="bos">${t('Henüz mesajın yok.', 'No messages yet.')}</p>`}
 </section>
 <section class="kart liste-kart">
   <h2>${t('Yeni mesaj', 'New message')}</h2>
-  ${yazilabilir.length ? h`<div class="arkadaslar kucuk">${yazilabilir.map((u) => h`<a class="arkadas" href="${sLink(chat, '/mesaj', { ile: u.jid })}">${avatar(chat, u)}<strong>${adi(u)}</strong></a>`)}</div>`
+  ${yazilabilir.length ? h`<div class="arkadaslar kucuk">${yazilabilir.map((u) => h`<a class="arkadas" href="${sLink(chat, '/mesaj', { ile: u.jid })}">${avatar(chat, u)}<strong>${isim(u)}</strong></a>`)}</div>`
     : h`<p class="bos">${t(h`Panelde senden başka kimse yok. Arkadaşların bota özelden <code>.panel kayıt</code> yazınca burada görünür.`, h`Nobody else is on the panel yet. Your friends show up here once they message the bot <code>.panel register</code> privately.`)}</p>`}
 </section>
 ${yazilabilir.length >= 2 ? h`<details class="kart liste-kart sohbet-kur">
@@ -755,7 +760,7 @@ export function sohbetSayfasi({ chat, ben, karsi, mesajlar, goruldu = 0 }) {
   const son = mesajlar.at(-1)
   const durum = son?.gonderen === ben.jid ? (goruldu >= son.id ? t('Görüldü', 'Seen') : t('Gönderildi', 'Sent')) : ''
   return h`<section class="kart sohbet">
-  <header><a class="geri" href="${sLink(chat, '/mesaj')}" aria-label="${t('Mesajlara dön', 'Back to messages')}">${ikon('geri')}</a>${avatar(chat, karsi)}<a href="${profilLink(chat, karsi.jid)}"><strong>${adi(karsi)}</strong></a></header>
+  <header><a class="geri" href="${sLink(chat, '/mesaj')}" aria-label="${t('Mesajlara dön', 'Back to messages')}">${ikon('geri')}</a>${avatar(chat, karsi)}<a href="${profilLink(chat, karsi.jid)}"><strong>${isim(karsi)}</strong></a></header>
   <div class="dm-akis" data-ile="${karsi.jid}" data-son="${son?.id ?? 0}">${mesajlar.length ? dmBalonlari(chat, mesajlar, ben) : h`<p class="bos">${t('İlk mesajı sen yaz.', 'Write the first message.')}</p>`}</div>
   <p class="dm-durum">${durum}</p>${yaziyorSatiri}
   ${karsi.panelde ? h`<form class="dm-yaz" method="post" action="/s/mesaj-yaz" enctype="multipart/form-data">
@@ -802,7 +807,7 @@ export function araSayfasi({ chat, ben, sorgu, sonuc, uyeler, now = Date.now() }
 ${temiz.length < 2 ? h`<p class="kart bos">${t('En az iki harf yaz. Türkçe harf farkı önemli değil: "sukru" da Şükrü\'yü bulur.', 'Type at least two letters. Turkish letters do not matter: "sukru" also finds Şükrü.')}</p>`
   : bos ? h`<p class="kart bos">"${t(`${temiz}" için bir şey bulunamadı.`, `Nothing found for "${temiz}".`)}</p>` : h`
 ${sonuc.kisiler.length ? h`<section class="kart liste-kart"><h2>${t('Kişiler', 'People')}</h2>
-  <div class="arkadaslar kucuk">${sonuc.kisiler.map((u) => h`<a class="arkadas" href="${profilLink(chat, u.jid)}">${avatar(chat, u)}<strong>${adi(u)}</strong></a>`)}</div></section>` : ''}
+  <div class="arkadaslar kucuk">${sonuc.kisiler.map((u) => h`<a class="arkadas" href="${profilLink(chat, u.jid)}">${avatar(chat, u)}<strong>${isim(u)}</strong></a>`)}</div></section>` : ''}
 ${sonuc.etiketler.length ? h`<section class="kart liste-kart"><h2>Etiketler</h2>
   ${sonuc.etiketler.map((e) => h`<a class="mini" href="${sLink(chat, '/etiket', { ad: e.ad })}"><span>#${e.ad}</span><small>${t(`${e.sayi} gönderi`, `${e.sayi} posts`)}</small></a>`)}</section>` : ''}
 ${sonuc.gonderiler.length ? h`<h2 class="bolum-baslik">${t('Gönderiler', 'Posts')}</h2>${sonuc.gonderiler.map((g) => gonderiCiz(chat, g, uyeler, ben, now))}` : ''}`}`
@@ -814,7 +819,7 @@ export function hikayeSayfasi({ chat, hikaye, sahip, kendim, izleyenler, uyeler,
   const sonrakiAdres = sonraki ? sLink(chat, '/hikaye', { id: sonraki }) : sLink(chat)
   return h`${serit(bildirim)}<section class="hikaye-goster" data-sonraki="${sonrakiAdres}">
   <div class="hikaye-cubuk"><span></span></div>
-  <header>${avatar(chat, sahip, 'kucuk')}<strong>${adi(sahip)}</strong><small>${zamanYaz(hikaye.zaman, now)}</small>
+  <header>${avatar(chat, sahip, 'kucuk')}<strong>${isim(sahip)}</strong><small>${zamanYaz(hikaye.zaman, now)}</small>
     <a class="kapat" href="${sLink(chat)}" aria-label="${t('Kapat', 'Turn off')}">✕</a></header>
   <img src="${sLink(chat, '/hikaye-medya', { id: hikaye.id })}" alt="">
   ${hikaye.metin ? h`<p class="hikaye-metin">${hikaye.metin}</p>` : ''}

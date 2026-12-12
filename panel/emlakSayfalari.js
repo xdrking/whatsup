@@ -3,6 +3,7 @@
 // belli olur; sayfa onu sandık kartı olarak çizer, panel/emlak.js açılışı oynatır. Betik yoksa sonuç düz görünür.
 import { bozdurmaDegeri } from '../lib/coin.js'
 import { MULKLER, YUKSELTME_ADEDI, yukseltmeSansi } from '../lib/mulk.js'
+import { BAKIM_AZAMI_GUN, BAKIM_ESIK, BAKIM_YUZDE, bakimUcreti } from '../lib/prestij.js'
 import { h } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
@@ -75,6 +76,18 @@ function sahipKarti(chat, m, kur, uyeler) {
 </article>`
 }
 
+const tarihSaat = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** Büyük mülklerin bakımı (Faz 109): ödenmezse o mülklerin kirası durur. */
+function bakimKarti(chat, b, simdi) {
+  return h`${satir('🧰', t('Günlük bakım', 'Daily upkeep'), `${sayi.format(b.gunluk)} coin`)}
+  ${satir('📅', t('Bakım ödendi', 'Upkeep paid until'), b.bitis > simdi ? tarihSaat.format(b.bitis) : t('ÖDENMEDİ · büyük mülkler kira getirmiyor', 'UNPAID · big properties earn no rent'))}
+  <form class="islem" method="post" action="/oyun/islem">${gizli(chat, 'mulk-bakim', '')}
+    <label class="alan">${t(h`<small>Kaç gün (en çok ${BAKIM_AZAMI_GUN})</small>`, h`<small>How many days (max ${BAKIM_AZAMI_GUN})</small>`)}<input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
+    <button>${t('🧰 Bakımı öde', '🧰 Pay upkeep')}</button>
+  </form>`
+}
+
 export function emlakSayfasi(veri) {
   const { chat, durum, emlak } = veri
   const e = durum.ekonomi
@@ -89,6 +102,7 @@ ${y ? sandik(y, durum.bildirim.tamam) : ''}
   <h2>${t('Tapun', 'Your deeds')}</h2>
   ${satir('🪙', t('Coinin', 'Your coins'), sayi.format(coin))}
   ${e ? satir('⏱️', t('Saatlik kira', 'Hourly rent'), xp(durum.mulkler.reduce((a, m) => a + saatlikKira(m.mulk, m.adet, e.gunKur), 0))) : ''}
+  ${emlak.bakim?.gunluk ? bakimKarti(chat, emlak.bakim, durum.simdi ?? Date.now()) : ''}
   ${durum.mulkler.length
     ? h`<div class="isler"><form class="islem duz" method="post" action="/oyun/islem">${gizli(chat, 'kira', '')}<button>${t('🏠 Kira topla', '🏠 Collect rent')}${kira ? ` · ${xp(kira)}` : ''}</button></form></div>
   <div class="mulk-liste">${durum.mulkler.map((m) => sahipKarti(chat, m, e?.gunKur, emlak.uyeler))}</div>`
@@ -101,10 +115,11 @@ ${y ? sandik(y, durum.bildirim.tamam) : ''}
   ${SATILIK.map((m) => h`<form class="pazar-kart" method="post" action="/oyun/islem">${gizli(chat, 'mulk-al', m.kod)}
     <span class="mulk-ikon" aria-hidden="true">${emoji(m.ad)}</span>
     <strong>${m.ad.replace(/^\S+\s/, '')}</strong>
-    <small>${m.kiraYuzde ? t(`saatlik ${yuzde(m.kiraYuzde)}`, `hourly ${yuzde(m.kiraYuzde)}`) : t('kira yok', 'no rent')}${e && m.kiraYuzde ? t(` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/sa`, ` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/h`) : ''}</small>
+    <small>${m.kiraYuzde ? t(`saatlik ${yuzde(m.kiraYuzde)}`, `hourly ${yuzde(m.kiraYuzde)}`) : t('kira yok', 'no rent')}${e && m.kiraYuzde ? t(` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/sa`, ` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/h`) : ''}${bakimUcreti(m) ? t(` · bakım ${bakimUcreti(m)} coin/gün`, ` · upkeep ${bakimUcreti(m)} coins/day`) : ''}</small>
     <button${coin < m.fiyat ? ' class="ikincil"' : ''}>🪙 ${m.fiyat} ${t('coin', 'coins')}${e ? h`<small>≈ ${kisa(m.fiyat * e.alisKur)} XP</small>` : ''}</button>
   </form>`)}
   </div>
+  <p class="not">${t(`${BAKIM_ESIK} coin ve üstü mülkler günde fiyatının %${BAKIM_YUZDE}'si coin bakım ister; ödenmezse kiraları durur. Alınca ilk gün bedava.`, `Properties worth ${BAKIM_ESIK}+ coins need ${BAKIM_YUZDE}% of their price in coins per day as upkeep; unpaid, their rent stops. The first day after buying is free.`)}</p>
   <p class="not">${t(h`Mülk coinle alınır. Coinin yoksa <a href="${hesapLink(chat, 'coin')}">🪙 Coin borsası</a>ndan al. Satış coin gibi günün kurunun %90'ıdır.`, h`Property is bought with coins. No coins? Get some at the <a href="${hesapLink(chat, 'coin')}">🪙 Coin exchange</a>. Like coins, it sells for 90% of today's rate.`)}</p>
 </section>
 <section class="kart hesap-kart">
