@@ -411,7 +411,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 109 (tamam):** mülk bakımı, `.süs` (isim rengi ve rozet), çete üssü, `.müzayede`. Ayrıntı aşağıda.
 - **Faz 110 (tamam):** SulyMarket katı Suly'ye, coinle satılanlar coin fiyat katına bağlandı. Ayrıntı aşağıda.
 - **Faz 111 (tamam):** kumarhanede 3D: slot, kazı, Şeker Fırtınası ve Yıldırım Kalesi efektleri (three.js). Ayrıntı aşağıda.
-- **Faz 112+:** yeni komutlar, her biri ayrı adım
+- **Faz 112 (tamam):** kumarhanede 3D rulet çarkı ve blackjack masası. Faz 111 bölümüne işlendi.
+- **Faz 113+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1888,6 +1889,8 @@ Bot sahibinin isteği. Kaynak `panel/3d/*.js`'tir (three.js, `three` ve `esbuild
 - Slot (`slot.js`): gerçek silindir makaralar, sonuç sayfadaki `.serit` son sembolünden okunur. Kazı (`kazi.js`): folyo shader'ı, para kazır, oyuncu parmakla da kazıyabilir. Şeker ve yıldırım (`kaplama.js`): tahta DOM'da kalır, üstüne kırık, para ve şeker yağmuru, enerji topu katmanı (`d.fx`).
 - Bloom bilerek yok: yazılım WebGL'de sahneyi beyaza boğdu. Canvas'ta renkli emoji `fillStyle`'ın saydamlığıyla çizilir, emojiden önce opak renk verilir.
 - Sonuç yazısı 3D bitene kadar gizlidir (`.sonuc.k3d-oyun.oynuyor`), bakiye Promise bitince sayılır.
+- **Rulet (Faz 112, `rulet.js`, bot sahibinin isteği: "gerçeğe çok yakın"):** ahşap kase, cilalı pist, sekiz saptırıcı, gerçek Avrupa sırasıyla numaralı çark, cepler arası bölmeler, altın taret. Bekleme kutusunda çark döner, top pistte ters yönde koşar; sonuç gelince top yavaşlar, saptırıcıya çarpıp düşer, bölmelere seke seke cebe girer. Fizik motoru yoktur: son bölümde topun çarka göre açısı sabit yavaşlamayla tam sunucunun sayısına (`.rulet-sayi`) varacak tur seçilerek hesaplanır, bu yüzden 3D her zaman sunucunun sonucunu gösterir. SVG çark `.rulet.k3d`'de gizlenir.
+- **Blackjack (Faz 112, `blackjack.js`):** yarım ay çuha, kart ayakkabısı, krupiyenin fiş rafı, bahis halkası. Sahne tekdir, her hamlede yeni `.kece`'yi okur (kart adı `aria-label`, kapalı kart `kapali` sınıfı, değer `small` metni) ve masadakiyle eşler: kalan kart yerinde durur, açılan kapalı kart çevrilir, bölünen kart yeni ele kayar, yeni kart ayakkabıdan uçar (ilk dağıtımda `d` sırasıyla). Krupiyenin açık kartı ya da oyuncunun ilk kartı değişince, ya da önceki el bittiyse masa süpürülür. Çift alınan elde fiş yığını ikiye katlanır, sonuçta fişler kazanana gider. Promise sabit süre değil hareketlerin bitişini bekler (yavaş cihazda kare süresi kırpıldığı için animasyon saatten geri kalır). DOM kartları ekran okuyucuya kalır, gözden gizlenir (`.kece.k3d`); sigorta notu görünür kalır. Sayfa açık elle açılırsa masa paket gelince dağıtılmadan kurulur. Kurallara dokunulmadı.
 
 ## Elle Doğrulama
 
@@ -2102,3 +2105,4 @@ Bot sahibinin isteği. Kaynak `panel/3d/*.js`'tir (three.js, `three` ve `esbuild
 195. `.müzayede` → haftanın unvanı, teklif yok; `.müzayede teklif 100` → coin düşer; başkası `.müzayede teklif 105` → "en az 110"; `.müzayede teklif 200` → ilk teklif sahibinin coini geri gelir; pazartesi `.müzayede` → "Geçen hafta X … aldı", kazananın `.profil`'inde unvan
 196. Grupta en çok Suly tutanın 50.000 Suly'si varken `.sulymarket` → "taban x…" satırı 4'ün altında, `.sulymarket al 11` güvenlik duvarını alır; birine 200.000 coin verilince SulyMarket fiyatları değişmez
 197. Birinin 150.000 coini varken `.coinmarket` → "📈 Coin fiyat katı: x12,2", ürünler katlı; `.mülk` evi 183 coin yazar, `.mülk al ev` 183 coin düşer, `.mülk sat ev` taban fiyattan öder; panelde Coin Market ve Emlak aynı fiyatları ve katı gösterir; coinler harcanınca kat düşer
+198. Panelde Rulet → ÇEVİR: 3D çark döner, top pistte koşar; sonuçta top yavaşlar, seke seke cebe girer, durduğu cep sonuç yazısındaki sayıdır, kazanınca cep parlar. Blackjack → MASAYA OTUR: kartlar ayakkabıdan sırayla uçar, krupiyenin ikinci kartı kapalı; KART yalnızca yeni kartı getirir, DUR'da kapalı kart çevrilir; ÇİFT'te fişler katlanır; BÖL'de kart yan ele kayar, sıradaki elin altı parlar; kazanınca fişler gelir. Sayfayı yenile → masa aynı halde. Telefonda yatay taşma yok; hareketi azalt açıkken eski 2D görünüm

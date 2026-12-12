@@ -1431,6 +1431,15 @@ main.degisti .oyun-kutu { animation: none; }
 .kazi-3d.kaziyor { touch-action: none; }
 .kazi-bekle { width: 100%; }
 .kumarhane .izgara.kazi.k3d-gizli { display: none; }
+/* 3D rulet: çark masa kadar geniştir, SVG çark gizlenir. */
+.rulet.k3d { width: min(100%, 30rem); aspect-ratio: auto; border-radius: 22px; filter: none; }
+.rulet.k3d > :not(.k3d-alan) { display: none; }
+.rulet.k3d .k3d-alan { aspect-ratio: 1 / .82; }
+/* 3D blackjack: kartlar ve yazılar ekran okuyucuya kalır, gözden gizlenir; sahne keçenin yerini alır. */
+.kece.k3d { padding: 0; background: none; box-shadow: 0 18px 40px rgb(0 0 0 / .55); border-radius: 22px; overflow: hidden; }
+.kece.k3d .k3d-alan { aspect-ratio: 4 / 3; border-radius: 22px; }
+.kece.k3d > p.not { margin: .4rem 0 .6rem; }
+.kece.k3d > :not(.k3d-alan, p.not) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .k3d-kaplama { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; overflow: hidden; }
 /* Sonuç yazısı 3D oynatma bitene kadar gizlidir; süre Promise'e bağlıdır, CSS gecikmesi kullanılmaz. */
 .sonuc.k3d-oyun .gecikmeli { animation: none; opacity: 1; }
