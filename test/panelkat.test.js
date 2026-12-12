@@ -27,6 +27,7 @@ getDb().exec(`
   INSERT INTO ekonomi (chat_jid, day, arz, kur) VALUES ('${GRUP}', '${gun}', 3000000000, 30000000);
   INSERT INTO kripto_fiyat (sembol, usd, zaman) VALUES ('BTC', 100000, ${Date.now()});
   INSERT INTO faiz (chat_jid, oran) VALUES ('${GRUP}', 0);
+  INSERT INTO kripto (chat_jid, user_jid, birim) VALUES ('${GRUP}', '111@lid', 5000000000000), ('${GRUP}', '${BOT}', 100000000000000000);
 `)
 panelKaydet({ uyelikler: [{ chatJid: GRUP, userJid: '111@lid' }], numara: '905551112233', lid: '111', sifre: await sifreHashle('s') })
 
@@ -54,4 +55,19 @@ test('panel hiç işlem yapılmadan açılsa da SulyMarket katı WhatsApp\'takiy
   const whatsappKat = sulyMarketKati({ chatJid: GRUP })
   assert.ok(whatsappKat > 1, 'deneme verisi katı 1\'in üstüne çıkarmalı')
   assert.equal(panelKat, whatsappKat)
+})
+
+test('Coin Market ve Emlak sayfaları coin fiyat katıyla açılır', async () => {
+  getDb().prepare('INSERT OR REPLACE INTO coin (chat_jid, user_jid, bakiye, toplu_hak) VALUES (?, ?, ?, 0)').run(GRUP, '111@lid', 150_000)
+  const giris = await fetch(`${adres}/giris`, {
+    method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ kimlik: '905551112233', sifre: 's' }),
+  })
+  const Cookie = giris.headers.get('set-cookie').split(';')[0]
+  for (const yol of ['coinmarket', 'emlak']) {
+    const yanit = await fetch(`${adres}/oyun/${yol}?grup=${encodeURIComponent(GRUP)}`, { headers: { Cookie } })
+    assert.equal(yanit.status, 200, yol)
+    const html = await yanit.text()
+    assert.match(html, /x12,2|x12\.2/, `${yol} katı yazmalı`)
+  }
 })

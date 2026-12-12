@@ -19,11 +19,11 @@ export default {
   usage: t('.müzayede  —  .müzayede teklif <coin>', '.gavel  —  .gavel bid <coins>'),
   details: t([
     `Her hafta (pazartesi başlar) tek bir unvan açık artırmaya çıkar; bu unvanlar yalnızca müzayededen gelir: ${LOTLAR.map((l) => l.unvan).join(', ')}.`,
-    `Açılış ${MUZAYEDE_ACILIS} coin, her teklif öncekinden en az %${MUZAYEDE_ARTIS} yüksek olmalı. Coin teklifte alınır, geçilen teklif sahibine geri döner.`,
+    `Açılış taban ${MUZAYEDE_ACILIS} coin (coin fiyat katıyla çarpılır), her teklif öncekinden en az %${MUZAYEDE_ARTIS} yüksek olmalı. Coin teklifte alınır, geçilen teklif sahibine geri döner.`,
     'Hafta bitince en yüksek teklif sahibi unvanı alır (var olan unvanın yerine geçer), ödenen coin yanar. Unvan haftanın ilk `.müzayede` okumasında verilir.',
   ], [
     `Every week (starting Monday) a single title goes up for auction; these titles only come from here: ${LOTLAR.map((l) => l.unvan).join(', ')}.`,
-    `Opening bid ${MUZAYEDE_ACILIS} coins, each bid at least ${MUZAYEDE_ARTIS}% above the last. Coins are taken on bidding, an outbid bidder gets theirs back.`,
+    `Opening bid base ${MUZAYEDE_ACILIS} coins (times the coin price multiplier), each bid at least ${MUZAYEDE_ARTIS}% above the last. Coins are taken on bidding, an outbid bidder gets theirs back.`,
     'When the week ends the top bidder gets the title (replacing their current one), the coins are burned. The title is handed over on the first `.gavel` read of the new week.',
   ]),
   category: 'ekonomi',

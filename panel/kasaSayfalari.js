@@ -2,7 +2,7 @@
 // Kasa açılışı ve çark sonucu işlem anında sunucuda belli olur; sayfa onları kart olarak çizer, panel/kasa.js oynatır.
 // Betik yoksa sonuç düz görünür.
 import { EKSTRA_GUNLUK, ODULLER as CARK_ODULLERI, UCRETSIZ_HAK } from '../lib/cark.js'
-import { COIN_URUNLERI } from '../lib/coin.js'
+import { COIN_URUNLERI, katliCoin } from '../lib/coin.js'
 import { KASALAR, RENKLER } from '../lib/sandik.js'
 import { RENKLER as ISIM_RENKLERI, ROZETLER } from '../lib/prestij.js'
 import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
@@ -178,13 +178,14 @@ export function carkSayfasi(veri) {
 /** İsim rengi ve rozet (Faz 109). Form `urun` alanı "renk:altin" taşır. */
 function susBolumu(chat, cm, coin) {
   const { sus } = cm
+  const fiyat = (o) => katliCoin(o.fiyat, cm.kat)
   const oge = (tur, o, sahip, secili) => h`<div class="market-urun sus-urun">
     <span>${tur === 'renk' ? h`<span class="sus-ornek renk-${o.kod}">Aa</span> ` : `${o.emoji} `}${o.ad}</span>
     ${secili
       ? h`<form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'sus-tak', `${tur}:`)}<button class="ikincil">${t('✅ Takılı · çıkar', '✅ Worn · remove')}</button></form>`
       : sahip
         ? h`<form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'sus-tak', `${tur}:${o.kod}`)}<button>${t('Tak', 'Wear')}</button></form>`
-        : h`<form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'sus-al', `${tur}:${o.kod}`)}<button class="${coin >= o.fiyat ? '' : 'ikincil'}">🪙 ${sayi.format(o.fiyat)}</button></form>`}
+        : h`<form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'sus-al', `${tur}:${o.kod}`)}<button class="${coin >= fiyat(o) ? '' : 'ikincil'}">🪙 ${sayi.format(fiyat(o))}</button></form>`}
   </div>`
   return h`<section class="kart hesap-kart">
   <h2>${t('🎨 İsim rengi ve rozet', '🎨 Name color and badge')}</h2>
@@ -219,9 +220,10 @@ export function coinMarketSayfasi(veri) {
 <section class="kart hesap-kart">
   <h2>${t('Ürünler', 'Items')}</h2>
   ${satir('🪙', t('Coinin', 'Your coins'), sayi.format(coin))}
+  ${cm.kat > 1 ? satir('📈', t('Fiyat katı', 'Price multiplier'), `x${sayi.format(cm.kat)}`) : ''}
   <div class="market-liste">${COIN_URUNLERI.map((u, i) => h`<form class="market-urun" method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'coinmarket-al', i + 1)}
     <span>${u.ad.replace(/`/g, '')}</span>
-    ${u.topluHaciz ? h`<small>${t('WhatsApp\'ta .hacizall', '.seizeall on WhatsApp')}</small>` : h`<button class="${coin >= u.fiyat ? '' : 'ikincil'}">🪙 ${u.fiyat}</button>`}
+    ${u.topluHaciz ? h`<small>${t('WhatsApp\'ta .hacizall', '.seizeall on WhatsApp')}</small>` : h`<button class="${coin >= katliCoin(u.fiyat, cm.kat) ? '' : 'ikincil'}">🪙 ${sayi.format(katliCoin(u.fiyat, cm.kat))}</button>`}
   </form>`)}</div>
   <p class="not">${t(h`Coinin yoksa <a href="${hesapLink(chat, 'coin')}">🪙 Coin borsası</a>ndan al.`, h`No coins? Get some at the <a href="${hesapLink(chat, 'coin')}">🪙 Coin exchange</a>.`)}</p>
 </section>

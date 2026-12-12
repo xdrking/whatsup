@@ -93,10 +93,16 @@ test('çete üssü: coinle yükselir, güce eklenir, savunan kasadan az kaptır�
   ceteKur({ chatJid: chat, userJid: 'l@s', ad: 'Kurtlar', anahtar: 'kurtlar', now: T })
   assert.ok(usYukselt({ chatJid: chat, userJid: 'yok@s' }).ceteYok)
   assert.ok(usYukselt({ chatJid: chat, userJid: 'l@s' }).yetersiz)
-  coinAyarla({ chatJid: chat, userJid: 'l@s', adet: 10_000 })
-  for (const u of US_SEVIYELERI) assert.equal(usYukselt({ chatJid: chat, userJid: 'l@s' }).seviye, u.seviye)
+  coinAyarla({ chatJid: chat, userJid: 'l@s', adet: 100_000 })
+  let odenen = 0
+  for (const u of US_SEVIYELERI) {
+    const s = usYukselt({ chatJid: chat, userJid: 'l@s' })
+    assert.equal(s.seviye, u.seviye)
+    assert.ok(s.fiyat >= u.fiyat, 'coin fiyat katı tabanın altına inmez')
+    odenen += s.fiyat
+  }
   assert.ok(usYukselt({ chatJid: chat, userJid: 'l@s' }).tavan)
-  assert.equal(coinDurumu(chat, 'l@s').bakiye, 10_000 - US_SEVIYELERI.reduce((a, u) => a + u.fiyat, 0))
+  assert.equal(coinDurumu(chat, 'l@s').bakiye, 100_000 - odenen)
   const d = ceteDurumu({ chatJid: chat, userJid: 'l@s', now: T })
   assert.equal(d.us, 5)
   assert.equal(ganimetYuzdesi(20, 5), 10)
@@ -105,14 +111,14 @@ test('çete üssü: coinle yükselir, güce eklenir, savunan kasadan az kaptır�
 
 test('müzayede: geçilen iade edilir, kendi teklifini artıran farkı öder, hafta bitince unvan verilir', () => {
   const chat = 'm@g.us'
-  for (const u of ['a@s', 'b@s']) { uyeEkle(chat, u); coinAyarla({ chatJid: chat, userJid: u, adet: 1000 }) }
+  for (const u of ['a@s', 'b@s']) { uyeEkle(chat, u); coinAyarla({ chatJid: chat, userJid: u, adet: 500 }) }
   assert.ok(muzayedeTeklif({ chatJid: chat, userJid: 'a@s', teklif: MUZAYEDE_ACILIS - 1, now: T }).dusuk)
-  assert.equal(muzayedeTeklif({ chatJid: chat, userJid: 'a@s', teklif: 100, now: T }).bakiye, 900)
+  assert.equal(muzayedeTeklif({ chatJid: chat, userJid: 'a@s', teklif: 100, now: T }).bakiye, 400)
   assert.equal(muzayedeTeklif({ chatJid: chat, userJid: 'b@s', teklif: 105, now: T }).asgari, asgariTeklif(100))
   const b = muzayedeTeklif({ chatJid: chat, userJid: 'b@s', teklif: 200, now: T })
   assert.equal(b.gecilen, 'a@s')
-  assert.equal(coinDurumu(chat, 'a@s').bakiye, 1000)
-  assert.equal(muzayedeTeklif({ chatJid: chat, userJid: 'b@s', teklif: 300, now: T }).bakiye, 700)
+  assert.equal(coinDurumu(chat, 'a@s').bakiye, 500)
+  assert.equal(muzayedeTeklif({ chatJid: chat, userJid: 'b@s', teklif: 300, now: T }).bakiye, 200)
   assert.equal(muzayedeTeklif({ chatJid: chat, userJid: 'a@s', teklif: 2000, now: T }).gereken, 2000)
 
   const d = muzayedeDurumu({ chatJid: chat, now: T })
@@ -121,7 +127,22 @@ test('müzayede: geçilen iade edilir, kendi teklifini artıran farkı öder, ha
   const sonra = muzayedeDurumu({ chatJid: chat, now: T + 7 * GUN })
   assert.equal(sonra.kapanan.length, 1)
   assert.equal(marketDurumu(chat, 'b@s', T + 7 * GUN).unvan, lot.unvan)
-  assert.equal(coinDurumu(chat, 'b@s').bakiye, 700)
+  assert.equal(coinDurumu(chat, 'b@s').bakiye, 200)
   assert.equal(muzayedeDurumu({ chatJid: chat, now: T + 7 * GUN }).kapanan.length, 0)
   assert.equal(sonra.enYuksek, null)
+})
+
+test('coin fiyat katı: coin servetiyle karekök büyür, bot sayılmaz, tabanın altına inmez', async () => {
+  const { coinKati, katliCoin } = await import('../lib/coin.js')
+  assert.equal(coinKati([]), 1)
+  assert.equal(coinKati([500]), 1)
+  assert.equal(coinKati([150_000]), 12.2, 'tek başına 150 bin coin')
+  assert.equal(coinKati(Array(10).fill(10_000)), 10)
+  assert.equal(katliCoin(15, 12.2), 183)
+
+  const chat = 'k@g.us'
+  uyeEkle(chat, 'z@s')
+  coinAyarla({ chatJid: chat, userJid: 'z@s', adet: 150_000 })
+  const ev = mulkBul('ev')
+  assert.equal(mulkAl({ chatJid: chat, userJid: 'z@s', mulk: ev, now: T }).fiyat, katliCoin(15, coinKati([150_000])))
 })

@@ -1,8 +1,8 @@
 import { sureYaz } from './cark.js'
-import { BOZDURMA_YUZDESI, bozdurmaDegeri, COIN_TABAN, COIN_URUNLERI } from '../lib/coin.js'
+import { BOZDURMA_YUZDESI, bozdurmaDegeri, COIN_TABAN, COIN_URUNLERI, katliCoin } from '../lib/coin.js'
 import { requireGroup } from '../lib/group.js'
 import { binlik, xpButcesi } from '../lib/sayi.js'
-import { coinAl, coinDurumu, coinMarketAl, coinSat, ekonomiDurumu, getStats, sigortaBitisi } from '../lib/stats.js'
+import { coinAl, coinDurumu, coinFiyatKatiOku, coinMarketAl, coinSat, ekonomiDurumu, getStats, sigortaBitisi } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import { KASALAR } from '../lib/sandik.js'
 import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
@@ -80,13 +80,13 @@ export default {
         const urun = COIN_URUNLERI[Number(args[1]) - 1]
         if (!urun) return await yaz(t(`🪙 Ürün numarası yaz: \`.coinmarket al 1\` (1-${COIN_URUNLERI.length})`, `🪙 Write an item number: \`.coinmarket buy 1\` (1-${COIN_URUNLERI.length})`))
 
-        if (urun.topluHaciz) return await yaz(t(`⚖️ Bu ürün satın alınmaz, \`.hacizall\` yazınca ${urun.fiyat} coin düşer ve hemen işler.`, `⚖️ This item isn\'t bought, typing \`.seizeall\` spends ${urun.fiyat} coins and works right away.`))
+        if (urun.topluHaciz) return await yaz(t(`⚖️ Bu ürün satın alınmaz, \`.hacizall\` yazınca ${katliCoin(urun.fiyat, coinFiyatKatiOku(from))} coin düşer ve hemen işler.`, `⚖️ This item isn\'t bought, typing \`.seizeall\` spends ${katliCoin(urun.fiyat, coinFiyatKatiOku(from))} coins and works right away.`))
 
         const s = coinMarketAl({ chatJid: from, userJid: sender, urun })
         if (!s) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
         if (s.zatenVar) return await yaz(t('🪙 Bu unvan zaten sende.', '🪙 You already have this title.'))
         if (s.gereksiz) return await yaz(urun.hapisAf ? t('🪙 Hapiste değilsin, coin harcanmadı.', "🪙 You're not in jail, no coins spent.") : t('🪙 Kumar tavanına takılmadın, coin harcanmadı.', "🪙 You haven't hit the gambling cap, no coins spent."))
-        if (s.yetersiz) return await yaz(t(`🪙 ${urun.fiyat} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `🪙 You need ${urun.fiyat} coins. You have: ${binlik(s.bakiye)}`))
+        if (s.yetersiz) return await yaz(t(`🪙 ${binlik(s.fiyat)} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `🪙 You need ${binlik(s.fiyat)} coins. You have: ${binlik(s.bakiye)}`))
         return await yaz(t(`🪙 *${urun.ad}* satın alındı.\n💰 Kalan coin: ${binlik(s.bakiye)}`, `🪙 Bought *${urun.ad}*.\n💰 Coins left: ${binlik(s.bakiye)}`))
       }
 
@@ -94,11 +94,13 @@ export default {
       const ekonomi = ekonomiDurumu({ chatJid: from })
       if (!ekonomi) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
       const sigorta = sigortaBitisi(from, sender)
+      const kat = coinFiyatKatiOku(from)
       await yaz([
         '🪙 *Coin Market*',
         t(`Alış: 1 coin = ${binlik(ekonomi.alisKur)} XP  •  Bozdurma: ${binlik(bozdurmaDegeri(1, ekonomi.bozdurmaKur))} XP`, `Buy: 1 coin = ${binlik(ekonomi.alisKur)} XP  •  Cash-in: ${binlik(bozdurmaDegeri(1, ekonomi.bozdurmaKur))} XP`),
         '',
-        ...COIN_URUNLERI.map((u, i) => t(`${i + 1}. ${u.ad} — ${u.fiyat} coin`, `${i + 1}. ${u.ad} — ${u.fiyat} coins`)),
+        ...(kat > 1 ? [t(`📈 Coin fiyat katı: x${String(kat).replace('.', ',')} (taban fiyatlar en zenginlerin coin servetiyle büyür)`, `📈 Coin price multiplier: x${kat} (base prices grow with the richest members' coin wealth)`)] : []),
+        ...COIN_URUNLERI.map((u, i) => t(`${i + 1}. ${u.ad} — ${binlik(katliCoin(u.fiyat, kat))} coin`, `${i + 1}. ${u.ad} — ${binlik(katliCoin(u.fiyat, kat))} coins`)),
         '',
         t('🎁 *Kasalar* (kasa / anahtar)', '🎁 *Cases* (case / key)'),
         ...KASALAR.map((k) => t(`T${k.tier} ${k.ad} — ${kasaFiyati(k.tier)} / ${anahtarFiyati(k.tier)} coin`, `T${k.tier} ${k.ad} — ${kasaFiyati(k.tier)} / ${anahtarFiyati(k.tier)} coins`)),

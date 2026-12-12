@@ -1,7 +1,7 @@
 // Panelin Emlak sayfası: mülk alma, satma, devretme ve efsaneviye yükseltme. Kurallar `lib/stats.js`'tedir
 // (mulkAl, mulkSat, mulkDevret, mulkYukselt), burada yalnızca HTML çizilir. Yükseltmenin sonucu işlem anında
 // belli olur; sayfa onu sandık kartı olarak çizer, panel/emlak.js açılışı oynatır. Betik yoksa sonuç düz görünür.
-import { bozdurmaDegeri } from '../lib/coin.js'
+import { bozdurmaDegeri, katliCoin } from '../lib/coin.js'
 import { MULKLER, YUKSELTME_ADEDI, yukseltmeSansi } from '../lib/mulk.js'
 import { BAKIM_AZAMI_GUN, BAKIM_ESIK, BAKIM_YUZDE, bakimUcreti } from '../lib/prestij.js'
 import { h } from './sayfalar.js'
@@ -111,12 +111,13 @@ ${y ? sandik(y, durum.bildirim.tamam) : ''}
 </section>
 <section class="kart hesap-kart">
   <h2>${t('Emlak piyasası', 'Property market')}</h2>
+  ${emlak.kat > 1 ? h`<p class="not">${t(`📈 Fiyat katı x${sayi.format(emlak.kat)}: alış fiyatı en zenginlerin coin servetiyle büyür. Kira ve satış taban fiyattandır.`, `📈 Price multiplier x${sayi.format(emlak.kat)}: buying prices grow with the richest members' coin wealth. Rent and sale use the base price.`)}</p>` : ''}
   <div class="mulk-pazar">
   ${SATILIK.map((m) => h`<form class="pazar-kart" method="post" action="/oyun/islem">${gizli(chat, 'mulk-al', m.kod)}
     <span class="mulk-ikon" aria-hidden="true">${emoji(m.ad)}</span>
     <strong>${m.ad.replace(/^\S+\s/, '')}</strong>
-    <small>${m.kiraYuzde ? t(`saatlik ${yuzde(m.kiraYuzde)}`, `hourly ${yuzde(m.kiraYuzde)}`) : t('kira yok', 'no rent')}${e && m.kiraYuzde ? t(` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/sa`, ` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/h`) : ''}${bakimUcreti(m) ? t(` · bakım ${bakimUcreti(m)} coin/gün`, ` · upkeep ${bakimUcreti(m)} coins/day`) : ''}</small>
-    <button${coin < m.fiyat ? ' class="ikincil"' : ''}>🪙 ${m.fiyat} ${t('coin', 'coins')}${e ? h`<small>≈ ${kisa(m.fiyat * e.alisKur)} XP</small>` : ''}</button>
+    <small>${m.kiraYuzde ? t(`saatlik ${yuzde(m.kiraYuzde)}`, `hourly ${yuzde(m.kiraYuzde)}`) : t('kira yok', 'no rent')}${e && m.kiraYuzde ? t(` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/sa`, ` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/h`) : ''}${bakimUcreti(m) ? t(` · bakım ${katliCoin(bakimUcreti(m), emlak.kat)} coin/gün`, ` · upkeep ${katliCoin(bakimUcreti(m), emlak.kat)} coins/day`) : ''}</small>
+    <button${coin < katliCoin(m.fiyat, emlak.kat) ? ' class="ikincil"' : ''}>🪙 ${sayi.format(katliCoin(m.fiyat, emlak.kat))} ${t('coin', 'coins')}${e ? h`<small>≈ ${kisa(katliCoin(m.fiyat, emlak.kat) * e.alisKur)} XP</small>` : ''}</button>
   </form>`)}
   </div>
   <p class="not">${t(`${BAKIM_ESIK} coin ve üstü mülkler günde fiyatının %${BAKIM_YUZDE}'si coin bakım ister; ödenmezse kiraları durur. Alınca ilk gün bedava.`, `Properties worth ${BAKIM_ESIK}+ coins need ${BAKIM_YUZDE}% of their price in coins per day as upkeep; unpaid, their rent stops. The first day after buying is free.`)}</p>

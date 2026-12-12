@@ -1,10 +1,10 @@
 import { requireGroup, requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
-import { BOZDURMA_YUZDESI } from '../lib/coin.js'
+import { BOZDURMA_YUZDESI, katliCoin } from '../lib/coin.js'
 import { ambargoMesaji } from '../lib/devlet.js'
 import { EFSANE_KIRA_KATI, KIRA_AZAMI_SAAT, MULKLER, mulkCoz, YUKSELTME_ADEDI, yukseltmeSansi } from '../lib/mulk.js'
 import { binlik } from '../lib/sayi.js'
 import { BAKIM_AZAMI_GUN, BAKIM_ESIK, BAKIM_YUZDE, bakimUcreti } from '../lib/prestij.js'
-import { bakimDurumu, bakimOde, botHesabiMi, kiraTopla, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYukselt } from '../lib/stats.js'
+import { bakimDurumu, bakimOde, botHesabiMi, coinFiyatKatiOku, kiraTopla, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYukselt } from '../lib/stats.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
@@ -145,7 +145,7 @@ export default {
           const s = mulkAl({ chatJid: from, userJid: sender, mulk })
           if (!s) return await yaz(KAPALI)
           if (s.satilmaz) return await yaz(t(`✨ ${mulk.ad} satın alınmaz, yükseltmeyle çıkar: \`.mülk yükselt ${mulk.taban}\``, `✨ ${mulk.ad} can\'t be bought, it comes from upgrading: \`.property upgrade ${mulk.adlar[0].replace(/^legendary/, '')}\``))
-          if (s.yetersiz) return await yaz(t(`🏠 ${mulk.fiyat} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `🏠 You need ${mulk.fiyat} coins. You have: ${binlik(s.bakiye)}`))
+          if (s.yetersiz) return await yaz(t(`🏠 ${binlik(s.fiyat)} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `🏠 You need ${binlik(s.fiyat)} coins. You have: ${binlik(s.bakiye)}`))
           return await yaz(t(`🏠 *${mulk.ad}* senin! (${s.adet} tane)\n🪙 Kalan coin: ${binlik(s.bakiye)}`, `🏠 *${mulk.ad}* is yours! (${s.adet} owned)\n🪙 Coins left: ${binlik(s.bakiye)}`))
         }
 
@@ -160,10 +160,13 @@ export default {
       }
 
       const mulkler = mulkDurumu({ chatJid: from, userJid: sender })
+      const kat = coinFiyatKatiOku(from)
+      const kf = (n) => binlik(katliCoin(n, kat))
       await yaz([
         t('🏠 *Emlak*', '🏠 *Real Estate*'),
+        ...(kat > 1 ? [t(`📈 Coin fiyat katı: x${String(kat).replace('.', ',')} (taban fiyatlar en zenginlerin coin servetiyle büyür)`, `📈 Coin price multiplier: x${kat} (base prices grow with the richest members' coin wealth)`), t('Kira ve satış taban fiyattan hesaplanır.', 'Rent and sale use the base price.')] : []),
         '',
-        ...MULKLER.filter((m) => !m.efsane).map((m) => t(`${m.ad} — ${m.fiyat} coin, ${kiraYaz(m)}${bakimUcreti(m) ? `, bakım ${bakimUcreti(m)}/gün` : ''}`, `${m.ad} — ${m.fiyat} coins, ${kiraYaz(m)}${bakimUcreti(m) ? `, upkeep ${bakimUcreti(m)}/day` : ''}`)),
+        ...MULKLER.filter((m) => !m.efsane).map((m) => t(`${m.ad} — ${kf(m.fiyat)} coin, ${kiraYaz(m)}${bakimUcreti(m) ? `, bakım ${kf(bakimUcreti(m))}/gün` : ''}`, `${m.ad} — ${kf(m.fiyat)} coins, ${kiraYaz(m)}${bakimUcreti(m) ? `, upkeep ${kf(bakimUcreti(m))}/day` : ''}`)),
         '',
         t(`*Efsanevi* (satılmaz, \`.mülk yükselt\` ile ${YUKSELTME_ADEDI} taneden çıkar)`, `*Legendary* (not for sale, comes from ${YUKSELTME_ADEDI} with \`.property upgrade\`)`),
         ...MULKLER.filter((m) => m.efsane).map((m) => t(`${m.ad} — ${m.fiyat} coin değerinde, ${kiraYaz(m)}`, `${m.ad} — worth ${m.fiyat} coins, ${kiraYaz(m)}`)),

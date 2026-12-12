@@ -1,7 +1,8 @@
 import { requireGroup } from '../lib/group.js'
 import { RENKLER, ROZETLER, susTuru } from '../lib/prestij.js'
 import { binlik } from '../lib/sayi.js'
-import { coinDurumu, susAl, susDurumu, susTak } from '../lib/stats.js'
+import { coinDurumu, coinFiyatKatiOku, susAl, susDurumu, susTak } from '../lib/stats.js'
+import { katliCoin } from '../lib/coin.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
@@ -42,7 +43,7 @@ export default {
         if (!s) return await yaz(KAPALI)
         if (s.yok) return await yaz(t('🎨 Böyle bir süs yok, liste için `.süs`.', '🎨 No such style, see `.style` for the list.'))
         if (s.zatenVar) return await yaz(t('🎨 Bu sende zaten var, takmak için `.süs tak`.', '🎨 You already own it, use `.style wear` to wear it.'))
-        if (s.yetersiz) return await yaz(t(`🎨 Coinin yetmiyor. Senin coinin: ${binlik(s.bakiye)}`, `🎨 Not enough coins. You have: ${binlik(s.bakiye)}`))
+        if (s.yetersiz) return await yaz(t(`🎨 ${binlik(s.fiyat)} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `🎨 You need ${binlik(s.fiyat)} coins. You have: ${binlik(s.bakiye)}`))
         return await yaz(t(`🎨 *${s.oge.emoji ?? ''}${s.oge.emoji ? ' ' : ''}${s.oge.ad}* alındı ve takıldı.\n🪙 Kalan coin: ${binlik(s.bakiye)}`, `🎨 Bought and wearing *${s.oge.emoji ?? ''}${s.oge.emoji ? ' ' : ''}${s.oge.ad}*.\n🪙 Coins left: ${binlik(s.bakiye)}`))
       }
 
@@ -56,15 +57,16 @@ export default {
       }
 
       const d = susDurumu(from, sender)
+      const kat = coinFiyatKatiOku(from)
       const isaret = (liste, kod, secili) => (kod === secili ? '✅' : liste.includes(kod) ? '☑️' : '▫️')
       return await yaz([
         t('🎨 *Süs dükkânı*', '🎨 *Style shop*'),
         '',
         t('*İsim renkleri* (panelde adın)', '*Name colors* (your name in the panel)'),
-        ...RENKLER.map((r) => `${isaret(d.renkler, r.kod, d.renk)} ${r.ad} — ${binlik(r.fiyat)} ${t('coin', 'coins')}`),
+        ...RENKLER.map((r) => `${isaret(d.renkler, r.kod, d.renk)} ${r.ad} — ${binlik(katliCoin(r.fiyat, kat))} ${t('coin', 'coins')}`),
         '',
         t('*Rozetler*', '*Badges*'),
-        ...ROZETLER.map((r) => `${isaret(d.rozetler, r.kod, d.rozet)} ${r.emoji} ${r.ad} — ${binlik(r.fiyat)} ${t('coin', 'coins')}`),
+        ...ROZETLER.map((r) => `${isaret(d.rozetler, r.kod, d.rozet)} ${r.emoji} ${r.ad} — ${binlik(katliCoin(r.fiyat, kat))} ${t('coin', 'coins')}`),
         '',
         t(`✅ takılı  ☑️ sende  •  🪙 Coinin: ${binlik(coinDurumu(from, sender).bakiye)}`, `✅ worn  ☑️ owned  •  🪙 Your coins: ${binlik(coinDurumu(from, sender).bakiye)}`),
         KULLANIM,

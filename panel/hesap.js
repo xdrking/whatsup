@@ -11,7 +11,7 @@ import { nftBul } from '../lib/nft.js'
 import {
   bankaCek, bankaDurumu, bankaYatir, calis, claimDaily, coinAl, coinDurumu, coinPiyasasi, coinSat, ekonomiDurumu, faizDurumu, getStats,
   fidyeDurumu, fidyeOde, firarEt, hapisDurumu, karaborsaAl, karaborsaDurumu, kiraTopla, kriptoAl, kriptoDurumu, kriptoSat,
-  bakimDurumu, bakimOde, muzayedeDurumu, muzayedeTeklif, susAl, susDurumu, susTak,
+  bakimDurumu, bakimOde, coinFiyatKatiOku, muzayedeDurumu, muzayedeTeklif, susAl, susDurumu, susTak,
   carkDurumu, carkOyna, coinMarketAl, sandikAc, sandikAl, sandikDevret, sandikDurumu,
   krediCek, krediDurumu, krediOde, maskeBitisi, maskeTak, meslekDurumu, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYukselt, nftAl, nftBoz, nftListesi, pasaportKullan, rusvetVer, servetDurumu, sulyPiyasasi,
 } from '../lib/stats.js'
@@ -183,7 +183,7 @@ const ISLEMLER = {
     const s = mulkAl({ chatJid: chat, userJid: user, mulk })
     if (!s) return hata(TAPU_KAPALI)
     if (s.satilmaz) return hata(t(`${mulk.ad} satın alınmaz, ${YUKSELTME_ADEDI} taneden yükseltmeyle çıkar.`, `${mulk.ad} cannot be bought, it comes from upgrading ${YUKSELTME_ADEDI} of them.`))
-    if (s.yetersiz) return hata(`${mulk.fiyat} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`)
+    if (s.yetersiz) return hata(t(`${sayi.format(s.fiyat)} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`, `You need ${sayi.format(s.fiyat)} coins, you have ${sayi.format(s.bakiye)}.`))
     return tamam(t(`${mulk.ad} senin! ${s.adet} tane oldu. Kalan coin: ${sayi.format(s.bakiye)}`, `${mulk.ad} is yours! You own ${s.adet}. Coins left: ${sayi.format(s.bakiye)}`))
   },
 
@@ -274,7 +274,7 @@ const ISLEMLER = {
     if (!s) return hata(t('Süs dükkânı şu an kapalı.', 'The style shop is closed right now.'))
     if (s.yok) return hata(t('Böyle bir süs yok.', 'No such style.'))
     if (s.zatenVar) return hata(t('Bu sende zaten var.', 'You already own it.'))
-    if (s.yetersiz) return hata(t(`Coinin yetmiyor, sende ${sayi.format(s.bakiye)} var.`, `Not enough coins, you have ${sayi.format(s.bakiye)}.`))
+    if (s.yetersiz) return hata(t(`${sayi.format(s.fiyat)} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`, `You need ${sayi.format(s.fiyat)} coins, you have ${sayi.format(s.bakiye)}.`))
     return tamam(t(`${s.oge.emoji ?? ''} ${s.oge.ad} alındı ve takıldı.`, `Bought and wearing ${s.oge.emoji ?? ''} ${s.oge.ad}.`))
   },
 
@@ -306,7 +306,7 @@ const ISLEMLER = {
     if (!s) return hata(t('Coin market şu an kapalı.', 'The coin market is closed right now.'))
     if (s.zatenVar) return hata(t('Bu unvan zaten sende.', 'You already have this title.'))
     if (s.gereksiz) return hata(urun.hapisAf ? t('Hapiste değilsin, coin harcanmadı.', "You're not in jail, no coins spent.") : t('Kumar tavanına takılmadın, coin harcanmadı.', "You haven't hit the gambling cap, no coins spent."))
-    if (s.yetersiz) return hata(t(`${urun.fiyat} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`, `You need ${urun.fiyat} coins, you have ${sayi.format(s.bakiye)}.`))
+    if (s.yetersiz) return hata(t(`${sayi.format(s.fiyat)} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`, `You need ${sayi.format(s.fiyat)} coins, you have ${sayi.format(s.bakiye)}.`))
     return tamam(t(`${urun.ad} alındı. Kalan coin: ${sayi.format(s.bakiye)}`, `Bought ${urun.ad}. Coins left: ${sayi.format(s.bakiye)}`))
   },
 
@@ -507,7 +507,7 @@ export function hesapMotoru({ saat = Date.now } = {}) {
 
   /** Emlak sayfası: devir için grubun öteki üyeleri. */
   function emlak(h) {
-    return { bakim: bakimDurumu({ chatJid: h.chat, userJid: h.user, now: saat() }), uyeler: uyeler(h.chat).filter((u) => u.jid !== h.user).map((u) => ({ jid: u.jid, ad: u.ad || displayName(u.jid) })) }
+    return { kat: coinFiyatKatiOku(h.chat), bakim: bakimDurumu({ chatJid: h.chat, userJid: h.user, now: saat() }), uyeler: uyeler(h.chat).filter((u) => u.jid !== h.user).map((u) => ({ jid: u.jid, ad: u.ad || displayName(u.jid) })) }
   }
 
   /** Coin borsasının grup verisi; bildirimi tüketmez, canlı yenileme de okur. */
@@ -537,7 +537,7 @@ export function hesapMotoru({ saat = Date.now } = {}) {
   function coinmarket(h) {
     const muzayede = muzayedeDurumu({ chatJid: h.chat, now: saat() })
     const adOf = (jid) => (jid ? uyeler(h.chat).find((u) => u.jid === jid)?.ad || displayName(jid) : '')
-    return { sus: susDurumu(h.chat, h.user), muzayede, ben: h.user, simdi: saat(), teklifci: adOf(muzayede?.enYuksek?.user), sonKazanan: adOf(muzayede?.son?.user_jid) }
+    return { kat: coinFiyatKatiOku(h.chat), sus: susDurumu(h.chat, h.user), muzayede, ben: h.user, simdi: saat(), teklifci: adOf(muzayede?.enYuksek?.user), sonKazanan: adOf(muzayede?.son?.user_jid) }
   }
 
   return { islem, durum, suly, coinBorsa, market, emlak, kasalar, cark, coinmarket }

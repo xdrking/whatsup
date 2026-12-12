@@ -12,13 +12,13 @@ export default {
   name: 'hacizall',
   aliases: [],
   en: 'seizeall',
-  description: t(`${urun.fiyat} coin karşılığı herkesin parasına haciz koyar`, `Seize everyone\'s money for ${urun.fiyat} coins`),
+  description: t(`Coin karşılığı (taban ${urun.fiyat}) herkesin parasına haciz koyar`, `Seize everyone\'s money for coins (base ${urun.fiyat})`),
   usage: t('.hacizall', '.seizeall'),
   details: t([
-    `Herkesin bankasının %${HACIZ_BANKA_YUZDESI}'i ve cüzdanının %${HACIZ_CUZDAN_YUZDESI}'si senin cüzdanına geçer, ${urun.fiyat} coin düşer.`,
+    `Herkesin bankasının %${HACIZ_BANKA_YUZDESI}'i ve cüzdanının %${HACIZ_CUZDAN_YUZDESI}'si senin cüzdanına geçer, taban ${urun.fiyat} coin düşer (coin fiyat katıyla çarpılır, \`.coinmarket\` yazar).`,
     'Soygun kalkanı korumaz, haciz sigortası korur. Botun kasasına dokunmaz. Alınacak para yoksa coin düşmez.',
   ], [
-    `${HACIZ_BANKA_YUZDESI}% of everyone's bank and ${HACIZ_CUZDAN_YUZDESI}% of their wallet go to your wallet, ${urun.fiyat} coins are spent.`,
+    `${HACIZ_BANKA_YUZDESI}% of everyone's bank and ${HACIZ_CUZDAN_YUZDESI}% of their wallet go to your wallet, base ${urun.fiyat} coins are spent (times the coin price multiplier, see \`.coinmarket\`).`,
     'A robbery shield doesn\'t protect, seizure insurance does. The bot\'s treasury is untouched. If there is nothing to seize, no coins are spent.',
   ]),
   category: 'ekonomi',
@@ -35,7 +35,7 @@ export default {
       const kurbanlar = digerUyeler(metadata, sender).filter((jid) => !botHesabiMi(jid))
       const s = topluHaciz({ chatJid: from, userJid: sender, kurbanlar, urun })
       if (!s) return await yaz(t('⚖️ İcra dairesi kapalı, sonra dene.', '⚖️ The enforcement office is closed, try later.'))
-      if (s.yetersiz) return await yaz(t(`⚖️ ${urun.fiyat} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `⚖️ You need ${urun.fiyat} coins. You have: ${binlik(s.bakiye)}`))
+      if (s.yetersiz) return await yaz(t(`⚖️ ${binlik(s.fiyat)} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `⚖️ You need ${binlik(s.fiyat)} coins. You have: ${binlik(s.bakiye)}`))
       if (s.hedefYok) return await yaz(t('⚖️ Haczedilecek para yok. Coinin harcanmadı.', '⚖️ There is no money to seize. Your coins were not spent.'))
 
       await yaz(

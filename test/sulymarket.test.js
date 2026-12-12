@@ -9,7 +9,7 @@ const { getDb } = await import('../lib/db.js')
 const { BIRIM, sulyYaz } = await import('../lib/kripto.js')
 const { NFTLER, nftBul, nftKomisyonu } = await import('../lib/nft.js')
 const { nftGalerisi, nftKarti } = await import('../lib/nftResim.js')
-const { baskinSansi, DUVAR_MS, HACK_KORUNMA_MS, HACKERLAR, hackPayi, katliFiyat, marketKati, SERVET_REFERANS, silahKaybi, soygunBonusu, URUNLER, urunKoduyla, ZAR_MS, zarliCevir } = await import('../lib/sulymarket.js')
+const { baskinSansi, DUVAR_MS, HACK_KORUNMA_MS, HACKERLAR, hackPayi, katliFiyat, marketKati, SULY_REFERANS, silahKaybi, soygunBonusu, URUNLER, urunKoduyla, ZAR_MS, zarliCevir } = await import('../lib/sulymarket.js')
 const {
   bankaBakiyesi, bankaYatir, botHesabiniTani, ceteAyril, ceteBaskin, ceteDurumu, ceteKatil, ceteKur, ceteSoygunBonusu, ceteYatir,
   coinAyarla, coinDurumu, firarEt, getStats, hackYap, hapisDurumu, iflasEt, kalkanKir, karaborsaAl, karaborsaDurumu, mulkAl, mulkDurumu,
@@ -93,7 +93,7 @@ test('hack: para hackleyenin bankasına geçer, toplam değişmez, kurban korunu
   bankaYatir({ chatJid, userJid: 'k', miktar: 1_000_000, now: T })
   coinAyarla({ chatJid, userJid: 'k', adet: 60 })
   for (let i = 0; i < 3; i++) mulkAl({ chatJid, userJid: 'k', mulk: MULKLER.find((m) => m.kod === 'ev'), now: T })
-  sulyVer(chatJid, 'k', 20)
+  sulyVer(chatJid, 'k', 30)
   nftAl({ chatJid, userJid: 'k', no: 11, now: T })
 
   const dene = (ek = {}) => hackYap({ chatJid, hacker: 'h', kurban: 'k', kod: 'karasapka', sans: tutar, rnd: () => 0, now: T, ...ek })
@@ -254,37 +254,48 @@ test('nft servete girer, reborn kara borsayı siler', () => {
   assert.deepEqual(karaborsaDurumu({ chatJid, userJid: 'a', now: T }).envanter, [])
 })
 
-test('anlık fiyat: servet büyüdükçe artar, tabanın altına inmez, NFT bozmak Suly basmaz', () => {
-  assert.equal(marketKati({ ortalama: 0, sulyXp: 1 }), 1)
-  assert.equal(marketKati({ ortalama: 10, sulyXp: 1 }), 1)
-  assert.equal(marketKati({ ortalama: SERVET_REFERANS * 4 * 50, sulyXp: 50 }), 4)
-  assert.equal(marketKati({ ortalama: 5, sulyXp: 0 }), 1)
+test('anlık fiyat: Suly birikince artar, coin ve XP etkilemez, tabanın altına inmez, NFT bozmak Suly basmaz', () => {
+  assert.equal(marketKati([]), 1)
+  assert.equal(marketKati([100, 200]), 1)
+  // İlk 10'un ortalaması (eksik yer 0 sayılır) SULY_REFERANS'ın 16 katı → kat 4 (karekök).
+  assert.equal(marketKati([SULY_REFERANS * 16 * 10]), 4)
+  assert.equal(marketKati(Array(12).fill(SULY_REFERANS * 9)), 3, 'yalnızca ilk 10 sayılır')
   assert.equal(katliFiyat(5, 1.1), 6)
   assert.equal(katliFiyat(15, 2), 30)
 
   const chatJid = yeniGrup()
-  sulyVer(chatJid, 'a', 1_000_000)
+  sulyVer(chatJid, 'a', 4_000)
   xpAyarla({ chatJid, userJid: 'b', miktar: 1000 })
   const kat = () => sulyMarketKati({ chatJid, now: T })
   getDb().prepare("INSERT OR REPLACE INTO kripto_fiyat (sembol, usd, zaman) VALUES ('BTC', 100000, ?)").run(T)
-  sulyMarketKati({ chatJid, now: T }) // günün ekonomi kaydı açılsın
   const ilk = kat()
+  assert.equal(ilk, 1)
   xpAyarla({ chatJid, userJid: BOT, miktar: 900_000_000_000 })
-  assert.equal(kat(), ilk, 'hazine sayılmaz')
+  sulyVer(chatJid, BOT, 1_000_000_000)
+  assert.equal(kat(), ilk, 'hazine ve botun Suly\'si sayılmaz')
+  xpAyarla({ chatJid, userJid: 'b', miktar: 100_000_000_000 })
+  coinAyarla({ chatJid, userJid: 'b', adet: 200_000 })
+  assert.equal(kat(), ilk, 'coin ve XP SulyMarket fiyatını büyütmez')
 
   const ucuz = nftAl({ chatJid, userJid: 'a', no: 11, now: T })
   assert.equal(ucuz.fiyat, katliFiyat(20, ilk) * BIRIM)
-  // Servet coinle büyür: coin piyasaya girmediği için kur yerinde kalır, servetin Suly karşılığı artar.
-  xpAyarla({ chatJid, userJid: 'b', miktar: 100_000_000_000 })
-  coinAyarla({ chatJid, userJid: 'b', adet: 200_000 })
-  assert.ok(kat() > ilk * 10)
+  sulyVer(chatJid, 'b', 396_000)
+  assert.equal(kat(), 10)
   const pahali = nftAl({ chatJid, userJid: 'a', no: 12, now: T })
-  assert.ok(!pahali.yetersiz && pahali.fiyat > ucuz.fiyat * 10)
+  assert.ok(!pahali.yetersiz && pahali.fiyat >= ucuz.fiyat * 10)
   assert.equal(nftBoz({ chatJid, userJid: 'a', no: 11 }).odeme, ucuz.fiyat / 2, 'ucuzken alıp pahalıyken bozan kâr etmez')
   nftVer({ chatJid, userJid: 'a', hedef: 'b', no: 12, now: T })
   assert.equal(nftBoz({ chatJid, userJid: 'b', no: 12 }).odeme, pahali.fiyat / 2, 'el değiştirince alış fiyatı kalır')
-  const s = karaborsaAl({ chatJid, userJid: 'a', urun: urun('karasapka'), now: T })
-  assert.ok(s.yetersiz && s.ucret > 3000 * BIRIM)
+})
+
+test('50.000 Suly tutan güvenlik duvarını rahatça alır', () => {
+  const chatJid = yeniGrup()
+  sulyVer(chatJid, 'a', 50_000)
+  for (let i = 0; i < 4; i++) sulyVer(chatJid, `u${i}`, 2_000)
+  const kat = sulyMarketKati({ chatJid, now: T })
+  assert.ok(kat < 5, `kat ${kat}`)
+  const s = karaborsaAl({ chatJid, userJid: 'a', urun: urun('duvar'), now: T })
+  assert.ok(!s.yetersiz, 'duvar alınmalı')
 })
 
 test('nft görselleri çizilir', async () => {
@@ -392,7 +403,7 @@ test('.sulymarket, .nft ve .çete bas komutları', async () => {
 
 const kurbanHazirla = (chatJid) => {
   sulyVer(chatJid, 'h', 50_000)
-  sulyVer(chatJid, 'k', 100)
+  sulyVer(chatJid, 'k', 300)
   xpAyarla({ chatJid, userJid: 'k', miktar: 1_000_000 })
   bankaYatir({ chatJid, userJid: 'k', miktar: 500_000, now: T })
   karaborsaAl({ chatJid, userJid: 'k', urun: urun('duvar'), now: T })
@@ -443,7 +454,7 @@ test('hacker sıralaması duvar delmeyi de artırır; fidye duvarı delemez', ()
 test('EMP duvarı yakar, rüşvet dosyaları siler, pasaport ambargoyu kaldırır; gereksizse yanmazlar', () => {
   const chatJid = yeniGrup()
   sulyVer(chatJid, 'a', 50_000)
-  sulyVer(chatJid, 'k', 100)
+  sulyVer(chatJid, 'k', 300)
   karaborsaAl({ chatJid, userJid: 'a', urun: urun('emp'), now: T })
   assert.equal(duvarYak({ chatJid, userJid: 'a', hedef: 'k', now: T }).duvarYok, true)
   karaborsaAl({ chatJid, userJid: 'k', urun: urun('duvar'), now: T })

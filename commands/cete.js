@@ -1,11 +1,11 @@
-import { oyunOlcegi, REFERANS_KUR } from '../lib/coin.js'
+import { katliCoin, oyunOlcegi, REFERANS_KUR } from '../lib/coin.js'
 import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { sureYaz } from './cark.js'
 import { BASKIN_AZAMI_BOMBA, GANIMET_YUZDESI, KAYBEDEN_KAYIP_YUZDESI, urunKoduyla } from '../lib/sulymarket.js'
 import { botGonderisi } from '../lib/sosyal.js'
 import { AZAMI_UYE, CETE_SEZON_ODULU, ceteAdi, KASA_KESINTI_YUZDESI } from '../lib/cete.js'
 import { binlik, tutarGecerli } from '../lib/sayi.js'
-import { ceteAt, ceteAyril, ceteBaskin, ceteCek, ceteDurumu, ceteKatil, ceteKur, ceteYatir, usYukselt } from '../lib/stats.js'
+import { ceteAt, ceteAyril, ceteBaskin, ceteCek, ceteDurumu, ceteKatil, ceteKur, ceteYatir, coinFiyatKatiOku, usYukselt } from '../lib/stats.js'
 import { US_SEVIYELERI, usBilgisi } from '../lib/prestij.js'
 import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
@@ -125,7 +125,7 @@ function baskin({ yaz, chatJid, userJid, adMetni }) {
   ].join('\n'), [s.rakipLider])
 }
 
-const usSatiri = (u) => t(`${u.ad} — ${binlik(u.fiyat)} coin, +${u.guc} güç, baskında kasadan -%${u.koruma}`, `${u.ad} — ${binlik(u.fiyat)} coins, +${u.guc} power, -${u.koruma}% vault loss in raids`)
+const usSatiri = (u, kat = 1) => t(`${u.ad} — ${binlik(katliCoin(u.fiyat, kat))} coin, +${u.guc} güç, baskında kasadan -%${u.koruma}`, `${u.ad} — ${binlik(katliCoin(u.fiyat, kat))} coins, +${u.guc} power, -${u.koruma}% vault loss in raids`)
 
 /** Üs (Faz 109): her üye coinle kurar ya da yükseltir; güç baskında saldırıya da savunmaya da eklenir. */
 function us({ yaz, chatJid, userJid, alt }) {
@@ -145,7 +145,7 @@ function us({ yaz, chatJid, userJid, alt }) {
   return yaz([
     t(`🏰 *${d.cete.ad} üssü*: ${simdiki ? `${simdiki.ad} (seviye ${d.us})` : 'yok'}`, `🏰 *${d.cete.ad} base*: ${simdiki ? `${simdiki.ad} (level ${d.us})` : 'none'}`),
     '',
-    ...US_SEVIYELERI.map((u) => `${u.seviye <= d.us ? '✅' : '▫️'} ${usSatiri(u)}`),
+    ...US_SEVIYELERI.map((u) => `${u.seviye <= d.us ? '✅' : '▫️'} ${usSatiri(u, coinFiyatKatiOku(chatJid))}`),
     '',
     t('Her üye coinle yükseltebilir: `.çete üs yükselt`', 'Any member can upgrade with coins: `.gang base upgrade`'),
   ].join('\n'))

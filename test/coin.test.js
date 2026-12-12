@@ -107,7 +107,7 @@ test('coin market: ürün etkisi yazılır, coin düşer', () => {
   xpVer(chatJid, userJid, COIN_FIYATI * 75)
   coinAl({ chatJid, userJid, adet: 75 })
 
-  assert.deepEqual(coinMarketAl({ chatJid, userJid, urun: urun('kalkanMs'), now: T }), { bakiye: 66 })
+  assert.deepEqual(coinMarketAl({ chatJid, userJid, urun: urun('kalkanMs'), now: T }), { bakiye: 66, fiyat: 9 })
   assert.equal(marketDurumu(chatJid, userJid, T).kalkan, T + urun('kalkanMs').kalkanMs)
 
   coinMarketAl({ chatJid, userJid, urun: urun('bonus'), now: T })
@@ -120,7 +120,7 @@ test('coin market: ürün etkisi yazılır, coin düşer', () => {
 
   assert.deepEqual(
     coinMarketAl({ chatJid, userJid, urun: COIN_URUNLERI.at(-1), now: T }),
-    { yetersiz: true, bakiye: 6 },
+    { yetersiz: true, bakiye: 6, fiyat: COIN_URUNLERI.at(-1).fiyat },
   )
 })
 
@@ -140,7 +140,7 @@ test('toplu haciz: banka %45, cüzdan %50 alıcıya geçer, kalkan korumaz', () 
   const uygula = (kurbanlar) => topluHaciz({ chatJid, userJid: alici, kurbanlar, urun: haciz, now: T })
 
   assert.equal(haciz.fiyat, 90)
-  assert.deepEqual(uygula(['a@s']), { yetersiz: true, bakiye: 0 })
+  assert.deepEqual(uygula(['a@s']), { yetersiz: true, bakiye: 0, fiyat: 90 })
 
   xpVer(chatJid, alici, COIN_FIYATI * 90)
   coinAl({ chatJid, userJid: alici, adet: 90 })
@@ -353,9 +353,9 @@ test('mülk: coinle alınır, kira birikir, 24 saatte durur, satınca %90 döner
   assert.equal(kiraHesapla(ev, 1, 1, 1_000_000), 300_000)
   assert.equal(kiraHesapla(ev, 2, 100, 1_000_000), 600_000 * KIRA_AZAMI_SAAT)
 
-  assert.deepEqual(mulkAl({ chatJid, userJid, mulk: ev, now: T }), { yetersiz: true, bakiye: 0 })
+  assert.deepEqual(mulkAl({ chatJid, userJid, mulk: ev, now: T }), { yetersiz: true, bakiye: 0, fiyat: 15 })
   coinVer(chatJid, userJid, 15)
-  assert.deepEqual(mulkAl({ chatJid, userJid, mulk: ev, now: T }), { bakiye: 0, adet: 1 })
+  assert.deepEqual(mulkAl({ chatJid, userJid, mulk: ev, now: T }), { bakiye: 0, adet: 1, fiyat: 15 })
 
   assert.equal(mulkDurumu({ chatJid, userJid, now: T + 3 * SAAT })[0].kira, 900_000)
   // Kira hazineden çıkar, yetmeyeni basılır.
