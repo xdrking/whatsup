@@ -15,7 +15,7 @@ import { BONUS_FIYATI as YILDIRIM_BONUS, yildirimCevir } from '../lib/yildirim.j
 import { AZAMI_KAT as ZINCIR_TAVAN, BOYUT, GIRIS_TABAN, hamleYap, ipucu, kodla, komsuMu, PAKETLER, paketCoz, SAHIP_SANS, tahtaKur } from '../lib/zincir.js'
 import { miktarlariCoz } from '../lib/sayi.js'
 import { getDb } from '../lib/db.js'
-import { bahisOyna, botHesabiMi, botHesabiniTani, coinDurumu, getStats, girisliCek, girisUcreti, kumarOde, mulkListesi, rebornSansiVar, sonReborn, varlikBahsi, xpCek } from '../lib/stats.js'
+import { bahisOyna, botHesabiMi, botHesabiniTani, coinCek, coinDurumu, coinOde, getStats, girisliCek, girisUcreti, kumarOde, mulkListesi, rebornSansiVar, sonReborn, varlikBahsi, xpCek } from '../lib/stats.js'
 import { MULKLER } from '../lib/mulk.js'
 import { desteKur, elDegeri, odemeCarpani } from '../games/blackjack.js'
 import { KUTU, mayinCarpani, mayinKur } from '../games/mayin.js'
@@ -106,6 +106,9 @@ export const TEK_OYUNLAR = {
   },
 }
 
+/** Coinle de oynanan çok adımlı oyunlar (Faz 108). Şeker Zinciri'nin giriş ücreti XP'dir, coin almaz. */
+export const COIN_COK = new Set(['blackjack', 'mayın', 'kule', 'hilo'])
+
 export const COK_OYUNLAR = {
   blackjack: { ad: 'Blackjack', ikon: '🃏' },
   mayın: { ad: t('Mayın', 'Mines'), ikon: '💣' },
@@ -132,6 +135,8 @@ export function hazineyiTani() {
   if (jid && !botHesabiMi(jid)) botHesabiniTani({ id: jid })
   return Boolean(jid)
 }
+const birimAdi = (el) => (el.coin ? t('coinin', 'coins') : t('XP\'n', 'XP'))
+
 /** Lobideki şerit: grubun en büyük tek el kazançları (`.kumarkarnem`'deki "en büyük vurgun"). Bot yoktur. */
 export function buyukVurgunlar(chat, adet = 12) {
   try {
@@ -171,7 +176,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
   const anahtar = (h) => `${h.chat}|${h.user}`
   const sahipMi = (h) => sansliMi(h.user, h.numara, h.lid)
   const vurgunNotu = (k, s) => {
-    if (s.fark > 0 && s.bahis && s.fark >= s.bahis * VURGUN_KAT) {
+    if (!s.birim && s.fark > 0 && s.bahis && s.fark >= s.bahis * VURGUN_KAT) {
       vurgunlar.set(k, { oyun: s.oyun, bahis: s.bahis, kazanc: s.fark, carpan: Math.floor(((s.bahis + s.fark) / s.bahis) * 100) / 100, zaman: saat() })
     }
   }
@@ -185,6 +190,14 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (simdi - (sonIslem.get(k) ?? 0) < aralik) return false
     sonIslem.set(k, simdi)
     return true
+  }
+
+  /** Coinli elin adedi (Faz 108). 500 XP şartı aranmaz, tek adımlı coin bahsinde de aranmıyor. */
+  function coinGirisi(h, miktarHam) {
+    if (!hazineyiTani()) return { hata: HAZINE_YOK }
+    const cozum = coinAdetCoz(miktarMetni(miktarHam), coinDurumu(h.chat, h.user).bakiye)
+    if (cozum.hata) return { hata: cozum.hata.replace(/`/g, '') }
+    return { miktar: cozum.adet }
   }
 
   /** Bakiye ve miktar; oynanamıyorsa `hata`. */
@@ -264,6 +277,15 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     eller.delete(k)
     // El reborn'dan önce açıldıysa bahis eski paradır: ödenseydi sıfırlanan ekonomiye eski rakam girerdi.
     if ((sonReborn(el.chat)?.no ?? 0) !== el.reborn) return sonucYaz(k, { oyun: el.oyun, hata: t('Reborn geldi, açık elin kapandı.', 'Reborn happened, your open hand was closed.') })
+    if (el.coin) {
+      // Coin eli: karşı taraf botun coinidir, karne ve tavan XP üzerinden olduğu için işlemez (Faz 106 gibi).
+      const c = coinOde({ chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme })
+      if (!c) {
+        logger.error({ chat: el.chat, oyun: el.oyun }, t('Panel coin ödemesi yazılamadı', 'Could not write panel coin payout'))
+        return sonucYaz(k, { oyun: el.oyun, hata: t('Sonuç yazılamadı.', 'The result could not be saved.'), el: gorunum(el, true) })
+      }
+      return sonucYaz(k, { oyun: el.oyun, bahis: el.bahis, taban: el.taban, para: 'coin', birim: 'coin', sebep, el: gorunum(el, true), once: c.once, xp: c.bakiye, fark: c.fark })
+    }
     const s = kumarOde({ oyun: el.oyun, chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme, tavansiz: true })
     if (!s) {
       logger.error({ chat: el.chat, oyun: el.oyun }, t('Panel kumar ödemesi yazılamadı', 'Could not write panel gambling payout'))
@@ -294,7 +316,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
 
   /** Çift, böl ve sigorta için cüzdandan ek bahis alır; yetmezse `false`. */
   function ekBahis(el, miktar) {
-    const cekim = xpCek({ chatJid: el.chat, userJid: el.user, miktar })
+    const cekim = el.coin ? coinCek({ chatJid: el.chat, userJid: el.user, adet: miktar }) : xpCek({ chatJid: el.chat, userJid: el.user, miktar })
     if (!cekim || cekim.yetersiz) return false
     el.bahis += miktar
     return true
@@ -320,7 +342,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (el.sigortaSor) {
       if (secim === 'sigorta') {
         const tutar = Math.floor(el.taban / 2)
-        if (!tutar || !ekBahis(el, tutar)) return uyar(t('Sigorta için XP\'n yetmiyor.', "You don't have enough XP for insurance."))
+        if (!tutar || !ekBahis(el, tutar)) return uyar(t(`Sigorta için ${birimAdi(el)} yetmiyor.`, `You don't have enough ${birimAdi(el)} for insurance.`))
         el.sigorta = tutar
       } else if (secim !== 'devam') return uyar(t('Sigorta al ya da sigortasız devam et.', 'Take insurance or continue without it.'))
       el.sigortaSor = false
@@ -342,7 +364,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     }
     if (secim === 'çift') {
       if (h.kartlar.length !== 2) return uyar(t('Çift yalnızca ilk iki kartla yapılır.', 'You can only double on your first two cards.'))
-      if (!ekBahis(el, h.bahis)) return uyar(t('Çift için XP\'n yetmiyor.', "You don't have enough XP to double."))
+      if (!ekBahis(el, h.bahis)) return uyar(t(`Çift için ${birimAdi(el)} yetmiyor.`, `You don't have enough ${birimAdi(el)} to double.`))
       h.bahis *= 2
       h.cift = true
       bjKartVer(el, h)
@@ -351,7 +373,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     }
     if (secim === 'böl') {
       if (!bjBolunebilir(el)) return uyar(t('Yalnızca aynı değerde iki kart bölünür, bir kez.', 'Only two cards of the same value can be split, once.'))
-      if (!ekBahis(el, h.bahis)) return uyar(t('Bölmek için XP\'n yetmiyor.', "You don't have enough XP to split."))
+      if (!ekBahis(el, h.bahis)) return uyar(t(`Bölmek için ${birimAdi(el)} yetmiyor.`, `You don't have enough ${birimAdi(el)} to split.`))
       // Bölünen aslara birer kart verilir ve eller kapanır (masa kuralı).
       const as = h.kartlar[0].deger === 'A'
       el.eller = h.kartlar.map((kart) => {
@@ -386,8 +408,11 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
   function basla(h, { oyun, miktar, secim, para = '' }) {
     const k = anahtar(h)
     if (!Object.hasOwn(COK_OYUNLAR, oyun)) return sonucYaz(k, { hata: t('Böyle bir oyun yok.', 'No such game.') })
-    // Çok adımlı el XP iledir (Faz 106); coin seçilip XP'nin sessizce oynanması kullanıcıyı yanıltıyordu.
-    if (para && para !== 'xp') return sonucYaz(k, { oyun, hata: t('Bu oyun yalnızca XP ile oynanır. Coin ve mülk tek elde biten oyunlarda geçer.', 'This game is played with XP only. Coins and property work in single-round games.') })
+    // Çok adımlı el XP ya da coinledir (Faz 108); mülk ve coinli zincir sessizce XP'ye dönmesin diye reddedilir.
+    const coinle = para === 'coin'
+    if (para && para !== 'xp' && !(coinle && COIN_COK.has(oyun))) {
+      return sonucYaz(k, { oyun, hata: coinle ? t('Şeker Zinciri yalnızca XP ile oynanır.', 'Candy Chain is played with XP only.') : t('Mülkle yalnızca tek elde biten oyunlar oynanır; burada XP ya da coin seç.', 'Property only works in single-round games; pick XP or coins here.') })
+    }
     if (!hizKontrol(k)) return
     if (komutKapali(h.chat, `panel:${oyun}`)) return sonucYaz(k, { oyun, hata: BAKIMDA })
     // Donmuş ekonomide yeni el açılmaz (Faz 105).
@@ -398,7 +423,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (oyun === 'kule' && !zorluk) return sonucYaz(k, { oyun, hata: 'Zorluk: kolay, orta ya da zor.' })
     const paket = oyun === 'zincir' ? paketCoz(secim) : null
     if (oyun === 'zincir' && !paket) return sonucYaz(k, { oyun, hata: t(`Paket seç: ${Object.keys(PAKETLER).join(', ')} hamle.`, `Pick a pack: ${Object.keys(PAKETLER).join(', ')} moves.`) })
-    const g = giris(h, miktar)
+    const g = coinle ? coinGirisi(h, miktar) : giris(h, miktar)
     if (g.hata) return sonucYaz(k, { oyun, hata: g.hata })
 
     // Şeker Zinciri: paketin fiyatı bahsin katıdır, giriş ücreti ayrıca alınıp hazineye yatar.
@@ -406,13 +431,13 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     const girisXp = paket ? zincirGirisi(h.chat, paket) : 0
     const cekim = paket
       ? girisliCek({ chatJid: h.chat, userJid: h.user, miktar: bahis, giris: girisXp, now: saat() })
-      : xpCek({ chatJid: h.chat, userJid: h.user, miktar: g.miktar })
+      : coinle ? coinCek({ chatJid: h.chat, userJid: h.user, adet: g.miktar }) : xpCek({ chatJid: h.chat, userJid: h.user, miktar: g.miktar })
     if (!cekim) return sonucYaz(k, { oyun, hata: t('Masa şu an kapalı, sonra dene.', 'The table is closed right now, try later.') })
     if (cekim.yetersiz) {
-      return sonucYaz(k, { oyun, hata: paket ? t(`${paket.hamle} hamle ${binlik.format(bahis)} XP, giriş ${binlik.format(girisXp)} XP: toplam ${binlik.format(bahis + girisXp)} XP gerekiyor.`, `${paket.hamle} moves ${binlik.format(bahis)} XP, entry ${binlik.format(girisXp)} XP: you need ${binlik.format(bahis + girisXp)} XP in total.`) : t('O kadar XP\'n yok.', "You don't have that much XP.") })
+      return sonucYaz(k, { oyun, hata: paket ? t(`${paket.hamle} hamle ${binlik.format(bahis)} XP, giriş ${binlik.format(girisXp)} XP: toplam ${binlik.format(bahis + girisXp)} XP gerekiyor.`, `${paket.hamle} moves ${binlik.format(bahis)} XP, entry ${binlik.format(girisXp)} XP: you need ${binlik.format(bahis + girisXp)} XP in total.`) : coinle ? t('O kadar coinin yok.', "You don't have that many coins.") : t('O kadar XP\'n yok.', "You don't have that much XP.") })
     }
 
-    const el = { oyun, chat: h.chat, user: h.user, bahis, bitti: false, uyari: '', reborn: sonReborn(h.chat)?.no ?? 0, sansli: sahipMi(h) }
+    const el = { oyun, chat: h.chat, user: h.user, bahis, coin: coinle, bitti: false, uyari: '', reborn: sonReborn(h.chat)?.no ?? 0, sansli: sahipMi(h) }
     if (oyun === 'zincir') {
       el.taban = g.miktar
       el.giris = girisXp
@@ -566,7 +591,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
 
   /** Sayfanın çizeceği görünüm; el sürerken gizli bilgi (mayınlar, krupiyenin kartı) çıkmaz. */
   function gorunum(el, acik = false) {
-    const g = { oyun: el.oyun, bahis: el.bahis, kalanMs: Math.max(0, (el.bitis ?? 0) - saat()), uyari: el.uyari }
+    const g = { oyun: el.oyun, bahis: el.bahis, birim: el.coin ? 'coin' : 'XP', kalanMs: Math.max(0, (el.bitis ?? 0) - saat()), uyari: el.uyari }
     if (el.oyun === 'zincir') {
       return {
         ...g, tahta: kodla(el.tahta), kalan: el.kalan, paket: el.paket, taban: el.taban, giris: el.giris,

@@ -5,7 +5,7 @@ import { IKILI_CARPAN, KAZI_ODULLERI, PLINKO_RISK, renk, SEMBOLLER } from '../li
 import { AZAMI_KAT, BEDAVA_DONUS, BONUS_FIYATI, DAGINIK, DAGINIK_ODEME, EK_DONUS, EK_ESIK, KOMBO, SATIR, SEKERLER, SUTUN, tahtaKur } from '../lib/seker.js'
 import { AZAMI_KAT as ZINCIR_TAVAN, BOYUT, coz, HUCRE_DEGERI, KOMBO as ZINCIR_KOMBO, OZEL_ADI, PAKETLER, RENK_ADI, RENKLER } from '../lib/zincir.js'
 import * as YK from '../lib/yildirim.js'
-import { COK_OYUNLAR, TEK_OYUNLAR, VURGUN_KAT, zincirGirisi } from './kumar.js'
+import { COIN_COK, COK_OYUNLAR, TEK_OYUNLAR, VURGUN_KAT, zincirGirisi } from './kumar.js'
 import { h, kabuk } from './sayfalar.js'
 import { komutKapali } from '../lib/komutKilit.js'
 import { MULKLER } from '../lib/mulk.js'
@@ -150,8 +150,8 @@ export function kasa({ xp, grupAdi, dar = false }) {
 
 /** `tek`: tek düğmeli oyun; bahis alanı ile düğme yan yana durur, telefonda kart kısalır. */
 /** `secim`: son oynanan seçim (crash hedefi, rulet); form onunla dolar, her elde yeniden yazılmasın. */
-/** Bahis türü (Faz 106): XP, coin ya da elindeki bir mülk. Mülkte bahis alanı yok sayılır. Yalnızca tek adımlı
- * oyunlarda çizilir: çok adımlı el XP ile açılıp XP ile ödenir, seçim görünseydi coin sanılıp XP oynanıyordu. */
+/** Bahis türü (Faz 106): XP, coin ya da elindeki bir mülk. Mülkte bahis alanı yok sayılır. Çok adımlı oyunlarda
+ * (mayın, kule, hi-lo, blackjack) yalnızca XP ve coin çıkar, Şeker Zinciri'nde hiç çıkmaz (Faz 108). */
 function paraSecimi(varliklar, secili) {
   // Son oynanan coin ya da mülk bitse de seçenek kalır: kalkarsa otomatik çevirme sessizce XP ile sürüyordu.
   const eskiMulk = secili && secili !== 'xp' && secili !== 'coin' && !varliklar?.mulkler.some((m) => m.kod === secili) ? secili : ''
@@ -178,7 +178,7 @@ function oyunKarti(chat, oyun, varsayilan, secim = '', varliklar = null, para = 
   </div>
   <label class="alan">${t(h`<small>Bahis</small>`, h`<small>Bet</small>`)}
     <input name="miktar" value="${varsayilan}" placeholder="${t('1000, 5m, hepsi · coinde adet', '1000, 5m, all · count for coins')}" autocomplete="off"></label>
-  ${Object.hasOwn(TEK_OYUNLAR, oyun) ? paraSecimi(varliklar, para) : ''}
+  ${Object.hasOwn(TEK_OYUNLAR, oyun) ? paraSecimi(varliklar, para) : COIN_COK.has(oyun) ? paraSecimi(varliklar && { ...varliklar, mulkler: [] }, para) : ''}
   <div class="cipler" hidden>
     <button type="button" data-cip="yari">½</button>
     <button type="button" data-cip="iki">2x</button>
@@ -223,19 +223,20 @@ function kart(k, sira, kapali = false) {
 
 function elCizimi(chat, el, bitti = false) {
   const form = (icerik) => (bitti ? icerik : h`<form method="post" action="/oyun/hamle">${gizli(chat)}<input type="hidden" name="oyun" value="${el.oyun}">${icerik}</form>`)
-  const sure = bitti ? '' : h`<p class="not orta">${t(h`Bahis <strong>${sayi.format(el.bahis)} XP</strong> · ${Math.ceil(el.kalanMs / 60_000)} dk hamle yapmazsan el kendiliğinden kapanır`, h`Bet <strong>${sayi.format(el.bahis)} XP</strong> · the hand closes itself if you make no move for ${Math.ceil(el.kalanMs / 60_000)} min`)}</p>`
+  const birim = el.birim ?? 'XP'
+  const sure = bitti ? '' : h`<p class="not orta">${t(h`Bahis <strong>${sayi.format(el.bahis)} ${birim}</strong> · ${Math.ceil(el.kalanMs / 60_000)} dk hamle yapmazsan el kendiliğinden kapanır`, h`Bet <strong>${sayi.format(el.bahis)} ${birim}</strong> · the hand closes itself if you make no move for ${Math.ceil(el.kalanMs / 60_000)} min`)}</p>`
   const uyari = el.uyari ? h`<p class="hata">${el.uyari}</p>` : ''
-  const cek = () => hamleDugmesi('çek', t(`💰 ÇEK · ${sayi.format(Math.floor(el.bahis * el.carpan))} XP`, `💰 CASH OUT · ${sayi.format(Math.floor(el.bahis * el.carpan))} XP`), 'cek')
+  const cek = () => hamleDugmesi('çek', t(`💰 ÇEK · ${sayi.format(Math.floor(el.bahis * el.carpan))} ${birim}`, `💰 CASH OUT · ${sayi.format(Math.floor(el.bahis * el.carpan))} ${birim}`), 'cek')
   const carpanRozeti = el.carpan ? h`<p class="canli-carpan">${virgul(el.carpan)}x</p>` : ''
 
   if (el.oyun === 'zincir') return zincirCizimi(chat, el, bitti, { sure, uyari })
 
   if (el.oyun === 'blackjack') {
     const cok = el.eller.length > 1
-    const elKutusu = (o, i) => h`<div class="el${o.aktif ? ' aktif' : ''}"><small>${cok ? t(`${i + 1}. el`, `Hand ${i + 1}`) : t('Sen', 'You')} · <strong>${o.deger}</strong>${cok || o.cift ? h` · ${sayi.format(o.bahis)} XP` : ''}${o.cift ? t(' · ÇİFT', ' · DOUBLE') : ''}${o.teslim ? t(' · TESLİM', ' · SURRENDER') : ''}</small>
+    const elKutusu = (o, i) => h`<div class="el${o.aktif ? ' aktif' : ''}"><small>${cok ? t(`${i + 1}. el`, `Hand ${i + 1}`) : t('Sen', 'You')} · <strong>${o.deger}</strong>${cok || o.cift ? h` · ${sayi.format(o.bahis)} ${birim}` : ''}${o.cift ? t(' · ÇİFT', ' · DOUBLE') : ''}${o.teslim ? t(' · TESLİM', ' · SURRENDER') : ''}</small>
     <p class="kartlar">${o.kartlar.map((k, j) => kart(k, j * 2))}</p></div>`
     const dugmeler = el.sigortaSor
-      ? h`<p class="not orta">${t(`Krupiyenin açık kartı as. Sigorta ${sayi.format(el.sigortaTutari)} XP tutar, krupiye blackjack yaparsa 2'ye 1 öder.`, `The dealer shows an ace. Insurance costs ${sayi.format(el.sigortaTutari)} XP and pays 2 to 1 if the dealer has blackjack.`)}</p>
+      ? h`<p class="not orta">${t(`Krupiyenin açık kartı as. Sigorta ${sayi.format(el.sigortaTutari)} ${birim} tutar, krupiye blackjack yaparsa 2'ye 1 öder.`, `The dealer shows an ace. Insurance costs ${sayi.format(el.sigortaTutari)} ${birim} and pays 2 to 1 if the dealer has blackjack.`)}</p>
 <div class="secenekler">${hamleDugmesi('sigorta', t('☂️ SİGORTA AL', '☂️ TAKE INSURANCE'))}${hamleDugmesi('devam', t('SİGORTASIZ DEVAM', 'NO INSURANCE'), 'ikincil')}</div>`
       : h`<div class="secenekler">${hamleDugmesi('kart', '🂠 KART')}${hamleDugmesi('dur', '✋ DUR', 'ikincil')}
   ${el.cift ? hamleDugmesi('çift', t('✖️2 ÇİFT', '✖️2 DOUBLE'), 'sicak') : ''}${el.bol ? hamleDugmesi('böl', t('✂️ BÖL', '✂️ SPLIT'), 'sicak') : ''}${el.teslim ? hamleDugmesi('teslim', t('🏳️ TESLİM', '🏳️ SURRENDER'), 'ikincil') : ''}</div>`
@@ -248,7 +249,7 @@ function elCizimi(chat, el, bitti = false) {
     <text><textPath href="#masa-yay" startOffset="50%" text-anchor="middle">${t('BLACKJACK 3\'E 2 ÖDER', 'BLACKJACK PAYS 3 TO 2')}</textPath></text>
     <text x="150" y="44" text-anchor="middle" class="kucuk">${t('KRUPİYE 17\'DE DURUR · SİGORTA 2\'YE 1', 'DEALER STANDS ON 17 · INSURANCE 2 TO 1')}</text></svg>
   <div class="eller${cok ? ' cift-el' : ''}">${el.eller.map(elKutusu)}</div>
-  ${el.sigorta ? h`<p class="not orta">☂️ Sigorta: ${sayi.format(el.sigorta)} XP</p>` : ''}
+  ${el.sigorta ? h`<p class="not orta">☂️ Sigorta: ${sayi.format(el.sigorta)} ${birim}</p>` : ''}
 </div>${uyari}
 ${bitti ? '' : form(dugmeler)}`
   }
@@ -383,8 +384,9 @@ function sonucKarti(chat, s) {
   }
   if (s.varlik) return varlikSonucu(chat, s, baslik)
   const durum = s.fark > 0 ? 'kazandi' : s.fark < 0 ? 'kaybetti' : 'berabere'
-  const buyuk = s.fark > 0 && s.fark >= s.bahis * VURGUN_KAT
-  const ozet = s.fark > 0 ? `+${sayi.format(s.fark)} XP` : s.fark < 0 ? `${sayi.format(s.fark)} XP` : t('Paran geri döndü', 'You got your stake back')
+  const buyuk = !s.birim && s.fark > 0 && s.fark >= s.bahis * VURGUN_KAT
+  const birim = s.birim ?? 'XP'
+  const ozet = s.fark > 0 ? `+${sayi.format(s.fark)} ${birim}` : s.fark < 0 ? `${sayi.format(s.fark)} ${birim}` : t('Paran geri döndü', 'You got your stake back')
   const carpan = s.bahis ? Math.round(((s.bahis + s.fark) / s.bahis) * 100) / 100 : 0
   return h`<section id="sonuc" class="sonuc ${durum}${buyuk ? ' buyuk' : ''}${s.el ? ' adimli' : ''}" role="status"
   data-oyun="${s.oyun}" data-durum="${durum}" data-carpan="${carpan}" data-nokta="${s.sonuc?.nokta ?? ''}">
@@ -396,7 +398,7 @@ function sonucKarti(chat, s) {
     ${buyuk ? h`<p class="pankart">${t('BÜYÜK KAZANÇ', 'BIG WIN')}</p>` : ''}
     ${s.fark > 0 && !s.el && s.sonuc?.carpan ? h`<p class="kat">${virgul(s.sonuc.carpan)}x</p>` : ''}
     <p class="fark">${ozet}</p>
-    <p class="not orta">${sayi.format(s.once)} → ${sayi.format(s.xp)} XP</p>
+    <p class="not orta">${sayi.format(s.once)} → ${sayi.format(s.xp)} ${birim}</p>
     ${buyuk ? h`<form class="vurgun-paylas" method="post" action="/s/vurgun"><input type="hidden" name="grup" value="${chat}">
       <input name="metin" maxlength="300" placeholder="${t('Bir şey ekle (isteğe bağlı)', 'Add something (optional)')}" autocomplete="off"><button class="dugme">${t('📣 Akışta paylaş', '📣 Share to feed')}</button></form>` : ''}
   </div>

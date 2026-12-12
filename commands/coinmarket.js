@@ -85,6 +85,7 @@ export default {
         const s = coinMarketAl({ chatJid: from, userJid: sender, urun })
         if (!s) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
         if (s.zatenVar) return await yaz(t('🪙 Bu unvan zaten sende.', '🪙 You already have this title.'))
+        if (s.gereksiz) return await yaz(urun.hapisAf ? t('🪙 Hapiste değilsin, coin harcanmadı.', "🪙 You're not in jail, no coins spent.") : t('🪙 Kumar tavanına takılmadın, coin harcanmadı.', "🪙 You haven't hit the gambling cap, no coins spent."))
         if (s.yetersiz) return await yaz(t(`🪙 ${urun.fiyat} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `🪙 You need ${urun.fiyat} coins. You have: ${binlik(s.bakiye)}`))
         return await yaz(t(`🪙 *${urun.ad}* satın alındı.\n💰 Kalan coin: ${binlik(s.bakiye)}`, `🪙 Bought *${urun.ad}*.\n💰 Coins left: ${binlik(s.bakiye)}`))
       }

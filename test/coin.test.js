@@ -13,6 +13,8 @@ const {
   addXp, bankaBakiyesi, bankaYatir, botHesabiniTani, carkDurumu, coinAl, coinDurumu, coinMarketAl, coinSat, darbeSonuc, ekonomiDurumu, getLeaderboard, getStats, hacizEt, iflasEt, kiraTopla, krediCek, mulkAl, mulkDevret, mulkDurumu, mulkHaciz, mulkSat, oyunOdulu, oyunTutari, recordMessage, sezonDurumu, sigortaBitisi, xpDevret, marketAl, marketDurumu, marketFiyati, odulKoy, odulListesi, soygunYap, topluHaciz, topluSoygun,
 } = await import('../lib/stats.js')
 const { faizKarari } = await import('../lib/stats.js')
+const { coinAyarla } = await import('../lib/stats.js')
+const { getDb } = await import('../lib/db.js')
 const { URUNLER } = await import('../lib/market.js')
 const { kiraHesapla, KIRA_AZAMI_SAAT, mulkBul } = await import('../lib/mulk.js')
 
@@ -32,9 +34,34 @@ test('binlik: tutarlar noktayla ayrılır', () => {
   assert.ok(sonucSatirlari({ once: 1000000, xp: 3000000, fark: 2000000 })[0].includes('+2.000.000 XP'))
 })
 
-test('coin ürünleri 3-150 coin arasındadır', () => {
-  assert.ok(COIN_URUNLERI.every((u) => u.fiyat >= 3 && u.fiyat <= 150))
+test('coin ürünleri 3 coinden pahalıdır, efekt ürünleri 150 coini geçmez', () => {
+  assert.ok(COIN_URUNLERI.every((u) => u.fiyat >= 3))
+  assert.ok(COIN_URUNLERI.filter((u) => !u.unvan).every((u) => u.fiyat <= 150))
   assert.equal(urun('topluHak').fiyat, 6)
+})
+
+test('Faz 108 ürünleri: çark hakkı, hapisten çıkış, kumar affı, anahtar seti; gereksizse coin düşmez', () => {
+  const chatJid = 'f108@g.us'
+  const userJid = 'f@s'
+  const al = (alan) => coinMarketAl({ chatJid, userJid, urun: COIN_URUNLERI.find((u) => u[alan]), now: T })
+  coinAyarla({ chatJid, userJid, adet: 500 })
+
+  assert.deepEqual(al('hapisAf'), { gereksiz: true })
+  assert.deepEqual(al('kumarAf'), { gereksiz: true })
+  assert.equal(coinDurumu(chatJid, userJid).bakiye, 500)
+
+  getDb().prepare('INSERT OR REPLACE INTO hapis (chat_jid, user_jid, bitis, kefalet) VALUES (?, ?, ?, 0)').run(chatJid, userJid, T + 3_600_000)
+  assert.equal(al('hapisAf').bakiye, 480)
+  assert.equal(getDb().prepare('SELECT COUNT(*) n FROM hapis WHERE chat_jid = ?').get(chatJid).n, 0)
+
+  const once = carkDurumu({ chatJid, userJid, now: T }).kalan
+  al('carkHakki')
+  assert.equal(carkDurumu({ chatJid, userJid, now: T }).kalan, once + 5)
+
+  al('anahtarSeti')
+  const anahtar = getDb().prepare("SELECT COUNT(*) n, SUM(adet) t FROM sandik WHERE chat_jid = ? AND tur = 'anahtar'").get(chatJid)
+  assert.deepEqual({ ...anahtar }, { n: 5, t: 5 })
+  assert.equal(coinDurumu(chatJid, userJid).bakiye, 480 - 12 - 80)
 })
 
 test('coin alımı: XP yanar, yetmezse hiçbir şey değişmez', () => {
@@ -459,4 +486,17 @@ test('mülk devri: adet geçer, son tanede birikmiş kira verene ödenir, borçl
 
   hacizEt({ chatJid, userJid: 'b@s', miktar: 1, now: T + 5 * 3600_000 })
   assert.deepEqual(mulkDevret({ chatJid, kaynak: 'b@s', hedef: 'a@s', mulk: ev, now: T + 5 * 3600_000 }), { borclu: true })
+})
+
+test('Faz 108 mülkleri adla bulunur, efsanevisi türer, kodlar tekildir', async () => {
+  const { MULKLER, efsaneviMulk } = await import('../lib/mulk.js')
+  for (const ad of ['yat', 'avm', 'fabrika', 'kumarhane', 'gökdelen', 'stadyum', 'ada', 'uzay']) {
+    const m = mulkBul(ad)
+    assert.ok(m && !m.efsane, ad)
+    assert.equal(efsaneviMulk(m).fiyat, m.fiyat * 4)
+  }
+  const kodlar = MULKLER.map((m) => m.kod)
+  assert.equal(new Set(kodlar).size, kodlar.length)
+  const adlar = MULKLER.flatMap((m) => m.adlar)
+  assert.equal(new Set(adlar).size, adlar.length)
 })

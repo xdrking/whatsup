@@ -262,8 +262,9 @@ const ISLEMLER = {
     if (urun.topluHaciz) return hata(t('Bu ürün satın alınmaz, WhatsApp\'ta .hacizall yazınca işler.', 'This item is not bought here, it works when you type .seizeall on WhatsApp.'))
     const s = coinMarketAl({ chatJid: chat, userJid: user, urun })
     if (!s) return hata(t('Coin market şu an kapalı.', 'The coin market is closed right now.'))
-    if (s.zatenVar) return hata('Bu unvan zaten sende.')
-    if (s.yetersiz) return hata(`${urun.fiyat} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`)
+    if (s.zatenVar) return hata(t('Bu unvan zaten sende.', 'You already have this title.'))
+    if (s.gereksiz) return hata(urun.hapisAf ? t('Hapiste değilsin, coin harcanmadı.', "You're not in jail, no coins spent.") : t('Kumar tavanına takılmadın, coin harcanmadı.', "You haven't hit the gambling cap, no coins spent."))
+    if (s.yetersiz) return hata(t(`${urun.fiyat} coin gerekiyor, sende ${sayi.format(s.bakiye)} var.`, `You need ${urun.fiyat} coins, you have ${sayi.format(s.bakiye)}.`))
     return tamam(t(`${urun.ad} alındı. Kalan coin: ${sayi.format(s.bakiye)}`, `Bought ${urun.ad}. Coins left: ${sayi.format(s.bakiye)}`))
   },
 

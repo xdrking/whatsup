@@ -100,7 +100,7 @@ test('panel: coin ve mülkle tek adımlı oyun, XP değişmez; seçim formda ç�
   assert.match(m.durum(kim).sonuc.hata, /coin/)
 })
 
-test('panel: Yıldırım coin bonusu bakiyeye tam yazılır; çok adımlı oyun coin almaz; biten coinde seçim kalır', () => {
+test('panel: Yıldırım coin bonusu bakiyeye tam yazılır; mayın coinle oynanır; biten coinde seçim kalır', () => {
   const chatJid = 'v4@g.us'
   getDb().prepare('INSERT INTO stats (chat_jid, user_jid, messages, stickers, voices, xp, last_seen) VALUES (?, ?, 0, 0, 0, 1000000, 1)').run(chatJid, 'y@s')
   coinAyarla({ chatJid, userJid: 'y@s', adet: 1_000_000 })
@@ -118,13 +118,33 @@ test('panel: Yıldırım coin bonusu bakiyeye tam yazılır; çok adımlı oyun 
   }
   assert.equal(getStats(chatJid, 'y@s').xp, 1000000)
 
-  // Mayın XP ile açılır; coin seçilmişse el açılmaz, seçim mayın sayfasında çizilmez.
+  // Mayın coinle açılır (Faz 108): bahis coinden düşer, kazanç coine girer, XP değişmez.
   simdi += 1000
-  m.basla(kim, { oyun: 'mayın', miktar: '1000', para: 'coin' })
+  const coinOnce = coinDurumu(chatJid, 'y@s').bakiye
+  const xpOnce = getStats(chatJid, 'y@s').xp
+  m.basla(kim, { oyun: 'mayın', miktar: '100', para: 'coin' })
   let d = m.durum(kim)
-  assert.match(d.sonuc.hata, /yalnızca XP/)
-  assert.equal(d.el, null)
-  assert.doesNotMatch(String(oyunSayfasi({ chat: chatJid, oyun: 'mayın', cokGrup: false, durum: d })), /name="para"/)
+  assert.equal(d.el.birim, 'coin')
+  assert.equal(coinDurumu(chatJid, 'y@s').bakiye, coinOnce - 100)
+  assert.match(String(oyunSayfasi({ chat: chatJid, oyun: 'mayın', cokGrup: false, durum: d })), /100 coin/)
+  // durum() sonucu bir kez verir: el kapanınca dönen sonuç saklanır.
+  for (let kutu = 1; d.el && kutu <= 3; kutu++) { simdi += 1000; m.hamle(kim, { hamle: String(kutu) }); d = m.durum(kim) }
+  if (d.el) { simdi += 1000; m.hamle(kim, { hamle: 'çek' }); d = m.durum(kim) }
+  assert.equal(d.sonuc.birim, 'coin')
+  assert.equal(coinDurumu(chatJid, 'y@s').bakiye, coinOnce + d.sonuc.fark)
+  assert.equal(d.sonuc.xp, coinDurumu(chatJid, 'y@s').bakiye)
+  assert.equal(getStats(chatJid, 'y@s').xp, xpOnce)
+  const sayfa = String(oyunSayfasi({ chat: chatJid, oyun: 'mayın', cokGrup: false, durum: d }))
+  assert.match(sayfa, /<option value="coin" selected>/)
+
+  // Mülk çok adımlı oyunda, coin Şeker Zinciri'nde geçmez.
+  simdi += 1000
+  m.basla(kim, { oyun: 'kule', miktar: '1', secim: 'kolay', para: 'villa' })
+  assert.match(m.durum(kim).sonuc.hata, /Mülkle/)
+  simdi += 1000
+  m.basla(kim, { oyun: 'zincir', miktar: '100', secim: '20', para: 'coin' })
+  assert.match(m.durum(kim).sonuc.hata, /yalnızca XP/)
+  assert.equal(m.durum(kim).el, null)
 
   // Coin bitince seçim kaybolmaz: otomatik çevirme XP'ye kaymasın, "coinin yok" deyip dursun.
   coinAyarla({ chatJid, userJid: 'y@s', adet: -10_000_000 })
