@@ -410,7 +410,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 108 (tamam):** panelde coinle mayın, kule, hi-lo ve blackjack; slot makarası görünmüyordu; coinmarkete yeni ürünler, yeni mülkler. Ayrıntı aşağıda.
 - **Faz 109 (tamam):** mülk bakımı, `.süs` (isim rengi ve rozet), çete üssü, `.müzayede`. Ayrıntı aşağıda.
 - **Faz 110 (tamam):** SulyMarket katı Suly'ye, coinle satılanlar coin fiyat katına bağlandı. Ayrıntı aşağıda.
-- **Faz 111+:** yeni komutlar, her biri ayrı adım
+- **Faz 111 (tamam):** kumarhanede 3D: slot, kazı, Şeker Fırtınası ve Yıldırım Kalesi efektleri (three.js). Ayrıntı aşağıda.
+- **Faz 112+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1876,6 +1877,16 @@ Bot sahibinin şikâyeti: 5. reborn'daki grupta coinle kumarla 4-5 saatte 150.00
 - **Kata giren:** `.coinmarket` ürünleri (`coinMarketAl`) ve `.hacizall` (`topluHaciz`), mülk alışı (`mulkAl`), bakım (`bakimDurumu.gunluk`), `.süs` (`susAl`), çete üssü (`usYukselt`), müzayedenin açılışı (`asgariTeklif(mevcut, kat)`). Fonksiyonlar ödenen tutarı `fiyat` alanıyla döner, mesajlar onu yazar. Listeler (`.coinmarket`, `.mülk`, `.süs`, `.çete üs`, panelde Coin Market ve Emlak) katlı fiyatı ve kat 1'in üstündeyse katı yazar.
 - **Kata girmeyen:** kasa ve anahtar (ödülleri coin olduğu için kat beklentiyi bozardı; fiyatları yönetim panelinden ayarlanır), mülk kirası, satışı, servet ve hack/darbe değeri (taban fiyat). Mülk alışı pahalanınca kira tabandan hesaplandığı için mülk alımı coin yakar, bilerek.
 - `details` metinleri taban fiyatı yazar (yükleme anında hesaplanır, grup bilmez).
+
+### Faz 111 — Kumarhanede 3D (yalnızca panel)
+
+Bot sahibinin isteği. Kaynak `panel/3d/*.js`'tir (three.js, `three` ve `esbuild` devDependency), `npm run panel:3d` tek dosyaya paketler: `panel/kumar3d.js` **depoya girer**, sunucuda derleme yoktur. Kaynak değişip paket üretilmezse `test/kumar3d.test.js` uyarır (paketin başındaki özet).
+
+- `oyun.js` paketi yalnızca slot, kazı, şeker ve yıldırım sayfalarında, sayfa açıldıktan sonra yükler (`ucBoyutYukle`); hareketi azalt açıksa ya da WebGL yoksa hiç indirilmez. Sunucu gzip'li verir (`/kumar3d.js`). Paket yoksa, WebGL bağlamı kaybolursa ya da yüklenmeden oynanırsa eski 2D animasyonlar oynar.
+- Tek WebGL tuvali vardır (`motor.js`), oynayan oyunun kabına taşınır: `oyun.js` her hamlede `<main>`'i değiştirdiği için her seferinde yeni bağlam açılsaydı tarayıcı sınırına takılırdı. Kare döngüsü yalnızca bir şey oynarken 60 fps, boştayken ~15 fps döner, sekme gizliyken durur. Zayıf cihazda (`azGuc`) parçacık azdır, kenar yumuşatma kapalıdır.
+- Slot (`slot.js`): gerçek silindir makaralar, sonuç sayfadaki `.serit` son sembolünden okunur. Kazı (`kazi.js`): folyo shader'ı, para kazır, oyuncu parmakla da kazıyabilir. Şeker ve yıldırım (`kaplama.js`): tahta DOM'da kalır, üstüne kırık, para ve şeker yağmuru, enerji topu katmanı (`d.fx`).
+- Bloom bilerek yok: yazılım WebGL'de sahneyi beyaza boğdu. Canvas'ta renkli emoji `fillStyle`'ın saydamlığıyla çizilir, emojiden önce opak renk verilir.
+- Sonuç yazısı 3D bitene kadar gizlidir (`.sonuc.k3d-oyun.oynuyor`), bakiye Promise bitince sayılır.
 
 ## Elle Doğrulama
 

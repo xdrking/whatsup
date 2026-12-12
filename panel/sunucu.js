@@ -1,5 +1,6 @@
 // Panelin HTTP tarafı. Yalnızca 127.0.0.1'i dinler, dışarıya nginx açar.
 import { createReadStream, readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,6 +41,9 @@ const YILDIRIM_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'yildirim.js'))
 const EMLAK_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'emlak.js')))
 const KASA_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'kasa.js')))
 const LIMAN_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'liman-istemci.js')))
+// 3D katmanı (three.js paketi, ~650 KB) yalnızca 3D'li oyunların sayfasında yüklenir; sıkıştırılmış hali bir kez hazırlanır.
+const UC_BOYUT_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'kumar3d.js')))
+const UC_BOYUT_GZIP = gzipSync(UC_BOYUT_BETIGI, { level: 9 })
 const SOSYAL_STIL = readFileSync(path.join(KLASOR, 'sosyal.css'))
 const SOSYAL_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'sosyal-istemci.js')))
 const SERVIS_ISCISI = betikDili(readFileSync(path.join(KLASOR, 'sw.js')))
@@ -390,6 +394,13 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     }
     if (yol === 'GET /emlak.js') {
       return gonder(res, 200, EMLAK_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+    }
+    if (yol === 'GET /kumar3d.js') {
+      const sikistir = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')
+      return gonder(res, 200, sikistir ? UC_BOYUT_GZIP : UC_BOYUT_BETIGI, {
+        'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800', Vary: 'Accept-Encoding',
+        ...(sikistir ? { 'Content-Encoding': 'gzip' } : {}),
+      })
     }
     if (yol === 'GET /zincir.js') {
       return gonder(res, 200, ZINCIR_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })

@@ -10,7 +10,7 @@ import { ARALIKLAR, SIRALAMALAR } from './veri.js'
 // Stil tarayıcıda önbelleklenir: adres içerikle değişmezse yeni HTML eski stille açılır.
 const surum = (dosya) => fnv1a(readFileSync(new URL(dosya, import.meta.url), 'utf8'))
 const STIL_SURUMU = surum('./stil.css')
-const KUMARHANE_SURUMU = `${surum('./kumarhane.css')}-${surum('./oyun.js')}-${surum('./seker.js')}-${surum('./zincir.js')}-${surum('./yildirim.js')}-${surum('./emlak.js')}-${surum('./kasa.js')}-${surum('./liman-istemci.js')}`
+const KUMARHANE_SURUMU = `${surum('./kumarhane.css')}-${surum('./oyun.js')}-${surum('./seker.js')}-${surum('./zincir.js')}-${surum('./yildirim.js')}-${surum('./emlak.js')}-${surum('./kasa.js')}-${surum('./liman-istemci.js')}-${surum('./kumar3d.js')}`
 // NFT görselleri 7 gün önbelleklenir: çizim değişince adres de değişmeli, yoksa panel eski görseli gösterir.
 const NFT_SURUMU = `${surum('../lib/nftResim.js')}-${surum('../lib/nft.js')}`
 export const nftAdresi = (no) => `/nft/${no}.png?v=${NFT_SURUMU}`

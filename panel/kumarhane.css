@@ -1299,3 +1299,25 @@ main.degisti .oyun-kutu { animation: none; }
 .sus-ornek.renk-neon { color: #ff5ccf; text-shadow: 0 0 6px rgb(255 92 207 / .5); }
 .sus-ornek.renk-gokkusagi { background: linear-gradient(90deg, #ff6b4a, #f2c14e, #4fd38e, #6fa8ff, #b88cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sus-urun form { margin: 0; }
+
+/* 3D katmanı (panel/kumar3d.js, Faz 111). Tek WebGL tuvali hangi oyun oynuyorsa onun kabına taşınır.
+   Betik, WebGL ya da paket yoksa bu sınıflar hiç eklenmez, yukarıdaki 2D animasyonlar oynar. */
+.k3d-tuval { display: block; width: 100%; height: 100%; touch-action: inherit; }
+.slot-makine.k3d { width: min(100%, 30rem); padding: 0; background: none; box-shadow: none; animation: none; }
+.slot-makine.k3d::before { content: none; }
+.slot-makine.k3d .makaralar { display: none; }
+.k3d-alan { position: relative; width: 100%; aspect-ratio: 10 / 9; border-radius: 22px; overflow: hidden; }
+.kazi-3d { position: relative; width: min(100%, 19rem); aspect-ratio: 3 / 4; margin: 0 auto; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.kazi-3d.kaziyor { touch-action: none; }
+.kazi-bekle { width: 100%; }
+.kumarhane .izgara.kazi.k3d-gizli { display: none; }
+.k3d-kaplama { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; overflow: hidden; }
+/* Sonuç yazısı 3D oynatma bitene kadar gizlidir; süre Promise'e bağlıdır, CSS gecikmesi kullanılmaz. */
+.sonuc.k3d-oyun .gecikmeli { animation: none; opacity: 1; }
+.sonuc.k3d-oyun.oynuyor .gecikmeli, .sonuc.k3d-oyun:not(.bitti) .konfeti { visibility: hidden; }
+.sonuc.k3d-oyun.bitti .gecikmeli { animation: belir .45s var(--yumusak) both; }
+.sonuc.k3d-oyun.bitti .konfeti i { animation-delay: 0s; }
+@media (min-width: 960px) {
+  .slot-makine.k3d { width: min(100%, 36rem); }
+  .kazi-3d { width: min(100%, 23rem); }
+}
