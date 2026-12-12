@@ -43,12 +43,12 @@ function oyuncuKarti(chat, g, o) {
     dugmeHtml = dugme(chat, 'oy', ben.oy === o.jid ? t('✔ Oyun burada', '✔ Your vote') : t('🗳️ Oy ver', '🗳️ Vote'), { hedef: o.jid, sinif: ben.oy === o.jid ? 'secili' : '' })
   }
   const rol = o.rol ? h`<span class="rol r-${o.rol}">${rolAdi(o.rol)}</span>` : h`<span class="rol gizli">❔</span>`
-  return h`<li class="oyuncu${o.canli ? '' : ' olu'}${o.ben ? ' ben' : ''}">
+  return h`<li class="oyuncu${o.canli ? '' : ' olu'}${o.ben ? ' ben' : ''}" data-jid="${o.jid}" data-ad="${o.ad}" data-canli="${o.canli ? 1 : 0}" data-oy="${o.oy ?? 0}">
   <span class="ad">${o.canli ? '' : '💀 '}${o.ad}${o.ben ? t(' (sen)', ' (you)') : ''}${o.jid === masa.kuran && masa.durum === 'lobi' ? ' 👑' : ''}</span>
   ${masa.durum === 'lobi' ? '' : rol}
   ${!o.canli && o.sebep ? h`<small>${o.sebep}</small>` : ''}
   ${masa.durum === 'gunduz' && o.oy ? h`<span class="oy-sayi">🗳️ ${o.oy}</span>` : ''}
-  ${masa.durum === 'bitti' && o.odul ? h`<span class="odul">+${sayi.format(o.odul)} XP</span>` : ''}
+  ${masa.durum === 'bitti' && o.odul ? h`<span class="liman-odul">+${sayi.format(o.odul)} XP</span>` : ''}
   ${dugmeHtml}
 </li>`
 }
@@ -84,11 +84,27 @@ function sohbet(chat, g) {
 </section>`
 }
 
+/** Arka plandaki liman sahnesinin hali: gece, gündüz ya da bitişte kazanana göre. */
+function sahneSinifi(masa) {
+  if (!masa || masa.durum === 'lobi') return 'sahne-alacakaranlik'
+  if (masa.durum === 'bitti') return masa.sonuc === 'liman' ? 'sahne-gunduz sahne-zafer' : 'sahne-gece sahne-kanli'
+  return masa.durum === 'gunduz' ? 'sahne-gunduz' : 'sahne-gece'
+}
+
+// Sahne `#liman`'ın dışındadır: betik masayı 2 sn'de bir değiştirdiğinde sis, dalga ve fener baştan başlamasın.
+// Katmanlar yalnızca transform ve opaklıkla oynar (kumarhane.css), betik yalnızca sınıfını değiştirir.
+const SAHNE = h`<div class="gok gok-gece"></div><div class="gok gok-gunduz"></div><div class="yildizlar"></div>
+<div class="ay"></div><div class="gunes"></div>
+<div class="fener"><div class="fener-isik"></div><div class="fener-kule"></div></div>
+<div class="sis s1"></div><div class="sis s2"></div>
+<div class="deniz"><div class="yakamoz"></div><div class="dalga d1"></div><div class="dalga d2"></div></div>
+<div class="sis s3"></div>`
+
 /** Masanın kendisi: betik bunu yerinde değiştirir. */
 export function limanIcerik(chat, g, hata = '') {
   const { masa, ben } = g
   if (!masa) {
-    return h`<section id="liman" class="liman faz-yok" data-grup="${chat}" data-surum="0">
+    return h`<section id="liman" class="liman faz-yok" data-grup="${chat}" data-surum="0" data-sahne="${sahneSinifi(null)}">
   ${hata ? h`<p class="hata" role="alert">${hata}</p>` : ''}
   <div class="liman-giris">
     <div class="sis" aria-hidden="true">🌫️⚓🌫️</div>
@@ -124,7 +140,7 @@ export function limanIcerik(chat, g, hata = '') {
     eylemler = h`<div class="liman-eylem">${dugme(chat, 'cik', t('🏃 Limandan kaç (oyundan çık)', '🏃 Flee the harbor (leave game)'), { sinif: 'ikincil kucuk' })}</div>`
   }
 
-  return h`<section id="liman" class="liman faz-${masa.durum}" data-grup="${chat}" data-surum="${masa.surum}" data-simdi="${Date.now()}">
+  return h`<section id="liman" class="liman faz-${masa.durum}" data-grup="${chat}" data-surum="${masa.surum}" data-simdi="${Date.now()}" data-gun="${masa.gun ?? 0}" data-sahne="${sahneSinifi(masa)}">
   <header class="liman-ust"><h2>🌫️ ${t('Sisli Liman', 'Foggy Harbor')}</h2><span class="faz">${FAZ[masa.durum]}${baslik ? h` · ${baslik}` : ''}</span>${sayac}</header>
   ${hata ? h`<p class="hata" role="alert">${hata}</p>` : ''}
   ${rolKarti(g)}
@@ -139,7 +155,8 @@ export function limanIcerik(chat, g, hata = '') {
 }
 
 export function limanSayfasi({ chat, cokGrup, gorunum, hata = '' }) {
-  return kabuk(t('Sisli Liman', 'Foggy Harbor'), limanIcerik(chat, gorunum, hata), {
+  const icerik = h`<div class="liman-kap"><div class="liman-sahne ${sahneSinifi(gorunum.masa)}" aria-hidden="true">${SAHNE}</div>${limanIcerik(chat, gorunum, hata)}</div>`
+  return kabuk(t('Sisli Liman', 'Foggy Harbor'), icerik, {
     ust: t('🌫️ Sisli Liman', '🌫️ Foggy Harbor'), kumarhane: true, yan: yanMenu({ chat, cokGrup, secili: 'liman' }),
   })
 }

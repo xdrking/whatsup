@@ -1266,7 +1266,7 @@ main.degisti .oyun-kutu { animation: none; }
 .oyuncu .rol.r-kacakci { background: rgb(255 77 77 / .2); }
 .oyuncu .rol.r-meczup { background: rgb(255 77 148 / .2); }
 .oyuncu .rol.gizli { opacity: .5; }
-.oyuncu .oy-sayi, .oyuncu .odul { font-weight: 700; color: var(--sis); }
+.oyuncu .oy-sayi, .oyuncu .liman-odul { font-weight: 700; color: var(--sis); }
 .oyuncu .liman-form { margin-left: auto; }
 .oyuncu button { padding: .35rem .7rem; font-size: .85rem; }
 
@@ -1287,7 +1287,127 @@ main.degisti .oyun-kutu { animation: none; }
 .liman-kural { padding: .6rem .9rem; border-radius: 12px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi); }
 .liman-kural summary { cursor: pointer; font-weight: 600; }
 .liman-kural ul { padding-left: 1.1rem; }
-@media (prefers-reduced-motion: reduce) { .liman.faz-gecti, .geri-sayim.az, .liman-giris .sis { animation: none; } }
+
+/* Liman sahnesi: masanın arkasındaki gök, ay, fener, sis ve deniz. `#liman`'ın dışında durur, betik yalnızca
+   sınıfını değiştirir (sahne-gece, sahne-gunduz…). Geçişler opaklıkla, hareketler transform'la; filtre canlandırılmaz.
+   Sis bulanıklığı radyal gradyandır, `filter: blur` değil: telefonda her karede yeniden çizilmesin. */
+.liman-kap { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; padding: clamp(.55rem, 2.2vw, 1.3rem); padding-bottom: clamp(8.5rem, 24vw, 12.5rem); max-width: 68rem; margin-inline: auto; }
+.liman-kap > .liman { position: relative; z-index: 1; }
+.liman-sahne { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.liman-sahne > div { position: absolute; }
+.liman-sahne .gok { inset: 0; transition: opacity 2.4s ease; }
+.gok-gece { background: radial-gradient(120% 70% at 30% 0%, #1d2a52 0%, #0c1124 55%, #05070f 100%); }
+.gok-gunduz { opacity: 0; background: radial-gradient(120% 80% at 70% 0%, #6b5630 0%, #3a2e1b 45%, #1a150d 100%); }
+.sahne-alacakaranlik .gok-gunduz { opacity: .35; }
+.sahne-gunduz .gok-gunduz { opacity: 1; }
+.sahne-kanli .gok-gece { opacity: 1; }
+.sahne-kanli .gok-gunduz { opacity: .55; background: radial-gradient(120% 80% at 50% 10%, #5a1620 0%, #2a0a10 55%, #0c0306 100%); }
+
+.yildizlar { inset: 0 0 40% 0; opacity: .9; transition: opacity 2.4s ease;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 12%, #fff, transparent), radial-gradient(1px 1px at 18% 34%, #dfe7ff, transparent),
+    radial-gradient(1.5px 1.5px at 27% 8%, #fff, transparent), radial-gradient(1px 1px at 39% 22%, #fff, transparent),
+    radial-gradient(2px 2px at 52% 6%, #fffbe6, transparent), radial-gradient(1px 1px at 61% 30%, #dfe7ff, transparent),
+    radial-gradient(1.5px 1.5px at 73% 14%, #fff, transparent), radial-gradient(1px 1px at 84% 26%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 93% 9%, #dfe7ff, transparent), radial-gradient(1px 1px at 12% 52%, #fff, transparent),
+    radial-gradient(1px 1px at 46% 44%, #fff, transparent), radial-gradient(1px 1px at 88% 48%, #fff, transparent);
+  animation: limanYildiz 4.5s ease-in-out infinite alternate; }
+@keyframes limanYildiz { from { opacity: .55; } to { opacity: 1; } }
+.sahne-gunduz .yildizlar { opacity: 0; animation: none; }
+
+/* Ay ve güneş ufukta, denizin hemen üstünde: tepede başlığın ve sayacın altında kalıyordu. */
+.ay, .gunes { bottom: calc(clamp(4.2rem, 12vw, 6.8rem) + .5rem); left: 7%; width: clamp(3.2rem, 9vw, 5.5rem); aspect-ratio: 1; border-radius: 50%; transition: opacity 2.4s ease, transform 2.8s cubic-bezier(.2, .7, .2, 1); }
+.ay { background: radial-gradient(circle at 38% 36%, #fffdf2 0%, #e9e4cf 45%, #b9b4a1 100%);
+  box-shadow: 0 0 40px 10px rgb(220 230 255 / .25), 0 0 120px 40px rgb(150 170 255 / .12); }
+.ay::after { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 62% 58%, rgb(0 0 0 / .12) 0 10%, transparent 11%), radial-gradient(circle at 40% 70%, rgb(0 0 0 / .1) 0 7%, transparent 8%); }
+.gunes { opacity: 0; transform: translateY(3rem) scale(.8);
+  background: radial-gradient(circle, #fff7d6 0%, #ffd36b 40%, #f0a030 100%);
+  box-shadow: 0 0 60px 20px rgb(255 200 90 / .35), 0 0 160px 60px rgb(255 170 60 / .15); }
+.sahne-gunduz .ay { opacity: 0; transform: translateY(3rem) scale(.85); }
+.sahne-gunduz .gunes { opacity: .9; transform: none; }
+.sahne-kanli .ay { background: radial-gradient(circle at 38% 36%, #ffd9cf 0%, #d86a5a 50%, #7a2a22 100%); box-shadow: 0 0 50px 14px rgb(255 90 80 / .3); }
+
+/* Fener: kule sağ kıyıda, ışık kulenin tepesinden denize süpürür. Gündüz ışık söner. */
+.fener { right: 4%; bottom: clamp(3.6rem, 11vw, 6rem); width: clamp(1.3rem, 3.4vw, 2rem); height: clamp(4.5rem, 13vw, 7.5rem); }
+.fener-kule { position: absolute; inset: 0;
+  background: repeating-linear-gradient(180deg, #d9d2c3 0 18%, #b33a3a 18% 34%), #d9d2c3;
+  clip-path: polygon(30% 6%, 70% 6%, 100% 100%, 0 100%); }
+.fener-kule::before { content: ''; position: absolute; left: 22%; right: 22%; top: 0; height: 9%; background: #ffe9a8; box-shadow: 0 0 18px 6px rgb(255 230 150 / .9); }
+.fener-isik { right: 50%; top: 2%; width: clamp(14rem, 55vw, 34rem); height: clamp(2.4rem, 7vw, 4rem); margin-top: calc(clamp(2.4rem, 7vw, 4rem) / -2);
+  position: absolute; transform-origin: 100% 50%;
+  background: linear-gradient(270deg, rgb(255 240 190 / .55), rgb(255 240 190 / .12) 55%, transparent);
+  clip-path: polygon(0 0, 100% 46%, 100% 54%, 0 100%);
+  animation: limanFener 7s ease-in-out infinite; transition: opacity 2s ease; will-change: transform, opacity; }
+@keyframes limanFener {
+  0% { transform: rotate(-10deg) scaleX(.15); opacity: 0; }
+  25% { opacity: .9; }
+  50% { transform: rotate(6deg) scaleX(1); opacity: .75; }
+  75% { opacity: .9; }
+  100% { transform: rotate(-10deg) scaleX(.15); opacity: 0; }
+}
+.sahne-gunduz .fener-isik { animation: none; opacity: 0; }
+
+/* Sis bantları: iki kat genişlikte, yarısı kadar kayınca başa döner. Her bulut karonun içinde söner
+   (merkezden kenara uzaklık ≥ yarıçapın %70'i), yoksa karo sınırında dikey dikiş görünür. */
+.sis { left: 0; width: 200%; height: 46%; will-change: transform; transition: opacity 2.4s ease; background-repeat: repeat-x; background-size: 50% 100%; }
+.sis.s1 { top: 18%; opacity: .55; animation: limanSis 70s linear infinite;
+  background-image: radial-gradient(34% 45% at 25% 50%, rgb(190 205 235 / .22), transparent 70%), radial-gradient(30% 40% at 72% 60%, rgb(190 205 235 / .18), transparent 70%); }
+.sis.s2 { top: 44%; opacity: .7; animation: limanSis 46s linear infinite reverse;
+  background-image: radial-gradient(34% 40% at 30% 50%, rgb(200 212 240 / .25), transparent 70%), radial-gradient(20% 35% at 80% 40%, rgb(200 212 240 / .2), transparent 70%); }
+.sis.s3 { bottom: -6%; height: 34%; opacity: .8; animation: limanSis 32s linear infinite;
+  background-image: radial-gradient(34% 55% at 25% 70%, rgb(215 225 245 / .3), transparent 70%), radial-gradient(34% 50% at 75% 65%, rgb(215 225 245 / .26), transparent 70%); }
+@keyframes limanSis { to { transform: translateX(-50%); } }
+.sahne-gunduz .sis { opacity: .3; }
+.sahne-gece .sis.s2, .sahne-gece .sis.s3 { opacity: .95; }
+
+/* Deniz ve dalgalar; ayın yakamozu gece görünür. */
+.deniz { left: 0; right: 0; bottom: 0; height: clamp(4.2rem, 12vw, 6.8rem); overflow: hidden;
+  background: linear-gradient(180deg, #0f1a35 0%, #070b18 100%); border-top: 1px solid rgb(160 180 230 / .18); }
+.sahne-gunduz .deniz { background: linear-gradient(180deg, #2c3a4a 0%, #121821 100%); }
+.dalga { position: absolute; left: 0; width: calc(100% + 120px); height: 100%; will-change: transform;
+  background: radial-gradient(60px 7px at 50% 0, rgb(200 215 255 / .16), transparent 70%) repeat; background-size: 120px 18px; }
+.dalga.d1 { top: 4px; animation: limanDalga 6s linear infinite; }
+.dalga.d2 { top: 13px; opacity: .7; background-size: 120px 22px; animation: limanDalga 9s linear infinite reverse; }
+@keyframes limanDalga { to { transform: translateX(-120px); } }
+.yakamoz { position: absolute; left: calc(7% + clamp(.35rem, 1vw, .75rem)); top: 0; width: clamp(2.5rem, 7vw, 4rem); height: 100%;
+  background: repeating-linear-gradient(180deg, rgb(255 250 220 / .5) 0 3px, transparent 3px 9px);
+  opacity: .5; transform-origin: 50% 0; animation: limanYakamoz 3s ease-in-out infinite alternate; transition: opacity 2s ease; }
+@keyframes limanYakamoz { from { transform: scaleX(.6); opacity: .3; } to { transform: scaleX(1.15); opacity: .6; } }
+.sahne-gunduz .yakamoz { opacity: 0; animation: none; }
+
+/* Masa kartları sahneyi göstersin diye biraz daha saydam. */
+.liman-kap .liman { --liman-zemin: rgb(14 18 34 / .74); }
+.liman-kap .liman.faz-gunduz { --liman-zemin: rgb(34 28 16 / .76); }
+
+/* Faz duyurusu (liman-istemci.js): ekranın ortasında belirip kaybolur. */
+.liman-duyuru { position: fixed; left: 50%; top: 38%; z-index: 50; transform: translate(-50%, -50%); pointer-events: none; text-align: center;
+  padding: 1rem 1.8rem; border-radius: 18px; background: rgb(8 10 20 / .93); border: 1px solid var(--liman-cizgi, rgb(124 143 184 / .3));
+  box-shadow: 0 20px 60px rgb(0 0 0 / .55); max-width: min(90vw, 30rem); animation: limanDuyuru 3.2s cubic-bezier(.2, .7, .2, 1) forwards; }
+.liman-duyuru strong { display: block; font-size: clamp(1.4rem, 5vw, 2rem); letter-spacing: .02em; }
+.liman-duyuru span { display: block; margin-top: .35rem; opacity: .85; }
+.liman-duyuru.d-gece strong { color: #b9c6ff; }
+.liman-duyuru.d-gunduz strong { color: #ffd36b; }
+.liman-duyuru.d-olum strong { color: #ff8a8a; }
+.liman-duyuru.d-zafer strong { color: var(--altin, #f2c14e); }
+@keyframes limanDuyuru {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.86); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }
+  22% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -58%) scale(.98); }
+}
+/* Yeni ölen kartın üstünde kırmızı parıltı; sarsıntı betikte (WAAPI). */
+.oyuncu { position: relative; }
+.oyuncu.yeni-olu::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle, rgb(255 60 60 / .45), transparent 70%); animation: limanKan 1.8s ease-out forwards; }
+@keyframes limanKan { from { opacity: 1; } to { opacity: 0; } }
+.oyuncu .rol { display: inline-block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .liman.faz-gecti, .geri-sayim.az, .liman-giris .sis, .liman-sahne *, .liman-duyuru, .oyuncu.yeni-olu::after { animation: none; }
+  .liman-duyuru { display: none; }
+}
 
 /* Coin Market › isim rengi örnekleri (Faz 109). Kumarhane koyu zeminlidir, renkler sosyal bölümün koyu temasıyla aynı. */
 .sus-ornek { font-weight: 800; }
