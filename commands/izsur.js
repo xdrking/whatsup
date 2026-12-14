@@ -8,6 +8,7 @@ import { displayName, mentionOf } from '../lib/target.js'
 import { IZ_SANSI, IZ_SURESI_MS } from '../lib/yeralti.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 
 function listeMetni(liste) {
   if (!liste.length) return t('🕵️ Son 24 saatte çözülmemiş siber saldırı yok.', '🕵️ No unsolved cyber attacks in the last 24 hours.')
@@ -26,15 +27,17 @@ export default {
   en: 'trace',
   description: t('Siber polis: İçişleri Bakanı hackerın izini sürer', 'Cyber police: the Interior Minister traces a hacker'),
   usage: t('.izsür  —  .izsür <dosya no>', '.trace  —  .trace <case no>'),
-  details: t([
+  get details() {
+    return t([
     `Son ${IZ_SURESI_MS / 3_600_000} saatin çözülmemiş saldırılarını listeler. \`.izsür <dosya no>\` yalnızca İçişleri Bakanı içindir.`,
     `VPN'siz saldırganı %${IZ_SANSI} olasılıkla bulur: ${HAPIS_SAATI} saat hapis, çalınanın yarısı saldırganın bankasından kurbana döner.`,
-    `\`.bakan af\` ile aynı günlük hakkı harcar (günde ${BAKAN_GUNLUK}). VPN kullanıldıysa iz kaybolur, dosya kapanır.`,
+    `\`.bakan af\` ile aynı günlük hakkı harcar (günde ${ayarDeger('bakanGunluk')}). VPN kullanıldıysa iz kaybolur, dosya kapanır.`,
   ], [
     `Lists unsolved attacks from the last ${IZ_SURESI_MS / 3_600_000} hours. \`.trace <case no>\` is only for the Interior Minister.`,
     `Finds an attacker without a VPN with a ${IZ_SANSI}% chance: ${HAPIS_SAATI} hours in jail, half of what was stolen returns from the attacker's bank to the victim.`,
-    `Uses the same daily rights as \`.minister pardon\` (${BAKAN_GUNLUK} a day). If a VPN was used the trail is lost and the case closes.`,
-  ]),
+    `Uses the same daily rights as \`.minister pardon\` (${ayarDeger('bakanGunluk')} a day). If a VPN was used the trail is lost and the case closes.`,
+  ])
+  },
   category: 'toplum',
   cooldown: 5,
   ownerOnly: false,
@@ -52,7 +55,7 @@ export default {
       const s = izSur({ chatJid: from, userJid: sender, id })
       if (!s) return await yaz(t('🕵️ Siber suçlar kapalı, sonra dene.', '🕵️ Cyber crimes is closed, try later.'))
       if (s.degil) return await yaz(t('🚔 İzi yalnızca İçişleri Bakanı sürer.', '🚔 Only the Interior Minister can trace.'))
-      if (s.bugunVar) return await yaz(t(`🚔 Bugünkü ${BAKAN_GUNLUK} hakkını kullandın, yarın tekrar.`, `🚔 You used your ${BAKAN_GUNLUK} rights for today, try again tomorrow.`))
+      if (s.bugunVar) return await yaz(t(`🚔 Bugünkü ${ayarDeger('bakanGunluk')} hakkını kullandın, yarın tekrar.`, `🚔 You used your ${ayarDeger('bakanGunluk')} rights for today, try again tomorrow.`))
       if (s.yok) return await yaz(t('🕵️ Böyle açık bir dosya yok. `.izsür`', '🕵️ No such open case. `.trace`'))
 
       const hak = t(`\n(Bugün kalan hakkın: ${s.kalan})`, `\n(Rights left today: ${s.kalan})`)

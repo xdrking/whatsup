@@ -2,11 +2,12 @@ import { sureYaz } from './cark.js'
 import { requireGroup } from '../lib/group.js'
 import { HAPIS_SAATI } from '../lib/hapis.js'
 import { vurgunBekleme } from '../lib/stats.js'
-import { ROLLER, VURGUN_ARALIGI_MS, VURGUN_ARZ_YUZDESI, VURGUN_EN_AZ, VURGUN_KASA_YUZDESI } from '../lib/yeralti.js'
+import { ROLLER, VURGUN_ARZ_YUZDESI, VURGUN_EN_AZ, VURGUN_KASA_YUZDESI } from '../lib/yeralti.js'
 import { start } from '../games/vurgun.js'
 import { getGame } from '../games/gameManager.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 
 export default {
   name: 'vurgun',
@@ -14,16 +15,18 @@ export default {
   en: 'heist',
   description: t('Ekip kurup Merkez Bankası\'nı (hazineyi) soyma oyunu', 'Form a crew and rob the Central Bank (the treasury)'),
   usage: t('.vurgun', '.heist'),
-  details: t([
+  get details() {
+    return t([
     `${VURGUN_EN_AZ}-${ROLLER.length} kişi. Lobi mesajına rolünü yanıtla: ${ROLLER.map((r) => r.adlar[0]).join(', ')}. Her rolden bir kişi. Kuran \`başla\` yazar.`,
     ...ROLLER.map((r) => `${r.ad}: ${r.not}`),
     `Ganimet hazinenin %${VURGUN_KASA_YUZDESI}'udur, piyasanın %${VURGUN_ARZ_YUZDESI}'unu geçmez; ekibe eşit bölünür. Başarısızsa VPN'i olmayan ${HAPIS_SAATI} saat hapse girer.`,
-    `Grupta ${VURGUN_ARALIGI_MS / 3_600_000} saatte bir yapılır. Harcanan hacker ve çilingir geri gelmez.`,
+    `Grupta ${ayarDeger('vurgunAralikSaat')} saatte bir yapılır. Harcanan hacker ve çilingir geri gelmez.`,
   ], [
     `${VURGUN_EN_AZ}-${ROLLER.length} people. Reply to the lobby message with your role: ${ROLLER.map((r) => r.adlar[0]).join(', ')}. One person per role. The creator types \`start\`.`,
     `The loot is ${VURGUN_KASA_YUZDESI}% of the treasury, at most ${VURGUN_ARZ_YUZDESI}% of the money supply; split evenly. If it fails, anyone without a VPN goes to jail for ${HAPIS_SAATI} hours.`,
-    `Once every ${VURGUN_ARALIGI_MS / 3_600_000} hours per group. Spent hackers and lockpicks don't come back.`,
-  ]),
+    `Once every ${ayarDeger('vurgunAralikSaat')} hours per group. Spent hackers and lockpicks don't come back.`,
+  ])
+  },
   category: 'oyun',
   cooldown: 10,
   ownerOnly: false,

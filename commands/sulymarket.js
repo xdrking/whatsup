@@ -12,12 +12,13 @@ import {
   rusvetVer, sahteIhbar,
 } from '../lib/stats.js'
 import {
-  AZAMI_ADET, HACK_GUNLUK, IHBAR_SAATI, katliFiyat, KORSAN_AZAMI, kutuMetni, MANTIK_YUZDE, URUNLER, urunKoduyla, urunNotu, ZAR_SANSI,
+  AZAMI_ADET, IHBAR_SAATI, katliFiyat, KORSAN_AZAMI, kutuMetni, MANTIK_YUZDE, URUNLER, urunKoduyla, urunNotu, ZAR_SANSI,
 } from '../lib/sulymarket.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 
 const KAPALI = t('🕶️ Satıcı ortadan kayboldu, sonra dene.', '🕶️ The dealer vanished, try later.')
 
@@ -51,7 +52,7 @@ function vitrin(d) {
     ...(d.duvar ? [t(`🧱 Duvar: ${sureYaz(d.duvar - Date.now())} kaldı`, `🧱 Firewall: ${sureYaz(d.duvar - Date.now())} left`)] : []),
     ...(d.zar ? [t(`🎲 Hileli zar: ${sureYaz(d.zar - Date.now())} kaldı`, `🎲 Loaded dice: ${sureYaz(d.zar - Date.now())} left`)] : []),
     ...(d.etkiler ?? []).map((e) => t(`${urunKoduyla(e.kod).ad}: ${sureYaz(e.bitis - Date.now())} kaldı`, `${urunKoduyla(e.kod).ad}: ${sureYaz(e.bitis - Date.now())} left`)),
-    t(`💻 Bugünkü hack hakkın: ${d.hackHakki}/${HACK_GUNLUK}`, `💻 Hacks left today: ${d.hackHakki}/${HACK_GUNLUK}`),
+    t(`💻 Bugünkü hack hakkın: ${d.hackHakki}/${ayarDeger('hackGunluk')}`, `💻 Hacks left today: ${d.hackHakki}/${ayarDeger('hackGunluk')}`),
     '',
     'Almak: `.sulymarket al <no> [adet]`  •  Suly: `.kripto al suly <miktar>`',
     t('Hack: bota özelden `.hack`  •  Baskın: `.çete bas <çete>`  •  NFT: `.nft`', 'Hack: DM the bot `.hack`  •  Raid: `.gang raid <gang>`  •  NFT: `.nft`'),

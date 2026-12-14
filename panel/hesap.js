@@ -16,7 +16,7 @@ import {
   krediCek, krediDurumu, krediOde, maskeBitisi, maskeTak, meslekDurumu, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYukselt, nftAl, nftBoz, nftListesi, pasaportKullan, rusvetVer, servetDurumu, sulyPiyasasi,
 } from '../lib/stats.js'
 import { MULKLER, YUKSELTME_ADEDI } from '../lib/mulk.js'
-import { carkCevir, EKSTRA_GUNLUK, ODULLER as CARK_ODULLERI } from '../lib/cark.js'
+import { carkCevir, ODULLER as CARK_ODULLERI } from '../lib/cark.js'
 import { COIN_URUNLERI } from '../lib/coin.js'
 import { kasaBul, odulMetni, serit } from '../lib/sandik.js'
 import { ayarDeger } from '../lib/ayarlar.js'
@@ -252,7 +252,7 @@ const ISLEMLER = {
     const s = carkOyna({ chatJid: chat, userJid: user, ekstra: urun === 'ekstra', cevir: carkCevir, now: simdi })
     if (!s) return hata(t('Çark şu an kapalı, sonra dene.', 'The wheel is closed right now, try later.'))
     if (s.hakYok) return hata(t(`Ücretsiz hakkın bitti, ${dakika(s.yenilenme - simdi)} sonra yenilenir.${s.ekstraKalan > 0 ? ' Ekstra çevirme alabilirsin.' : ''}`, `Your free spins are used up, they refresh in ${dakika(s.yenilenme - simdi)}.${s.ekstraKalan > 0 ? ' You can buy an extra spin.' : ''}`))
-    if (s.ekstraBitti) return hata(t(`Günde en çok ${EKSTRA_GUNLUK} ekstra çevirme alınır.`, `You can buy at most ${EKSTRA_GUNLUK} extra spins a day.`))
+    if (s.ekstraBitti) return hata(t(`Günde en çok ${ayarDeger('carkEkstraGunluk')} ekstra çevirme alınır.`, `You can buy at most ${ayarDeger('carkEkstraGunluk')} extra spins a day.`))
     if (s.yetersiz) return hata(t(`Ekstra çevirme ${sayi.format(s.ekstraFiyat)} XP, cüzdanın yetmiyor.`, `An extra spin costs ${sayi.format(s.ekstraFiyat)} XP, your wallet is short.`))
     return { tamam: `${s.etiket}${s.ucret ? t(` · ücret ${sayi.format(s.ucret)} XP`, ` · fee ${sayi.format(s.ucret)} XP`) : ''}`, cark: { dilim: CARK_ODULLERI.indexOf(s.odul) } }
   },

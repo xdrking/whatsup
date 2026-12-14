@@ -9,13 +9,14 @@ import { cokGrupMetni, HEDEF_YOK, ozelHedefler, ozelUyelikler } from '../lib/oze
 import { binlik } from '../lib/sayi.js'
 import { botGonderisi } from '../lib/sosyal.js'
 import { botHesabiMi, fidyeKilitle, hackerlarim, hackYap, karaborsaDurumu } from '../lib/stats.js'
-import { HACK_GUNLUK, HACK_KORUNMA_MS, hackerBul, urunKoduyla } from '../lib/sulymarket.js'
+import { hackerBul, urunKoduyla } from '../lib/sulymarket.js'
 import { displayName, mentionOf } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import { FIDYE_MS, FIDYE_SANSI, FIDYE_YUZDESI } from '../lib/yeralti.js'
 import { randomInt } from 'node:crypto'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 
 const KULLANIM = t('Kullanım (bota özelden): `.hack <numara ya da id> [çaylak|usta|kara|elit|zeroday]` ya da `.hack fidye <numara ya da id>`', 'Usage (DM the bot): `.hack <number or id> [rookie|pro|black|elite|zeroday]` or `.hack ransom <number or id>`')
 
@@ -27,7 +28,7 @@ function engelMetni({ engel, bitis }) {
     bot: t('🤖 Hazinenin güvenlik duvarı aşılamıyor.', '🤖 The treasury\'s firewall can\'t be breached.'),
     kendin: t('💻 Kendini hackleyemezsin.', '💻 You can\'t hack yourself.'),
     hapis: t(`🚔 Hapishanede internet yok, ${kalan} kaldı.`, `🚔 No internet in jail, ${kalan} left.`),
-    hak: t(`💻 Bugünlük ${HACK_GUNLUK} hack hakkın bitti.`, `💻 You used your ${HACK_GUNLUK} hacks for today.`),
+    hak: t(`💻 Bugünlük ${ayarDeger('hackGunluk')} hack hakkın bitti.`, `💻 You used your ${ayarDeger('hackGunluk')} hacks for today.`),
     duvar: t(`🧱 Hedefin güvenlik duvarı var (${kalan}). Bir şey harcanmadı. Duvarı elit ya da zero-day hacker deler.`, `🧱 The target has a firewall (${kalan}). Nothing was used. Elite or zero-day hackers can break it.`),
     korunma: t(`🚨 Hedef yeni hacklendi, ${kalan} izleniyor. Bir şey harcanmadı.`, `🚨 The target was just hacked and is watched for ${kalan}. Nothing was used.`),
     bos: t('💻 Hedefte çalacak bir şey yok, bir şey harcanmadı.', '💻 The target has nothing to steal, nothing was used.'),
@@ -88,13 +89,14 @@ export default {
   en: 'hack',
   description: t('Hacker\'la birinin parasına el koy (bota özelden)', 'Seize someone\'s money with a hacker (DM the bot)'),
   usage: t('.hack  —  .hack <numara ya da id> [çaylak|usta|kara|elit|zeroday]  —  .hack fidye <numara ya da id> (bota özelden)', '.hack  —  .hack <number or id> [rookie|pro|black|elite|zeroday]  —  .hack ransom <number or id> (DM the bot)'),
-  details: t([
+  get details() {
+    return t([
     'Önce `.sulymarket`\'ten hacker al. Bota *özelden* `.hack` yazınca hedeflerin kimlikleri listelenir.',
     '`.hack 905551234567 usta` — para doğrudan senin *bankana* geçer, coin ve mülkler senin olur. Kimliğin gizli kalır.',
     `Başarısız olursan yakalanır, ${HAPIS_SAATI} saat hapse girersin. VPN her saldırıda harcanır: yakalanınca hapisten korur, başarıda izini siler.`,
     'VPN\'siz başarılı saldırının izini İçişleri Bakanı 24 saat sürebilir (`.izsür`).',
     `\`.hack fidye <kimlik>\` hedefin bankasını ${FIDYE_MS / 3_600_000} saat kilitler (başarı %${FIDYE_SANSI}); açmak isterse bankasının %${FIDYE_YUZDESI}'sini sana öder.`,
-    `Günde ${HACK_GUNLUK} hack. Hacklenen kişi ${HACK_KORUNMA_MS / 3_600_000} saat korunur.`,
+    `Günde ${ayarDeger('hackGunluk')} hack. Hacklenen kişi ${ayarDeger('hackKorunmaSaat')} saat korunur.`,
     'Güvenlik duvarını yalnızca zero-day kesin, elit %50 deler; delinen duvar çöker. Delemeyen hacker yanar, hak gider, hapis yok. Fidye duvarı delemez.',
   ], [
     'First buy a hacker in `.sulymarket`. DM the bot `.hack` and it lists your targets\' ids.',
@@ -102,9 +104,10 @@ export default {
     `If you fail you get caught and go to jail for ${HAPIS_SAATI} hours. A VPN is used up on every attack: it keeps you out of jail when caught and wipes your trail on success.`,
     'The Interior Minister can trace a successful attack without a VPN for 24 hours (`.trace`).',
     `\`.hack ransom <id>\` locks the target's bank for ${FIDYE_MS / 3_600_000} hours (${FIDYE_SANSI}% success); to unlock, they pay you ${FIDYE_YUZDESI}% of their bank.`,
-    `${HACK_GUNLUK} hacks a day. Someone hacked is protected for ${HACK_KORUNMA_MS / 3_600_000} hours.`,
+    `${ayarDeger('hackGunluk')} hacks a day. Someone hacked is protected for ${ayarDeger('hackKorunmaSaat')} hours.`,
     'Only zero-day surely breaks a firewall, elite breaks it 50% of the time; a broken firewall collapses. A hacker that fails to break it burns, the right is used, no jail. Ransomware can\'t break a firewall.',
-  ]),
+  ])
+  },
   category: 'toplum',
   cooldown: 15,
   ownerOnly: false,

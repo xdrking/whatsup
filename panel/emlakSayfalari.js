@@ -8,6 +8,7 @@ import { h } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
 import { t, YEREL } from '../lib/dil.js'
+import { mulkTaban } from '../lib/ayarlar.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 const kompakt = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
@@ -117,7 +118,7 @@ ${y ? sandik(y, durum.bildirim.tamam) : ''}
     <span class="mulk-ikon" aria-hidden="true">${emoji(m.ad)}</span>
     <strong>${m.ad.replace(/^\S+\s/, '')}</strong>
     <small>${m.kiraYuzde ? t(`saatlik ${yuzde(m.kiraYuzde)}`, `hourly ${yuzde(m.kiraYuzde)}`) : t('kira yok', 'no rent')}${e && m.kiraYuzde ? t(` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/sa`, ` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/h`) : ''}${bakimUcreti(m) ? t(` · bakım ${katliCoin(bakimUcreti(m), emlak.kat)} coin/gün`, ` · upkeep ${katliCoin(bakimUcreti(m), emlak.kat)} coins/day`) : ''}</small>
-    <button${coin < katliCoin(m.fiyat, emlak.kat) ? ' class="ikincil"' : ''}>🪙 ${sayi.format(katliCoin(m.fiyat, emlak.kat))} ${t('coin', 'coins')}${e ? h`<small>≈ ${kisa(katliCoin(m.fiyat, emlak.kat) * e.alisKur)} XP</small>` : ''}</button>
+    <button${coin < katliCoin(mulkTaban(m.fiyat), emlak.kat) ? ' class="ikincil"' : ''}>🪙 ${sayi.format(katliCoin(mulkTaban(m.fiyat), emlak.kat))} ${t('coin', 'coins')}${e ? h`<small>≈ ${kisa(katliCoin(mulkTaban(m.fiyat), emlak.kat) * e.alisKur)} XP</small>` : ''}</button>
   </form>`)}
   </div>
   <p class="not">${t(`${BAKIM_ESIK} coin ve üstü mülkler günde fiyatının %${BAKIM_YUZDE}'si coin bakım ister; ödenmezse kiraları durur. Alınca ilk gün bedava.`, `Properties worth ${BAKIM_ESIK}+ coins need ${BAKIM_YUZDE}% of their price in coins per day as upkeep; unpaid, their rent stops. The first day after buying is free.`)}</p>

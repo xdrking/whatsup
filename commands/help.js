@@ -1,5 +1,6 @@
 import { trLower } from '../lib/turkishWords.js'
 import { makamRehberi } from '../lib/devlet.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 import { EN, t } from '../lib/dil.js'
 import { komutAdi } from './index.js'
 
@@ -67,7 +68,7 @@ export default {
     }
 
     // Makam adı `.seçim`'in alias'ı olan `başkan`'ı ezer: makam sahibi görevini okusun (bot sahibinin isteği).
-    const rehber = makamRehberi(istek)
+    const rehber = makamRehberi(istek, { bakan: ayarDeger('bakanGunluk'), hazine: ayarDeger('hazineKisi') })
     if (rehber) {
       await yaz(rehber)
       return

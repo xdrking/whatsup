@@ -4,7 +4,7 @@ import { sureYaz } from './cark.js'
 import { grupIdCoz, numaraCoz } from './xpver.js'
 import { digerUyeler, requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import {
-  BASARI_YUZDESI, GUNLUK_DENEME, MIN_HIRSIZ_XP, MIN_KURBAN_XP,
+  BASARI_YUZDESI, MIN_HIRSIZ_XP, MIN_KURBAN_XP,
 } from '../lib/soygun.js'
 import { HAPIS_SAATI } from '../lib/hapis.js'
 import { isMuted } from '../lib/mute.js'
@@ -14,10 +14,11 @@ import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 
 function engelMetni({ engel, bitis }, kurban) {
   const kalan = bitis ? sureYaz(bitis - Date.now()) : ''
-  if (engel === 'hak') return t(`🥷 Bugünlük ${GUNLUK_DENEME} soygun hakkın bitti.`, `🥷 You used your ${GUNLUK_DENEME} robbery attempts for today.`)
+  if (engel === 'hak') return t(`🥷 Bugünlük ${ayarDeger('soygunGunluk')} soygun hakkın bitti.`, `🥷 You used your ${ayarDeger('soygunGunluk')} robbery attempts for today.`)
   if (engel === 'kalkan') return t(`🛡️ ${mentionOf(kurban)} kalkan almış (${kalan} kaldı).`, `🛡️ ${mentionOf(kurban)} has a shield (${kalan} left).`)
   if (engel === 'korunma') return t(`🚓 ${mentionOf(kurban)} yeni soyuldu, ${kalan} dokunulamaz.`, `🚓 ${mentionOf(kurban)} was just robbed, untouchable for ${kalan}.`)
   if (engel === 'kurban-fakir') return t(`🥷 ${mentionOf(kurban)} kişisinde çalacak bir şey yok (en az ${MIN_KURBAN_XP} XP).`, `🥷 ${mentionOf(kurban)} has nothing to steal (at least ${MIN_KURBAN_XP} XP).`)
@@ -107,19 +108,21 @@ export default {
   en: 'rob',
   description: t('Birinin XP\'sini çalmayı dene — yakalanırsan sen ödersin', 'Try to steal someone\'s XP — if caught, you pay'),
   usage: t('.soygun @kişi  —  bir mesajı yanıtlayarak .soygun  —  .soygun herkes', '.rob @user  —  replying to a message .rob  —  .rob everyone'),
-  details: t([
+  get details() {
+    return t([
     `Başarı şansı %${BASARI_YUZDESI}, çetenin silahları artırır (\`.sulymarket\`). Başarılıysan kurbanın XP'sinin %10'unu alırsın.`,
     `Yakalanırsan kendi XP'nin %10'unu kurbana ödersin ve ${HAPIS_SAATI} saat hapse girersin (\`.kefalet\`).`,
-    `Günde ${GUNLUK_DENEME} deneme. Soyulan kişiye 6 saat dokunulamaz. Kalkan \`.market\`'te satılır.`,
+    `Günde ${ayarDeger('soygunGunluk')} deneme. Soyulan kişiye ${ayarDeger('soygunKorunmaSaat')} saat dokunulamaz. Kalkan \`.market\`'te satılır.`,
     'Sahte kimlik (`.sulymarket`) takılıyken bota özelden `.soygun <kimlik>` yaz: grupta "Maskeli" görünürsün, yakalanırsan maske düşer.',
     '`.soygun herkes` gruptaki herkese ayrı ayrı dener, `.coinmarket`\'ten alınan hakla çalışır. Yakalanma cezası yoktur, kalkan yine korur.',
   ], [
     `Success chance is ${BASARI_YUZDESI}%, your gang\'s weapons raise it (\`.sulymarket\`). If you succeed you take 10% of the victim\'s XP.`,
     `If caught, you pay 10% of your own XP to the victim and go to jail for ${HAPIS_SAATI} hours (\`.bail\`).`,
-    `${GUNLUK_DENEME} attempts a day. Someone just robbed can\'t be touched for 6 hours. Shields are sold in \`.shop\`.`,
+    `${ayarDeger('soygunGunluk')} attempts a day. Someone just robbed can\'t be touched for ${ayarDeger('soygunKorunmaSaat')} hours. Shields are sold in \`.shop\`.`,
     'With a fake ID (`.sulymarket`) on, DM the bot `.rob <id>`: you show up as "Masked" in the group, if caught the mask falls.',
     '`.rob everyone` tries everyone in the group separately, using a right bought in `.coinmarket`. No penalty for getting caught, shields still protect.',
-  ]),
+  ])
+  },
   category: 'toplum',
   cooldown: 30,
   ownerOnly: false,

@@ -32,7 +32,7 @@ import { elleYedekAl, yedekListesi, yedekYolu } from './yedek.js'
 import { endpointGecerli, vapid } from './push.js'
 import { betikDili, EN, t, YEREL } from '../lib/dil.js'
 import {
-  devletSayfasi, duyuruSayfasi, grafikSayfasi, sistemSayfasi, sosyalSayfasi, topluSayfasi, uyarilarSayfasi, ekonomiSayfasi, gostergeSayfasi, gruplarSayfasi, kasaSayfasi, kayitSayfasi,
+  devletSayfasi, duyuruSayfasi, grafikSayfasi, sistemSayfasi, sosyalSayfasi, topluSayfasi, uyarilarSayfasi, ekonomiSayfasi, kurallarSayfasi, gostergeSayfasi, gruplarSayfasi, kasaSayfasi, kayitSayfasi,
   kumarhaneSayfasi, uyelerSayfasi, uyeSayfasi, YONETIM_SAYFALARI, yasakSayfasi, yoneticilerSayfasi, yonetimGiris,
 } from './yonetimSayfalari.js'
 
@@ -81,7 +81,7 @@ function cerezOku(req) {
 }
 
 const SAYFA_CIZIMI = {
-  gosterge: gostergeSayfasi, duyuru: duyuruSayfasi, uyarilar: uyarilarSayfasi, grafik: grafikSayfasi, toplu: topluSayfasi, ekonomi: ekonomiSayfasi, kasa: kasaSayfasi, uyeler: uyelerSayfasi,
+  gosterge: gostergeSayfasi, duyuru: duyuruSayfasi, uyarilar: uyarilarSayfasi, grafik: grafikSayfasi, toplu: topluSayfasi, ekonomi: ekonomiSayfasi, kurallar: kurallarSayfasi, kasa: kasaSayfasi, uyeler: uyelerSayfasi,
   uye: uyeSayfasi, devlet: devletSayfasi, sosyal: sosyalSayfasi, sistem: sistemSayfasi, kumarhane: kumarhaneSayfasi, gruplar: gruplarSayfasi,
   yoneticiler: yoneticilerSayfasi, kayit: kayitSayfasi,
 }
@@ -537,9 +537,15 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
       return {
         ...v, grup: g ? grupBilgisi(g) : null, uyeler: chat ? grupUyeleri(chat) : [],
         ayarlar: {
-          ekonomi: [...ayarListesi('ekonomi'), ...ayarListesi('fiyat').filter((a) => !/^(kasa|anahtar)Fiyat/.test(a.anahtar))],
+          ekonomi: [...ayarListesi('ekonomi'), ...ayarListesi('fiyat').filter((a) => a.anahtar === 'marketFiyatKati' || a.anahtar === 'krediFaizEk')],
           kasa: [...ayarListesi('kasa'), ...ayarListesi('fiyat').filter((a) => /^(kasa|anahtar)Fiyat/.test(a.anahtar))],
         },
+      }
+    }
+    if (ad === 'kurallar') {
+      return {
+        ...v,
+        ayarlar: { fiyat: ayarListesi('fiyat').filter((a) => !/^(kasa|anahtar)Fiyat/.test(a.anahtar)), hak: ayarListesi('hak'), sure: ayarListesi('sure') },
       }
     }
     if (ad === 'yoneticiler') return { ...v, yoneticiler: yoneticiListesi() }

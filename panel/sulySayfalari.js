@@ -3,12 +3,13 @@
 import { BOZDURMA_YUZDESI, bozdurmaDegeri } from '../lib/coin.js'
 import { BIRIM, GRAFIK_ARALIKLARI, SATIS_KESINTI, sulyDegeri, sulyFiyati, sulySatisDegeri, sulyYaz } from '../lib/kripto.js'
 import { NADIRLIK, nftGeriAlim, NFTLER } from '../lib/nft.js'
-import { HACK_GUNLUK, katliFiyat, URUNLER, urunKoduyla, urunNotu } from '../lib/sulymarket.js'
+import { katliFiyat, URUNLER, urunKoduyla, urunNotu } from '../lib/sulymarket.js'
 import { displayName } from '../lib/target.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { islemFormu, satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
 import { EN, t, YEREL } from '../lib/dil.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 const xp = (n) => `${sayi.format(Math.round(n))} XP`
@@ -297,7 +298,7 @@ export function sulyMarketSayfasi(veri) {
   <h2>${t('Sende ne var', 'What you have')}</h2>
   ${d.envanter.length ? satir('🎒', t('Envanter', 'Inventory'), d.envanter.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ')) : satir('🎒', t('Envanter', 'Inventory'), t('boş', 'empty'))}
   ${d.cete ? satir('🏴', d.cete.ad, d.silahlar.length ? d.silahlar.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ') : t('cephanelik boş', 'armoury empty')) : satir('🏴', t('Çete', 'Gang'), t('yok, silah alamazsın', 'none, you cannot buy weapons'))}
-  ${satir('💻', t('Bugünkü hack hakkın', "Today's hacks"), `${d.hackHakki}/${HACK_GUNLUK}`)}
+  ${satir('💻', t('Bugünkü hack hakkın', "Today's hacks"), `${d.hackHakki}/${ayarDeger('hackGunluk')}`)}
   ${d.duvar ? satir('🧱', t('Güvenlik duvarı', 'Firewall'), t(`${dakika(d.duvar - simdi)} kaldı`, `${dakika(d.duvar - simdi)} left`)) : ''}
   ${d.zar ? satir('🎲', t('Hileli zar', 'Loaded dice'), t(`${dakika(d.zar - simdi)} kaldı`, `${dakika(d.zar - simdi)} left`)) : ''}
   ${(d.etkiler ?? []).map((e) => { const [ik, ...ad] = urunKoduyla(e.kod).ad.split(' '); return satir(ik, ad.join(' '), t(`${dakika(e.bitis - simdi)} kaldı`, `${dakika(e.bitis - simdi)} left`)) })}

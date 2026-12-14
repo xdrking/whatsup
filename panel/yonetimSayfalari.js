@@ -31,6 +31,7 @@ const SAYFALAR = [
   { ad: 'ekonomi', yol: '/yonetim/ekonomi', baslik: t('Ekonomi', 'Economy'), ikon: '₺', izin: 'ekonomi' },
   { ad: 'grafik', yol: '/yonetim/grafik', baslik: t('Grafikler', 'Charts'), ikon: '◢', izin: 'ekonomi' },
   { ad: 'toplu', yol: '/yonetim/toplu', baslik: t('Toplu işlem', 'Bulk action'), ikon: '⇶', izin: 'ekonomi' },
+  { ad: 'kurallar', yol: '/yonetim/kurallar', baslik: t('Fiyat ve haklar', 'Prices and limits'), ikon: '✎', izin: 'ekonomi' },
   { ad: 'kasa', yol: '/yonetim/kasa', baslik: t('Kasalar', 'Cases'), ikon: '▣', izin: 'kasa' },
   { ad: 'kumarhane', yol: '/yonetim/kumarhane', baslik: t('Kumarhane', 'Casino'), ikon: '♠', izin: 'kumarhane' },
   { ad: 'devlet', yol: '/yonetim/devlet', baslik: t('Devlet', 'Government'), ikon: '⚖', izin: 'devlet' },
@@ -204,7 +205,7 @@ function isTablosu(v, isler) {
 function ayarFormu(a, donus, chat) {
   const anahtarli = a.birim === 'açık/kapalı'
   return h`<form class="ayar-satir" method="post" action="/yonetim/islem">${gizli('ayar', donus, { anahtar: a.anahtar, grup: chat ?? '' })}
-  <span class="ayar-ad"><strong>${a.ad}</strong><small>${anahtarli ? '' : `${a.en}–${a.cok} ${t(a.birim, { kasa: 'cases', gün: 'days', puan: 'points' }[a.birim] ?? a.birim)} · `}${t('varsayılan', 'default')} ${anahtarli ? (a.varsayilan ? t('açık', 'on') : t('kapalı', 'off')) : a.varsayilan}${a.deger !== a.varsayilan ? t(' · değişti', ' · changed') : ''}</small></span>
+  <span class="ayar-ad"><strong>${a.ad}</strong><small>${anahtarli ? '' : `${a.en}–${a.cok} ${t(a.birim, { kasa: 'cases', gün: 'days', puan: 'points', hak: 'tries', kişi: 'people', saat: 'hours' }[a.birim] ?? a.birim)} · `}${t('varsayılan', 'default')} ${anahtarli ? (a.varsayilan ? t('açık', 'on') : t('kapalı', 'off')) : a.varsayilan}${a.deger !== a.varsayilan ? t(' · değişti', ' · changed') : ''}</small></span>
   ${anahtarli
     ? h`<select name="deger"><option value="1"${a.deger ? ' selected' : ''}>${t('Açık', 'On')}</option><option value="0"${a.deger ? '' : ' selected'}>${t('Kapalı', 'Off')}</option></select>`
     : h`<input name="deger" value="${a.deger}" inputmode="numeric" autocomplete="off" required>`}
@@ -265,6 +266,17 @@ ${!g ? h`<p class="bos">${t('Grup yok.', 'No group.')}</p>` : h`
 </section>`}
 <h2 class="bolum">${t('Genel ayarlar ', 'General settings ')}<span class="ince">${t('bütün gruplarda geçerli', 'applies to all groups')}</span></h2>
 <section class="pano ayarlar">${v.ayarlar.ekonomi.map((a) => ayarFormu(a, 'ekonomi', v.chat))}</section>`)
+}
+
+/** Faz 114: fiyat katları, günlük haklar ve bekleme süreleri. */
+export function kurallarSayfasi(v) {
+  const bolum = (baslik, alt, liste) => h`<h2 class="bolum">${baslik} <span class="ince">${alt}</span></h2>
+<section class="pano ayarlar">${liste.map((a) => ayarFormu(a, 'kurallar', v.chat))}</section>`
+  return kabuk(v, 'kurallar', t('Fiyat ve haklar', 'Prices and limits'), h`
+<p class="kucuk">${t('Bütün gruplarda geçerlidir, bota en geç 10 sn içinde geçer. Fiyat katı %100 iken fiyat değişmez; coin ve Suly fiyatlarının üstüne ayrıca grubun servetine göre anlık kat biner.', 'Applies to all groups and reaches the bot within 10 s. At 100% a price is unchanged; coin and Suly prices also get the live multiplier from the group\'s wealth on top.')}</p>
+${bolum(t('Fiyatlar', 'Prices'), t('taban fiyatın yüzdesi', '% of the base price'), v.ayarlar.fiyat)}
+${bolum(t('Günlük haklar', 'Daily limits'), t('kişi başı, İstanbul gününe göre', 'per person, by Istanbul day'), v.ayarlar.hak)}
+${bolum(t('Bekleme süreleri', 'Cooldowns'), t('saat', 'hours'), v.ayarlar.sure)}`)
 }
 
 export function kasaSayfasi(v) {

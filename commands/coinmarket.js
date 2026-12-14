@@ -5,7 +5,7 @@ import { binlik, xpButcesi } from '../lib/sayi.js'
 import { coinAl, coinDurumu, coinFiyatKatiOku, coinMarketAl, coinSat, ekonomiDurumu, getStats, sigortaBitisi } from '../lib/stats.js'
 import { trLower } from '../lib/turkishWords.js'
 import { KASALAR } from '../lib/sandik.js'
-import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
+import { anahtarFiyati, ayarDeger, coinMarketTaban, kasaFiyati } from '../lib/ayarlar.js'
 import { sandikSatinAl } from './kasa.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
@@ -80,7 +80,7 @@ export default {
         const urun = COIN_URUNLERI[Number(args[1]) - 1]
         if (!urun) return await yaz(t(`🪙 Ürün numarası yaz: \`.coinmarket al 1\` (1-${COIN_URUNLERI.length})`, `🪙 Write an item number: \`.coinmarket buy 1\` (1-${COIN_URUNLERI.length})`))
 
-        if (urun.topluHaciz) return await yaz(t(`⚖️ Bu ürün satın alınmaz, \`.hacizall\` yazınca ${katliCoin(urun.fiyat, coinFiyatKatiOku(from))} coin düşer ve hemen işler.`, `⚖️ This item isn\'t bought, typing \`.seizeall\` spends ${katliCoin(urun.fiyat, coinFiyatKatiOku(from))} coins and works right away.`))
+        if (urun.topluHaciz) return await yaz(t(`⚖️ Bu ürün satın alınmaz, \`.hacizall\` yazınca ${katliCoin(coinMarketTaban(urun.fiyat), coinFiyatKatiOku(from))} coin düşer ve hemen işler.`, `⚖️ This item isn\'t bought, typing \`.seizeall\` spends ${katliCoin(coinMarketTaban(urun.fiyat), coinFiyatKatiOku(from))} coins and works right away.`))
 
         const s = coinMarketAl({ chatJid: from, userJid: sender, urun })
         if (!s) return await yaz(t('🪙 Coin market şu an kapalı, sonra dene.', '🪙 The coin market is closed right now, try later.'))
@@ -100,7 +100,7 @@ export default {
         t(`Alış: 1 coin = ${binlik(ekonomi.alisKur)} XP  •  Bozdurma: ${binlik(bozdurmaDegeri(1, ekonomi.bozdurmaKur))} XP`, `Buy: 1 coin = ${binlik(ekonomi.alisKur)} XP  •  Cash-in: ${binlik(bozdurmaDegeri(1, ekonomi.bozdurmaKur))} XP`),
         '',
         ...(kat > 1 ? [t(`📈 Coin fiyat katı: x${String(kat).replace('.', ',')} (taban fiyatlar en zenginlerin coin servetiyle büyür)`, `📈 Coin price multiplier: x${kat} (base prices grow with the richest members' coin wealth)`)] : []),
-        ...COIN_URUNLERI.map((u, i) => t(`${i + 1}. ${u.ad} — ${binlik(katliCoin(u.fiyat, kat))} coin`, `${i + 1}. ${u.ad} — ${binlik(katliCoin(u.fiyat, kat))} coins`)),
+        ...COIN_URUNLERI.map((u, i) => t(`${i + 1}. ${u.ad} — ${binlik(katliCoin(coinMarketTaban(u.fiyat), kat))} coin`, `${i + 1}. ${u.ad} — ${binlik(katliCoin(coinMarketTaban(u.fiyat), kat))} coins`)),
         '',
         t('🎁 *Kasalar* (kasa / anahtar)', '🎁 *Cases* (case / key)'),
         ...KASALAR.map((k) => t(`T${k.tier} ${k.ad} — ${kasaFiyati(k.tier)} / ${anahtarFiyati(k.tier)} coin`, `T${k.tier} ${k.ad} — ${kasaFiyati(k.tier)} / ${anahtarFiyati(k.tier)} coins`)),

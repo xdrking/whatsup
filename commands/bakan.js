@@ -1,11 +1,12 @@
 import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
-import { AMBARGO_MS, BAKAN_GUNLUK, MAKAMLAR, TUTUKLAMA_SAATI, yetkiyleMakam } from '../lib/devlet.js'
+import { AMBARGO_MS, MAKAMLAR, TUTUKLAMA_SAATI, yetkiyleMakam } from '../lib/devlet.js'
 import { binlik } from '../lib/sayi.js'
 import { bakanYetkisi, botHesabiMi, secimDurumu } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
+import { ayarDeger } from '../lib/ayarlar.js'
 
 const BAKANLIKLAR = MAKAMLAR.filter((m) => m.yetki)
 
@@ -15,13 +16,15 @@ export default {
   en: 'minister',
   description: t('Bakanlar ve bakanlık yetkileri', 'Ministers and ministry powers'),
   usage: t('.bakan  —  .bakan af|tutukla|kalkan|ambargo @kişi', '.minister  —  .minister pardon|arrest|shield|embargo @user'),
-  details: t([
+  get details() {
+    return t([
     ...BAKANLIKLAR.map((m) => `${m.ad}: \`.bakan ${m.yetki} @kişi\`, ${m.aciklama}.`),
-    `Bakanlar \`.seçim\` ile seçilir ya da başkan \`.kayyum\` ile atar. Yetki günde ${BAKAN_GUNLUK} kez kullanılır.`,
+    `Bakanlar \`.seçim\` ile seçilir ya da başkan \`.kayyum\` ile atar. Yetki günde ${ayarDeger('bakanGunluk')} kez kullanılır.`,
   ], [
     ...BAKANLIKLAR.map((m) => `${m.ad}: \`.minister ${m.komut} @user\`, ${m.aciklama}.`),
-    `Ministers are elected with \`.election\` or appointed by the president with \`.trustee\`. A power can be used ${BAKAN_GUNLUK} times a day.`,
-  ]),
+    `Ministers are elected with \`.election\` or appointed by the president with \`.trustee\`. A power can be used ${ayarDeger('bakanGunluk')} times a day.`,
+  ])
+  },
   category: 'toplum',
   cooldown: 5,
   ownerOnly: false,
@@ -55,7 +58,7 @@ export default {
       const s = bakanYetkisi({ chatJid: from, userJid: sender, makam: makam.kod, hedef })
       if (!s) return await yaz(t('🏛️ Bakanlık şu an kapalı, sonra dene.', '🏛️ The ministry is closed right now, try later.'))
       if (s.degil) return await yaz(t(`🏛️ Bu yetki yalnızca ${makam.ad}'nın.`, `🏛️ This power belongs only to the ${makam.ad}.`))
-      if (s.bugunVar) return await yaz(t(`🏛️ Bugünkü ${BAKAN_GUNLUK} hakkını kullandın, yarın tekrar.`, `🏛️ You used your ${BAKAN_GUNLUK} rights for today, try again tomorrow.`))
+      if (s.bugunVar) return await yaz(t(`🏛️ Bugünkü ${ayarDeger('bakanGunluk')} hakkını kullandın, yarın tekrar.`, `🏛️ You used your ${ayarDeger('bakanGunluk')} rights for today, try again tomorrow.`))
       if (s.hapisteDegil) return await yaz(t(`🚔 ${mentionOf(hedef)} hapiste değil.`, `🚔 ${mentionOf(hedef)} is not in jail.`), [hedef])
       if (s.zatenAmbargo) return await yaz(t(`🌍 ${mentionOf(hedef)} zaten ambargoda.`, `🌍 ${mentionOf(hedef)} is already under embargo.`), [hedef])
       if (s.zatenHapiste) return await yaz(t(`⚖️ ${mentionOf(hedef)} zaten hapiste.`, `⚖️ ${mentionOf(hedef)} is already in jail.`), [hedef])

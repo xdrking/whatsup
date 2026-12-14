@@ -1,11 +1,11 @@
 // Panelin ödül bölümü (Faz 89): Kasalar, Çark ve Coin Market. Kurallar lib/stats.js'tedir, burada yalnızca HTML çizilir.
 // Kasa açılışı ve çark sonucu işlem anında sunucuda belli olur; sayfa onları kart olarak çizer, panel/kasa.js oynatır.
 // Betik yoksa sonuç düz görünür.
-import { EKSTRA_GUNLUK, ODULLER as CARK_ODULLERI, UCRETSIZ_HAK } from '../lib/cark.js'
+import { ODULLER as CARK_ODULLERI } from '../lib/cark.js'
 import { COIN_URUNLERI, katliCoin } from '../lib/coin.js'
 import { KASALAR, RENKLER } from '../lib/sandik.js'
 import { RENKLER as ISIM_RENKLERI, ROZETLER } from '../lib/prestij.js'
-import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
+import { anahtarFiyati, ayarDeger, coinMarketTaban, kasaFiyati } from '../lib/ayarlar.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
@@ -171,13 +171,13 @@ export function carkSayfasi(veri) {
   ${sonuc ? h`<p class="cark-sonuc">🎉 ${durum.bildirim.tamam}</p>` : ''}
   <div class="isler">
     <form class="islem duz" method="post" action="/oyun/islem">${gizli(chat, 'cark', 'cark')}
-      <button class="buyuk-dugme"${cark?.kalan > 0 ? '' : ' disabled'}>${t('🎡 ÇEVİR', '🎡 SPIN')}${cark ? ` (${Math.max(0, cark.kalan)}/${UCRETSIZ_HAK})` : ''}</button></form>
+      <button class="buyuk-dugme"${cark?.kalan > 0 ? '' : ' disabled'}>${t('🎡 ÇEVİR', '🎡 SPIN')}${cark ? ` (${Math.max(0, cark.kalan)}/${ayarDeger('carkUcretsiz')})` : ''}</button></form>
     ${cark && cark.kalan <= 0 ? h`<form class="islem duz" method="post" action="/oyun/islem">${gizli(chat, 'cark', 'cark', 'ekstra')}
-      <button class="sicak"${cark.ekstraKalan > 0 ? '' : ' disabled'}>${t('💸 EKSTRA · ', '💸 EXTRA · ')}${sayi.format(cark.ekstraFiyat)} XP (${Math.max(0, cark.ekstraKalan)}/${EKSTRA_GUNLUK})</button></form>` : ''}
+      <button class="sicak"${cark.ekstraKalan > 0 ? '' : ' disabled'}>${t('💸 EKSTRA · ', '💸 EXTRA · ')}${sayi.format(cark.ekstraFiyat)} XP (${Math.max(0, cark.ekstraKalan)}/${ayarDeger('carkEkstraGunluk')})</button></form>` : ''}
   </div>
   ${cark?.yenilenme ? h`<p class="not">${t(`Ücretsiz hakların ${dakika(cark.yenilenme - simdi)} sonra yenilenir.`, `Your free spins refresh in ${dakika(cark.yenilenme - simdi)}.`)}</p>` : ''}
   ${cark?.bonus ? h`<p class="not">${t(`🚀 Aktif bonus: oyunlardan ${(100 + cark.bonus.yuzde) / 100} kat XP, ${dakika(cark.bonus.bitis - simdi)} kaldı.`, `🚀 Active bonus: ${(100 + cark.bonus.yuzde) / 100}x XP from games, ${dakika(cark.bonus.bitis - simdi)} left.`)}</p>` : ''}
-  <p class="not">${t(h`24 saatte ${UCRETSIZ_HAK} ücretsiz hak, WhatsApp'taki <code>.çark</code> ile aynıdır.`, h`${UCRETSIZ_HAK} free spins every 24 hours, shared with <code>.wheel</code> on WhatsApp.`)}</p>
+  <p class="not">${t(h`24 saatte ${ayarDeger('carkUcretsiz')} ücretsiz hak, WhatsApp'taki <code>.çark</code> ile aynıdır.`, h`${ayarDeger('carkUcretsiz')} free spins every 24 hours, shared with <code>.wheel</code> on WhatsApp.`)}</p>
 </section>`)
 }
 
@@ -231,7 +231,7 @@ export function coinMarketSayfasi(veri) {
   ${cm.kat > 1 ? satir('📈', t('Fiyat katı', 'Price multiplier'), `x${sayi.format(cm.kat)}`) : ''}
   <div class="market-liste">${COIN_URUNLERI.map((u, i) => h`<form class="market-urun" method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'coinmarket-al', i + 1)}
     <span>${u.ad.replace(/`/g, '')}</span>
-    ${u.topluHaciz ? h`<small>${t('WhatsApp\'ta .hacizall', '.seizeall on WhatsApp')}</small>` : h`<button class="${coin >= katliCoin(u.fiyat, cm.kat) ? '' : 'ikincil'}">🪙 ${sayi.format(katliCoin(u.fiyat, cm.kat))}</button>`}
+    ${u.topluHaciz ? h`<small>${t('WhatsApp\'ta .hacizall', '.seizeall on WhatsApp')}</small>` : h`<button class="${coin >= katliCoin(coinMarketTaban(u.fiyat), cm.kat) ? '' : 'ikincil'}">🪙 ${sayi.format(katliCoin(coinMarketTaban(u.fiyat), cm.kat))}</button>`}
   </form>`)}</div>
   <p class="not">${t(h`Coinin yoksa <a href="${hesapLink(chat, 'coin')}">🪙 Coin borsası</a>ndan al.`, h`No coins? Get some at the <a href="${hesapLink(chat, 'coin')}">🪙 Coin exchange</a>.`)}</p>
 </section>
