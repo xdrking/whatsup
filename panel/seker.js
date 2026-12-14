@@ -53,6 +53,8 @@
       kazanc: 0,
       enerji: 0,
       efekt: efektKur(makine),
+      // 3D katman (panel/kumar3d.js): parlak şeker kırıkları, para ve şeker yağmuru. Yüklenmediyse null, 2D efektler yeter.
+      fx: window.Kumar3D?.kaplama(makine, 'seker') ?? null,
       yukseklik: () => tahta.firstElementChild?.offsetHeight || 48,
     }
   }
@@ -445,6 +447,7 @@
       hucreler.forEach((el, j) => {
         const [x, y] = merkez(d, el)
         d.efekt.patlat(x, y, RENK[el.textContent] ?? '#fff', buyukluk)
+        d.fx?.patlat(x, y, RENK[el.textContent] ?? '#fff', buyukluk)
         el.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.45) rotate(12deg)', opacity: 1, offset: 0.35 }, { transform: 'scale(0)', opacity: 0 }],
           { duration: 320 * hiz(), delay: (j % 6) * 12 * hiz(), easing: 'ease-in', fill: 'forwards' })
       })
@@ -473,6 +476,8 @@
     ;['#ff5a7a', '#ffd25a', '#6dff9a', '#5ac8ff', '#b48cff'].forEach((r, i) => setTimeout(() => d.efekt.halka(ox, oy, r, 120 + i * 40, 1.1), i * 110 * hiz()))
     d.efekt.flas('rgba(180,140,255,.95)', 0.8)
     d.efekt.yagmur(70, ['#ff5a7a', '#ffd25a', '#6dff9a', '#5ac8ff', '#b48cff', '#ffffff'])
+    d.fx?.merkezPatlama(['#ff5a7a', '#ffd25a', '#6dff9a', '#5ac8ff', '#b48cff'])
+    d.fx?.sekerYagmuru(45, ['#ff5a7a', '#ffd25a', '#6dff9a', '#5ac8ff', '#b48cff', '#ff8fc7'])
     sars(d, 6)
     yaziUcur(d, L(`🌈 ${fs.length - fs.reduce((a, x) => a + x.ek, 0)} BEDAVA DÖNÜŞ`, `🌈 ${fs.length - fs.reduce((a, x) => a + x.ek, 0)} FREE SPINS`), 'bedava')
     await bekle(1500)
@@ -507,6 +512,9 @@
     const renkler = ['#f5c542', '#ffe08a', '#ff4d94', '#ffffff', '#b48cff']
     d.efekt.flas('rgba(255,215,90,.95)', 0.9)
     d.efekt.yagmur(kat >= 50 ? 150 : 100, renkler)
+    d.fx?.merkezPatlama(renkler)
+    d.fx?.paraYagmuru(kat >= 50 ? 110 : 70)
+    setTimeout(() => d.fx?.sekerYagmuru(30, renkler), 900 * hiz())
     setTimeout(() => d.efekt.yagmur(80, renkler), 1300 * hiz())
     const ox = d.makine.clientWidth / 2
     const oy = d.makine.clientHeight / 2
@@ -578,6 +586,7 @@
     gorsel.classList.remove('firtina')
     gorsel.querySelector('.seker-sahne')?.replaceChildren()
     gorsel.querySelector('.seker-buyuk')?.remove()
+    gorsel.querySelector('.k3d-kaplama')?.remove()
     requestAnimationFrame(() => {
       const hucreler = [...gorsel.querySelectorAll('.seker')]
       const y = hucreler[0]?.offsetHeight || 48

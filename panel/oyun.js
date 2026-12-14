@@ -7,6 +7,8 @@
   // Dil sunucudan gelir (lib/dil.js:betikDili): betik dil.js'i okuyamaz.
   const L = (tr, en) => (self.PANEL_EN ? en : tr)
 
+  // Betik `?v=` ile sürümlüdür; 3D paketi de aynı sürümle istenir, güncellemeden sonra eskisi açılmasın.
+  const SURUM = new URL(document.currentScript?.src ?? location.href).searchParams.get('v') ?? ''
   const SES_ANAHTARI = 'kumarhane-ses'
   const SEMBOLLER = ['🍒', '🍋', '🍇', '🔔', '⭐', '💎']
   let baglam = null
@@ -167,8 +169,18 @@
     const cark = document.querySelector('#cark-kutu.sonuclu')
     if (cark) return window.KasaAcilis?.cevir(cark) ?? 0
     const kutu = document.getElementById('sonuc')
+    // 3D blackjack masası (panel/3d/blackjack.js): açık elde her hamle, kartları masadaki eskileriyle eşleyip
+    // yalnızca yenisini dağıtır, sesi kendisi çalar. Hata kartı açık eli kapatmaz, masa yine 3D kalır.
+    const acik = document.getElementById('acik-el')
+    if (acik?.dataset.oyun === 'blackjack' && (!kutu || kutu.dataset.durum === 'hata')) {
+      const uc = window.Kumar3D?.blackjackOynat(acik)
+      if (uc) {
+        if (kutu) sesler.kaybet()
+        return uc
+      }
+    }
     if (!kutu) {
-      const el = document.getElementById('acik-el')
+      const el = acik
       if (!el) return 0
       if (hamleSonrasi && (el.dataset.oyun === 'mayın' || el.dataset.oyun === 'kule')) sesler.para()
       else if (el.dataset.oyun === 'blackjack') kartSesleri(yeniKart)
@@ -181,6 +193,15 @@
     // Şeker Fırtınası'nın süresi adım sayısına bağlıdır: oynatma bitince çözülen Promise döner.
     if (oyun === 'şeker') return window.SekerFirtinasi?.oynat(kutu) ?? 0
     if (oyun === 'yıldırım') return window.YildirimKalesi?.oynat(kutu) ?? 0
+    // 3D katmanı (panel/kumar3d.js) yüklendiyse slot ve kazı 3D oynar, sesi de kendisi çalar;
+    // WebGL yoksa null döner ve aşağıdaki CSS animasyonu oynar.
+    const uc3 = window.Kumar3D
+    const uc = oyun === 'slot' ? uc3?.slotOynat(kutu)
+      : oyun === 'kazı' ? uc3?.kaziOynat(kutu)
+        : oyun === 'rulet' ? uc3?.ruletOynat(kutu)
+          : oyun === 'blackjack' ? uc3?.blackjackOynat(kutu)
+            : null
+    if (uc) return uc
 
     if (oyun === 'slot') {
       for (let i = 0; i < 22; i += 1) sesler.tik(i * 0.09)
@@ -272,22 +293,36 @@
   /** Yanıt beklenirken dönen makara, çark ya da para gösterilir. */
   function beklemeGoster(oyun, baslik) {
     let gorsel = null
-    if (oyun === 'şeker') {
+    let sonra = null
+    const uc = window.Kumar3D?.hazir() ? window.Kumar3D : null
+    if (oyun === 'slot' && uc) {
+      gorsel = yeni('div', 'slot-makine')
+      // Sahne kapı belgeye girdikten sonra ölçebilir; kurulamazsa CSS makaralarına dönülür.
+      sonra = () => {
+        if (!uc.slotBekle(gorsel)) beklemeGoster.makaralar(gorsel)
+      }
+    } else if (oyun === 'kazı' && uc) {
+      gorsel = yeni('div', 'kazi-bekle')
+      sonra = () => {
+        if (!uc.kaziBekle(gorsel)) gorsel.remove()
+      }
+    } else if (oyun === 'şeker') {
       gorsel = window.SekerFirtinasi?.bekleme() ?? null
     } else if (oyun === 'yıldırım') {
       gorsel = window.YildirimKalesi?.bekleme() ?? null
     } else if (oyun === 'slot') {
       gorsel = yeni('div', 'slot-makine')
-      const makaralar = yeni('div', 'makaralar')
-      for (let i = 0; i < 3; i += 1) {
-        const makara = yeni('div', 'makara donuyor')
-        const serit = yeni('div', 'serit')
-        for (let j = 0; j < 12; j += 1) serit.append(yeni('span', '', SEMBOLLER[j % SEMBOLLER.length]))
-        makara.append(serit)
-        makaralar.append(makara)
+      beklemeGoster.makaralar(gorsel)
+    } else if (oyun === 'rulet' && uc) {
+      gorsel = yeni('div', 'rulet')
+      sonra = () => {
+        if (uc.ruletBekle(gorsel)) return
+        const sablon = document.getElementById('rulet-sablon')?.content.firstElementChild?.cloneNode(true)
+        if (sablon) {
+          gorsel.replaceWith(sablon)
+          donmeBaslat(60)
+        } else gorsel.remove()
       }
-      gorsel.append(makaralar)
-      donmeBaslat(90)
     } else if (oyun === 'rulet') {
       // Çark sunucuda çizilir, sayfadaki şablondan kopyalanır; şablon yoksa bekleme görseli çıkmaz.
       gorsel = document.getElementById('rulet-sablon')?.content.firstElementChild?.cloneNode(true) ?? null
@@ -310,7 +345,45 @@
     kutu.append(yeni('h2', '', baslik), gorsel, yeni('div', 'bekleme-bosluk'))
     if (eski) eski.replaceWith(kutu)
     else document.querySelector('.kasa')?.after(kutu)
+    sonra?.()
     kutu.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
+  /** CSS ile dönen makaralar: 3D yoksa slotun bekleme görseli. */
+  beklemeGoster.makaralar = (makine) => {
+    makine.classList.remove('k3d')
+    makine.querySelector('.k3d-alan')?.remove()
+    const makaralar = yeni('div', 'makaralar')
+    for (let i = 0; i < 3; i += 1) {
+      const makara = yeni('div', 'makara donuyor')
+      const serit = yeni('div', 'serit')
+      for (let j = 0; j < 12; j += 1) serit.append(yeni('span', '', SEMBOLLER[j % SEMBOLLER.length]))
+      makara.append(serit)
+      makaralar.append(makara)
+    }
+    makine.append(makaralar)
+    donmeBaslat(90)
+  }
+
+  // --- 3D katmanı: three.js paketi büyük olduğu için yalnızca 3D'li oyunların sayfasında, sayfa açıldıktan sonra yüklenir. ---
+  const UC_BOYUT_SAYFA = 'form.k-slot, form.k-kazı, form.k-şeker, form.k-yıldırım, #sonuc[data-oyun="slot"], #sonuc[data-oyun="kazı"], '
+    + 'form.k-rulet, form.k-blackjack, #sonuc[data-oyun="rulet"], #sonuc[data-oyun="blackjack"], #acik-el[data-oyun="blackjack"]'
+  let ucBoyutSozu = null
+  function ucBoyutYukle() {
+    if (ucBoyutSozu) return ucBoyutSozu
+    // Hareketi azaltmak isteyen ya da WebGL'i olmayan cihaz yalnızca 2D görür, paket hiç indirilmez.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.WebGLRenderingContext) return Promise.resolve(null)
+    ucBoyutSozu = new Promise((tamam) => {
+      const betik = document.createElement('script')
+      betik.src = `/kumar3d.js?v=${encodeURIComponent(SURUM)}`
+      betik.async = true
+      betik.onload = () => tamam(window.Kumar3D ?? null)
+      betik.onerror = (err) => {
+        console.warn(L('3D katmanı yüklenemedi, 2D sürüyor', 'Could not load the 3D layer, staying 2D'), err)
+        tamam(null)
+      }
+      document.head.append(betik)
+    })
+    return ucBoyutSozu
   }
 
   function sesDugmesi() {
@@ -406,6 +479,7 @@
   /** Betikle gelen parçaları açar: ses düğmesi ve hızlı bahis düğmeleri. */
   function hazirla() {
     sesDugmesi()
+    if (document.querySelector(UC_BOYUT_SAYFA)) ucBoyutYukle()
     window.SekerFirtinasi?.hazirla()
     window.SekerZinciri?.hazirla()
     window.YildirimKalesi?.hazirla()
@@ -475,4 +549,7 @@
   hazirla()
   yeniKart = kartlariEsle(null)
   canlandir(false)
+  // Sayfa açık bir blackjack eliyle ya da bitmiş elle açıldıysa masa 3D paketi gelince yerine konur (dağıtılmadan).
+  const masa = document.querySelector('#acik-el[data-oyun="blackjack"], #sonuc[data-oyun="blackjack"]')
+  if (masa) ucBoyutYukle().then((uc) => (masa.isConnected ? uc?.blackjackOynat(masa, { canli: false }) : null))
 })()

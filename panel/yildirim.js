@@ -56,6 +56,8 @@
       makine, tahta, veri, sahne: makine.querySelector('.yk-sahne'),
       hucre: [], kazanc: 0,
       efekt: window.SekerEfekt?.(makine) ?? null,
+      // 3D katman (panel/kumar3d.js): kristal kırıkları, enerji topları, para yağmuru. Yüklenmediyse null.
+      fx: window.Kumar3D?.kaplama(makine, 'yildirim') ?? null,
       yukseklik: () => tahta.firstElementChild?.offsetHeight || 48,
     }
   }
@@ -277,6 +279,7 @@
       hucreler.forEach((el, j) => {
         const [x, y] = merkez(d, el)
         d.efekt?.patlat(x, y, RENK[el.textContent] ?? '#cfe9ff', 3)
+        d.fx?.patlat(x, y, RENK[el.textContent] ?? '#cfe9ff', 3)
         el.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 1, offset: 0.35 }, { transform: 'scale(0)', opacity: 0 }],
           { duration: 300 * hiz(), delay: (j % 6) * 12 * hiz(), easing: 'ease-in', fill: 'forwards' })
       })
@@ -308,6 +311,7 @@
       el.classList.add('parlak')
       d.efekt?.simsek(x, y, hx, hy, '#ffe07a', 0.5, 3)
       d.efekt?.halka(x, y, '#ffe07a', 50, 0.5)
+      d.fx?.enerji(x, y, hx, hy, '#ffd25a', 0.4 * hiz())
       carpmaSesi()
       toplam += Number(el.dataset.x)
       carpanYaz(d, toplam)
@@ -337,6 +341,8 @@
     }
     d.efekt?.flas('rgba(180,160,255,.95)', 0.85)
     d.efekt?.yagmur(60, ['#8fd3ff', '#b48cff', '#ffe07a', '#ffffff'])
+    d.fx?.merkezPatlama(['#8fd3ff', '#b48cff', '#ffe07a', '#ffffff'])
+    d.fx?.sekerYagmuru(40, ['#8fd3ff', '#b48cff', '#ffe07a', '#5ac8ff'])
     gokGurultusu(1.5)
     sars(d, 7)
     const baslangic = fs.length - fs.reduce((a, x) => a + (x.ek ? 1 : 0) * ek, 0)
@@ -372,6 +378,8 @@
     const renkler = ['#ffe07a', '#8fd3ff', '#b48cff', '#ffffff']
     d.efekt?.flas('rgba(255,236,160,.95)', 0.9)
     d.efekt?.yagmur(kat >= 50 ? 140 : 90, renkler)
+    d.fx?.merkezPatlama(renkler)
+    d.fx?.paraYagmuru(kat >= 50 ? 110 : 70)
     const w = d.makine.clientWidth
     const hh = d.makine.clientHeight
     for (let i = 0; i < 6; i += 1) {
@@ -440,6 +448,7 @@
     gorsel.querySelector('.yk-sahne')?.replaceChildren()
     gorsel.querySelector('.seker-buyuk')?.remove()
     gorsel.querySelector('.seker-tuval')?.remove()
+    gorsel.querySelector('.k3d-kaplama')?.remove()
     requestAnimationFrame(() => {
       const hucreler = [...gorsel.querySelectorAll('.yk')]
       const y = hucreler[0]?.offsetHeight || 48

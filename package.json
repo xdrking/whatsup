@@ -10,7 +10,8 @@
     "dev": "node --watch index.js",
     "panel": "node panel/index.js",
     "panel:sifre": "node panel/sifre.js",
-    "test": "node --test"
+    "test": "node --test",
+    "panel:3d": "node scripts/kumar3d.js"
   },
   "engines": {
     "node": ">=20"
@@ -29,5 +30,9 @@
     "qrcode-terminal": "^0.12.0",
     "sharp": "^0.35.3",
     "tdk-all-api": "^1.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
   }
 }
