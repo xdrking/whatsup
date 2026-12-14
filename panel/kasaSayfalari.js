@@ -40,14 +40,22 @@ function kutu(odul) {
 function acilisKarti(a) {
   return h`<section id="kasa-acilis" class="kart kasa-acilis r-${a.renk}" data-renk="${a.renk}" data-kazanan="38" aria-live="polite">
   <h2>🎁 ${a.ad}</h2>
+  <div class="kasa-alan">
+  <div class="kasa-sahne t${a.tier}" aria-hidden="true">
+    <span class="sahne-isik"></span>
+    <span class="sandik"><span class="sandik-kapak"></span><span class="sandik-govde"><span class="sandik-kilit"></span></span></span>
+  </div>
   <div class="serit-pencere" aria-hidden="true">
+    <span class="serit-hiz"></span>
     <span class="serit-isaret"></span>
     <ol class="serit">${a.serit.map((o) => {
       const k = kutu(o)
       return h`<li class="r-${o.renk}"><b>${k.ikon}</b><small>${k.yazi}</small></li>`
     })}</ol>
   </div>
+  </div>
   <div class="kasa-sonuc">
+    <span class="sonuc-isin" aria-hidden="true"></span>
     ${a.nft ? h`<img src="${nftAdresi(a.nft)}" alt="" width="120" height="120" loading="lazy">` : ''}
     <p><span class="rozet r-${a.renk}">${RENKLER[a.renk].ad}</span> ${a.metin}</p>
   </div>
