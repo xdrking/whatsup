@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 
 process.env.STATS_DB = ':memory:'
 process.env.LOG_LEVEL = 'silent'
-const { ayarDeger, ayarListesi, ayarOnbellekSil, ayarYaz, AYARLAR } = await import('../lib/ayarlar.js')
+const { ayarDeger, ayarListesi, ayarOnbellekSil, ayarYaz, AYARLAR, grupAyari, grupBaglaminda, grupBaglaminiAyarla } = await import('../lib/ayarlar.js')
+const { getDb } = await import('../lib/db.js')
 const { coinAyarla, coinMarketAl, karaborsaDurumu, mulkAl, soygunYap, sulyMarketKati, xpAyarla } = await import('../lib/stats.js')
 const { COIN_URUNLERI } = await import('../lib/coin.js')
 const { MULKLER } = await import('../lib/mulk.js')
@@ -17,6 +18,7 @@ const yeniGrup = () => `1203630299${++sayac}@g.us`
 
 afterEach(() => {
   for (const anahtar of Object.keys(AYARLAR)) ayarYaz(anahtar, String(AYARLAR[anahtar].varsayilan))
+  getDb().prepare("DELETE FROM ayar WHERE anahtar LIKE 'yonetim:%@%'").run()
   ayarOnbellekSil()
 })
 
@@ -69,4 +71,53 @@ test('çark ücretsiz hakkı ve makam rehberi ayarla değişir', () => {
   assert.equal(hakDurumu(null, T, 5).kalan, 5)
   assert.match(makamRehberi('adalet', { bakan: 9, hazine: 3 }), /Günde 9 kez/)
   assert.match(makamRehberi('başkan', { bakan: 9, hazine: 3 }), /en çok 3 kişi/)
+})
+
+// Faz 115: gruba özel değer.
+test('gruba özel değer yalnızca o grupta geçerli, boş değer genele döndürür', () => {
+  const a = yeniGrup()
+  const b = yeniGrup()
+  ayarYaz('hackGunluk', '4')
+  assert.equal(ayarYaz('hackGunluk', '9', a).deger, 9)
+  assert.equal(ayarDeger('hackGunluk', undefined, a), 9)
+  assert.equal(ayarDeger('hackGunluk', undefined, b), 4)
+  assert.equal(ayarDeger('hackGunluk'), 4, 'bağlam yoksa genel')
+  assert.equal(grupAyari('hackGunluk', a), 9)
+  const liste = ayarListesi('hak', a).find((x) => x.anahtar === 'hackGunluk')
+  assert.deepEqual([liste.deger, liste.genel, liste.ozel], [9, 4, 9])
+
+  assert.ok(ayarYaz('hackGunluk', '999', a).hata, 'sınır gruba da işler')
+  assert.ok(ayarYaz('uyariBot', '0', a).hata, 'uyarılar gruba özel olmaz')
+  assert.equal(ayarYaz('hackGunluk', '', a).deger, null)
+  assert.equal(ayarDeger('hackGunluk', undefined, a), 4)
+  assert.ok(ayarYaz('hackGunluk', '', '').hata, 'genelde boş değer yazılmaz')
+})
+
+test('bağlamdaki grup ayarı okur, özel sohbet grubu sonradan bulabilir', async () => {
+  const a = yeniGrup()
+  ayarYaz('wordleHak', '7', a)
+  assert.equal(grupBaglaminda(a, () => ayarDeger('wordleHak')), 7)
+  assert.equal(grupBaglaminda('', () => ayarDeger('wordleHak')), 3)
+  const deger = await grupBaglaminda('', async () => {
+    await new Promise((r) => setTimeout(r, 1))
+    grupBaglaminiAyarla(a)
+    await new Promise((r) => setTimeout(r, 1))
+    return ayarDeger('wordleHak')
+  })
+  assert.equal(deger, 7)
+  grupBaglaminiAyarla(a)
+  assert.equal(ayarDeger('wordleHak'), 3, 'bağlam dışında ayarlamak sızmaz')
+})
+
+test('para yazan fonksiyon grubun değerini bağlamsız da kullanır', () => {
+  const a = yeniGrup()
+  const b = yeniGrup()
+  for (const chatJid of [a, b]) coinAyarla({ chatJid, userJid: 'a@s', adet: 100 })
+  const urun = COIN_URUNLERI.find((u) => u.soygunHakki)
+  ayarYaz('coinMarketFiyatKati', '300', a)
+  assert.equal(coinMarketAl({ chatJid: a, userJid: 'a@s', urun, now: T }).fiyat, urun.fiyat * 3)
+  assert.equal(coinMarketAl({ chatJid: b, userJid: 'a@s', urun, now: T }).fiyat, urun.fiyat)
+  ayarYaz('sulymarketFiyatKati', '200', b)
+  assert.equal(sulyMarketKati({ chatJid: b }), 2)
+  assert.equal(sulyMarketKati({ chatJid: a }), 1)
 })

@@ -4,7 +4,7 @@
 import { createReadStream, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { ASGARI_FAIZ, AZAMI_FAIZ, faizOranCoz, oranYaz } from '../lib/banka.js'
-import { AYARLAR, ayarDeger, ayarListesi, ayarYaz } from '../lib/ayarlar.js'
+import { AYARLAR, ayarDeger, ayarListesi, ayarYaz, grupAyari } from '../lib/ayarlar.js'
 import logger from '../lib/logger.js'
 import { kasaBul } from '../lib/sandik.js'
 import { binlik, miktarlariCoz, tutarGecerli } from '../lib/sayi.js'
@@ -172,9 +172,13 @@ const ISLEMLER = {
       const anahtar = String(f.get('anahtar') ?? '')
       const tanim = Object.hasOwn(AYARLAR, anahtar) ? AYARLAR[anahtar] : null
       // Kasa ayarları kasa iznine, öbürleri ekonomi iznine bağlıdır; ikisi de şimdilik aynı rollerde.
-      const s = ayarYaz(anahtar, f.get('deger'))
+      // `kapsam` doluysa yalnızca o grubun değeri yazılır (Faz 115), boş değer o grubu genel değere döndürür.
+      const kapsam = String(f.get('kapsam') ?? '')
+      if (kapsam && !gruplar().some((g) => g.chat_jid === kapsam)) return { hata: t('Grup bulunamadı.', 'Group not found.') }
+      const s = ayarYaz(anahtar, f.get('deger'), kapsam)
       if (s.hata) return s
-      return { tamam: `${tanim.ad}: ${s.once} → ${s.deger}`, kayit: `${tanim.ad}: ${s.once} → ${s.deger}` }
+      const yeni = s.deger ?? t(`genel (${ayarDeger(anahtar, undefined, '')})`, `global (${ayarDeger(anahtar, undefined, '')})`)
+      return { tamam: `${tanim.ad}: ${s.once} → ${yeni}`, kayit: `${tanim.ad}: ${s.once} → ${yeni}` }
     },
   },
   'kasa-ver': {
@@ -543,9 +547,13 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
       }
     }
     if (ad === 'kurallar') {
+      // Faz 115: grup seçilmezse genel değerler; seçilirse o grubun kendi değerleri (yoksa genel geçerlidir).
+      const kapsam = liste.some((g) => g.chat_jid === istenen) ? istenen : ''
+      const ozelSay = (a) => liste.filter((g) => grupAyari(a.anahtar, g.chat_jid) !== null).length
+      const al = (grup, suz = () => true) => ayarListesi(grup, kapsam).filter(suz).map((a) => (kapsam ? a : { ...a, ozelSayisi: ozelSay(a) }))
       return {
-        ...v,
-        ayarlar: { fiyat: ayarListesi('fiyat').filter((a) => !/^(kasa|anahtar)Fiyat/.test(a.anahtar)), hak: ayarListesi('hak'), sure: ayarListesi('sure') },
+        ...v, kapsam,
+        ayarlar: { fiyat: al('fiyat', (a) => !/^(kasa|anahtar)Fiyat/.test(a.anahtar)), hak: al('hak'), sure: al('sure') },
       }
     }
     if (ad === 'yoneticiler') return { ...v, yoneticiler: yoneticiListesi() }

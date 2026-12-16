@@ -159,6 +159,8 @@ button.ikincil { padding: 8px 14px; }
 .ayarlar { padding: 6px 18px; }
 .ayar-satir { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--cizgi); }
 .ayar-satir:last-child { border-bottom: 0; }
+.ayar-satir.ozel strong::after { content: " ●"; color: var(--sari); }
+.ayar-satir.ozel input { border-color: var(--sari); }
 .ayar-ad { display: flex; flex-direction: column; min-width: 0; }
 .ayar-ad small { color: var(--cok-soluk); font-size: 12px; }
 .ayar-satir input { font-family: var(--rakam); text-align: right; }

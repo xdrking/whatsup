@@ -177,7 +177,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `panel/liman.js` | Sisli Liman masaları: oyuncular, roller, gece eylemleri, oylar, sohbet | panel belleği (panelle ölür) |
 | `lib/db.js` + `lib/panelHesap.js` | panel oturumları (jetonun sha256 özeti) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/yonetim.js` | yöneticiler, giriş kodları (sha256 özeti), panelin bota bıraktığı işler, işlem kaydı, bot nabzı | `data/stats.db` (kalıcı) |
-| `lib/db.js` + `lib/ayarlar.js` | yönetim panelinden değişen ayarlar (`ayar.yonetim:*`), 10 sn bellekte | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/ayarlar.js` | yönetim panelinden değişen ayarlar (`ayar.yonetim:*`, gruba özel olanlar `yonetim:<anahtar>@<grup>`), 10 sn bellekte | `data/stats.db` (kalıcı) |
 | `panel/yonetim.js` | yönetim panelinde bir kez gösterilen sonuç, iki işlem arası bekleme | panel belleği (panelle ölür) |
 | `lib/db.js` + `lib/komutKilit.js` | bakıma alınan komutlar ve panel oyunları, 10 sn bellekte | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/sosyal.js` | yönetimin sosyal bölümde koyduğu yazma engeli | `data/stats.db` (kalıcı) |
@@ -414,7 +414,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 112 (tamam):** kumarhanede 3D rulet çarkı ve blackjack masası. Faz 111 bölümüne işlendi.
 - **Faz 113 (tamam):** kasa açılışında sandık sahnesi, geri süzülen şerit, ışınlı sonuç. Faz 89 "Açılış animasyonu" maddesine işlendi.
 - **Faz 114 (tamam):** yönetim panelinde fiyat katları, günlük haklar ve bekleme süreleri. Ayrıntı aşağıda.
-- **Faz 115+:** yeni komutlar, her biri ayrı adım
+- **Faz 115 (tamam):** fiyat ve haklar grup bazında. Ayrıntı aşağıda.
+- **Faz 116+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1904,6 +1905,16 @@ Bot sahibinin isteği: market fiyatları ve günlük hak sınırları (hack, soy
 - Ayar okuyan lib modülleri (`cark.js`, `devlet.js`, `sulymarket.js`…) `ayarlar.js`'i import etmez: `ayarlar.js` varsayılanları onlardan aldığı için döngü olurdu. Değer argümanla verilir (`hakDurumu(kayit, now, ucretsiz)`, `makamRehberi(metin, { bakan, hazine })`), okuma `lib/stats.js`'te ve komutlardadır.
 - Bu sayıları yazan `details` metinleri getter'dır (`.hack`, `.soygun`, `.çark`, `.bakan`, `.hazine`, `.izsür`, `.kumaraf`, `.vurgun`, `.wordle`): yükleme anında okunsaydı panelde değişen sayı `.help`'te eski kalırdı.
 - Yeni günlük sınır ya da fiyat eklenirken `AYARLAR`'a bir satır yazılır, sayfa kendiliğinden gösterir. `test/kurallar.test.js` denetler.
+- Faz 115'ten beri her ayar bir gruba özel de yazılabilir.
+
+### Faz 115 — Grup bazında fiyat ve haklar
+
+Bot sahibinin isteği: Fiyat ve haklar sayfası bütün grupları birlikte değiştiriyordu. Sayfanın başında kapsam seçicisi vardır: "Tüm gruplar" genel değeri, bir grup yalnızca o grubun değerini yazar.
+
+- **Depolama:** grubun değeri `ayar.yonetim:<anahtar>@<chat_jid>`'dir. `ayarDeger(anahtar, simdi, chat)` önce onu, sonra genel değeri, sonra varsayılanı okur; sınır (`en`, `cok`) gruba da işler. Grup sayfasında alan boş bırakılıp kaydedilirse grubun satırı silinir, grup genel değere döner (`ayarYaz(anahtar, '', chat)`). Genelde boş değer reddedilir. Uyarılar (`uyari` grubu, `GRUBA_OZEL_DEGIL`) gruba özel yazılmaz, yönetimindir. Genel görünümde her ayar kaç grupta özel değeri olduğunu yazar, grup görünümünde özel değer sarı işaretlidir.
+- **Grup nereden bilinir:** ayarı okuyan 110'u aşkın yer grubu taşımasın diye `AsyncLocalStorage` bağlamıdır (`grupBaglaminda`, `aktifGrup`). `lib/handler.js` her mesajı kendi grubuyla çalıştırır (özel sohbette boş), panel her oyuncu isteğini bağlamda çalıştırır ve `hesapBul` hesabı bulunca grubu yazar (`grupBaglaminiAyarla`). Özelden yazılan komut (`.hack`, `.sulymarket`…) grubu `lib/ozel.js`'te tek ortak grup ya da tek hedef grubu bulununca alır; birden çok ortak grubu olan kişinin özel mesajındaki gösterim genel değeri yazabilir, para yazan işlem yine doğrudur (aşağıda). Oyun zamanlayıcıları bağlamı başlatan mesajdan devralır. `grupBaglaminiAyarla` bağlam dışında hiçbir şey yapmaz: `enterWith` kullanılmaz, yoksa grup başka isteğe sızardı.
+- **Para yazan fonksiyonlar grubu açıkça verir:** `lib/stats.js`'te `ayarDeger`, `ayarMs`, `coinMarketTaban`, `mulkTaban`, `kasaFiyati`, `anahtarFiyati` ve market/SulyMarket katı `chatJid` ile çağrılır; bağlam yanlış ya da boş olsa da alınan ücret ve hak grubun değeridir. Yeni ayar okuyan stats fonksiyonu da grubu vermeli.
+- Ekonomi ve Kasalar sayfalarındaki ayar formları genel değeri yazar; kasa ve anahtar fiyatının grup ayarı arayüzde yoktur.
 
 ## Elle Doğrulama
 
@@ -2121,3 +2132,4 @@ Bot sahibinin isteği: market fiyatları ve günlük hak sınırları (hack, soy
 198. Panelde Rulet → ÇEVİR: 3D çark döner, top pistte koşar; sonuçta top yavaşlar, seke seke cebe girer, durduğu cep sonuç yazısındaki sayıdır, kazanınca cep parlar. Blackjack → MASAYA OTUR: kartlar ayakkabıdan sırayla uçar, krupiyenin ikinci kartı kapalı; KART yalnızca yeni kartı getirir, DUR'da kapalı kart çevrilir; ÇİFT'te fişler katlanır; BÖL'de kart yan ele kayar, sıradaki elin altı parlar; kazanınca fişler gelir. Sayfayı yenile → masa aynı halde. Telefonda yatay taşma yok; hareketi azalt açıkken eski 2D görünüm
 199. Panelde Kasalar › AÇ → sandık iner, sallanır, kapağı fırlar, ışık patlar; şerit akar, hızlıyken çizgiler görünür, yavaşlayınca bazen çizgiyi geçip geri döner; durunca ötekiler söner, sonuç kartı ışınlarla döne döne açılır; Geç sandıkta basılınca da hemen sonuca atlar. Telefonda sandık şeridin ortasında, yatay taşma yok
 200. Yönetim › Fiyat ve haklar'da hack hakkını 4 yap → 10 sn içinde özelden `.sulymarket` "hack hakkın: 4/4" yazar, `.help hack` "Günde 4 hack" der; soygun hakkını 1 yap → ikinci `.soygun` "1 soygun hakkın bitti"; coin market fiyatını %200 yap → `.coinmarket` ürünleri iki kat, kasalar aynı; mülk fiyatına 99 yaz → reddedilir; SulyMarket %50 → `.sulymarket` fiyatları yarıya iner
+201. Yönetim › Fiyat ve haklar'da üstten bir grup seç, soygun hakkını 1 yap → 10 sn içinde o grupta ikinci `.soygun` "1 soygun hakkın bitti" der, öteki grupta 2 hak sürer; "🌐 Tüm gruplar"da satır "1 grupta özel değer" yazar; grubu seçip alanı boşaltıp kaydet → grup genel değere döner. Panelde o grubun Coin Market fiyatı grubun katıyla görünür

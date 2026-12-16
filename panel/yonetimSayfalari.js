@@ -202,10 +202,10 @@ function isTablosu(v, isler) {
   })}</tbody></table></div>`
 }
 
-function ayarFormu(a, donus, chat) {
+function ayarFormu(a, donus, chat, ozelSayisi = 0) {
   const anahtarli = a.birim === 'açık/kapalı'
   return h`<form class="ayar-satir" method="post" action="/yonetim/islem">${gizli('ayar', donus, { anahtar: a.anahtar, grup: chat ?? '' })}
-  <span class="ayar-ad"><strong>${a.ad}</strong><small>${anahtarli ? '' : `${a.en}–${a.cok} ${t(a.birim, { kasa: 'cases', gün: 'days', puan: 'points', hak: 'tries', kişi: 'people', saat: 'hours' }[a.birim] ?? a.birim)} · `}${t('varsayılan', 'default')} ${anahtarli ? (a.varsayilan ? t('açık', 'on') : t('kapalı', 'off')) : a.varsayilan}${a.deger !== a.varsayilan ? t(' · değişti', ' · changed') : ''}</small></span>
+  <span class="ayar-ad"><strong>${a.ad}</strong><small>${anahtarli ? '' : `${a.en}–${a.cok} ${t(a.birim, { kasa: 'cases', gün: 'days', puan: 'points', hak: 'tries', kişi: 'people', saat: 'hours' }[a.birim] ?? a.birim)} · `}${t('varsayılan', 'default')} ${anahtarli ? (a.varsayilan ? t('açık', 'on') : t('kapalı', 'off')) : a.varsayilan}${a.deger !== a.varsayilan ? t(' · değişti', ' · changed') : ''}${ozelSayisi ? t(` · ${ozelSayisi} grupta özel değer`, ` · own value in ${ozelSayisi} group(s)`) : ''}</small></span>
   ${anahtarli
     ? h`<select name="deger"><option value="1"${a.deger ? ' selected' : ''}>${t('Açık', 'On')}</option><option value="0"${a.deger ? '' : ' selected'}>${t('Kapalı', 'Off')}</option></select>`
     : h`<input name="deger" value="${a.deger}" inputmode="numeric" autocomplete="off" required>`}
@@ -269,11 +269,26 @@ ${!g ? h`<p class="bos">${t('Grup yok.', 'No group.')}</p>` : h`
 }
 
 /** Faz 114: fiyat katları, günlük haklar ve bekleme süreleri. */
+/** Gruba özel ayar satırı (Faz 115): boş bırakılan alan genel değere döner. */
+function grupAyarFormu(a, donus, kapsam) {
+  const ozel = a.ozel !== null
+  return h`<form class="ayar-satir${ozel ? ' ozel' : ''}" method="post" action="/yonetim/islem">${gizli('ayar', donus, { anahtar: a.anahtar, grup: kapsam, kapsam })}
+  <span class="ayar-ad"><strong>${a.ad}</strong><small>${a.en}–${a.cok} ${t(a.birim, { kasa: 'cases', gün: 'days', puan: 'points', hak: 'tries', kişi: 'people', saat: 'hours' }[a.birim] ?? a.birim)} · ${ozel ? t(`bu gruba özel · genel ${a.genel}`, `this group only · global ${a.genel}`) : t(`genel değer geçerli (${a.genel})`, `global value applies (${a.genel})`)}</small></span>
+  <input name="deger" value="${ozel ? a.ozel : ''}" placeholder="${a.genel}" inputmode="numeric" autocomplete="off" aria-label="${a.ad}">
+  <button class="ikincil">${t('Kaydet', 'Save')}</button>
+</form>`
+}
+
 export function kurallarSayfasi(v) {
+  const satir = (a) => (v.kapsam ? grupAyarFormu(a, 'kurallar', v.kapsam) : ayarFormu(a, 'kurallar', '', a.ozelSayisi))
   const bolum = (baslik, alt, liste) => h`<h2 class="bolum">${baslik} <span class="ince">${alt}</span></h2>
-<section class="pano ayarlar">${liste.map((a) => ayarFormu(a, 'kurallar', v.chat))}</section>`
+<section class="pano ayarlar">${liste.map(satir)}</section>`
+  const kapsamSecici = v.gruplar.length ? h`<nav class="grup-sekme" aria-label="${t('Kapsam', 'Scope')}"><a href="/yonetim/kurallar"${v.kapsam ? '' : h` class="secili" aria-current="true"`}>${t('🌐 Tüm gruplar', '🌐 All groups')}</a>${v.gruplar.map((g, i) => h`<a href="${grupLink('/yonetim/kurallar', g.chat_jid)}"${g.chat_jid === v.kapsam ? h` class="secili" aria-current="true"` : ''}>${grupAdi(g, i)}</a>`)}</nav>` : ''
   return kabuk(v, 'kurallar', t('Fiyat ve haklar', 'Prices and limits'), h`
-<p class="kucuk">${t('Bütün gruplarda geçerlidir, bota en geç 10 sn içinde geçer. Fiyat katı %100 iken fiyat değişmez; coin ve Suly fiyatlarının üstüne ayrıca grubun servetine göre anlık kat biner.', 'Applies to all groups and reaches the bot within 10 s. At 100% a price is unchanged; coin and Suly prices also get the live multiplier from the group\'s wealth on top.')}</p>
+${kapsamSecici}
+<p class="kucuk">${v.kapsam
+    ? t('Yalnızca bu grupta geçerlidir ve genel değerin önüne geçer. Alanı boş bırakıp kaydedersen grup genel değere döner. Bota en geç 10 sn içinde geçer.', 'Applies to this group only and overrides the global value. Clear the field and save to return to the global value. Reaches the bot within 10 s.')
+    : t('Bütün gruplarda geçerlidir, kendi değeri olan grup hariç. Bota en geç 10 sn içinde geçer. Fiyat katı %100 iken fiyat değişmez; coin ve Suly fiyatlarının üstüne ayrıca grubun servetine göre anlık kat biner.', 'Applies to all groups except those with their own value. Reaches the bot within 10 s. At 100% a price is unchanged; coin and Suly prices also get the live multiplier from the group\'s wealth on top.')}</p>
 ${bolum(t('Fiyatlar', 'Prices'), t('taban fiyatın yüzdesi', '% of the base price'), v.ayarlar.fiyat)}
 ${bolum(t('Günlük haklar', 'Daily limits'), t('kişi başı, İstanbul gününe göre', 'per person, by Istanbul day'), v.ayarlar.hak)}
 ${bolum(t('Bekleme süreleri', 'Cooldowns'), t('saat', 'hours'), v.ayarlar.sure)}`)

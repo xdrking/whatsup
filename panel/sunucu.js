@@ -1,4 +1,5 @@
 // Panelin HTTP tarafı. Yalnızca 127.0.0.1'i dinler, dışarıya nginx açar.
+import { grupBaglaminda, grupBaglaminiAyarla } from '../lib/ayarlar.js'
 import { createReadStream, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import http from 'node:http'
@@ -195,7 +196,12 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     if (url.pathname === '/') return yonlendir(res, '/s')
     if (await sosyalIsle({ req, res, url, yontem, hesaplar, ortak, motor: sosyal })) return
     const yol = `${yontem} ${url.pathname}`
-    const hesapBul = (chat) => hesaplar.find((r) => r.chat_jid === chat)
+    // Bulunan hesabın grubu ayar bağlamına girer (Faz 115): sayfa ve işlem o grubun fiyat ve haklarını kullanır.
+    const hesapBul = (chat) => {
+      const hesap = hesaplar.find((r) => r.chat_jid === chat)
+      if (hesap) grupBaglaminiAyarla(hesap.chat_jid)
+      return hesap
+    }
 
     if (yol === 'GET /oyun/suly-canli') {
       const hesap = hesapBul(url.searchParams.get('grup') ?? '')
@@ -450,7 +456,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
         oturum.kapat(jeton)
         return yonlendir(res, '/giris', { 'Set-Cookie': cerez('', 0) })
       }
-      return oyuncuIsle(req, res, url, yontem, hesaplar)
+      return grupBaglaminda('', () => oyuncuIsle(req, res, url, yontem, hesaplar))
     }
     if (url.pathname.startsWith('/oyun') || url.pathname === '/s' || url.pathname.startsWith('/s/')) return yonlendir(res, '/')
     if (yontem !== 'GET') return gonder(res, 405, hataSayfasi(t('Bu işlem yapılamaz.', 'This action is not allowed.')))
