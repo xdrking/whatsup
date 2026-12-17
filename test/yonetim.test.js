@@ -398,6 +398,16 @@ test('yönetici ve moderatör bot sahibine dokunamaz, sahip dokunur', async () =
     assert.equal(getStats(g, '777@lid').xp, 100)
     assert.equal(getStats(g, 'u@lid').xp, 50)
 
+    // Faz 118: sahibe vermek serbest, almak kapalı.
+    assert.ok((await islem(yon, { islem: 'xp', kisi: '777@lid', miktar: '25' })).tamam, 'XP verilir')
+    assert.equal(getStats(g, '777@lid').xp, 125)
+    assert.ok((await islem(yon, { islem: 'coin', kisi: '777@lid', miktar: '3' })).tamam, 'coin verilir')
+    assert.match((await islem(yon, { islem: 'coin', kisi: '777@lid', miktar: '-1' })).hata, /sahibi/)
+    assert.ok((await islem(yon, { islem: 'kasa-ver', kisi: '777@lid', tur: 'kasa', tier: '1', miktar: '2' })).tamam, 'kasa verilir')
+    assert.match((await islem(yon, { islem: 'kasa-ver', kisi: '777@lid', tur: 'kasa', tier: '1', miktar: '-2' })).hata, /sahibi/)
+    assert.match((await islem(yon, { islem: 'toplu', tur: 'xp', miktar: '10', hedef: 'hepsi' })).tamam, /^3 kişiye/, 'artı toplu işlem sahibe de gider')
+    assert.equal(getStats(g, '777@lid').xp, 135)
+
     const gid = S.gonderiYaz({ chatJid: g, userJid: '777@lid', metin: 'sahibin gönderisi', now: T }).id
     assert.match((await islem(mod, { islem: 'gonderi-sil', id: String(gid) })).hata, /sahibi/)
     assert.ok((await islem(sahip, { islem: 'xp', kisi: '777@lid', miktar: '5' })).tamam, 'sahip kendine işlem yapar')

@@ -100,7 +100,7 @@ function tutarCoz(metin) {
  * İşlemler: `izin` rolün yapabileceğidir, `yap` sonucu `{ tamam }` ya da `{ hata }` döner ve kayıt defterine
  * yazılacak `kayit` metnini taşır. Gruplu işlemler yalnızca panelin bildiği gruplara yapılır (`grupVar`).
  */
-const SAHIP_KORUMALI = t('Bu kişi bot sahibi: yalnızca sahip ona işlem yapabilir.', 'This is the bot owner: only the owner can act on them.')
+const SAHIP_KORUMALI = t('Bu kişi bot sahibi: ona yalnızca XP, coin ya da kasa verebilirsin, geri alamazsın.', 'This is the bot owner: you can only give them XP, coins or cases, never take any away.')
 const sahipYazdi = (sorgu) => ({ f, chat }) => {
   const satir = getDb()?.prepare(sorgu).get(Number(f.get('id')), chat)
   return Boolean(satir?.user_jid && sahipUyeMi(chat, satir.user_jid))
@@ -155,6 +155,7 @@ const ISLEMLER = {
   },
   xp: {
     izin: 'ekonomi', grup: true, onay: true, kisi: true,
+    sahibeVerilir: (f) => tutarCoz(f.get('miktar')) > 0,
     yap({ f, chat, kisi }) {
       const miktar = tutarCoz(f.get('miktar'))
       if (!miktar) return { hata: t('Geçerli bir tutar yaz (eksi alır).', 'Enter a valid amount (negative takes away).') }
@@ -165,6 +166,7 @@ const ISLEMLER = {
   },
   coin: {
     izin: 'ekonomi', grup: true, onay: true, kisi: true,
+    sahibeVerilir: (f) => /^\+?\d{1,9}$/.test(String(f.get('miktar') ?? '').trim()) && Number(f.get('miktar')) > 0,
     yap({ f, chat, kisi }) {
       const adet = /^[+-]?\d{1,9}$/.test(String(f.get('miktar') ?? '').trim()) ? Number(f.get('miktar')) : 0
       if (!adet) return { hata: t('Geçerli bir coin adedi yaz (eksi alır).', 'Enter a valid number of coins (negative takes away).') }
@@ -190,6 +192,7 @@ const ISLEMLER = {
   },
   'kasa-ver': {
     izin: 'kasa', grup: true, kisi: true,
+    sahibeVerilir: (f) => /^\d{1,3}$/.test(String(f.get('miktar') ?? '').trim()) && Number(f.get('miktar')) > 0,
     yap({ f, chat, kisi }) {
       const tur = f.get('tur') === 'anahtar' ? 'anahtar' : 'kasa'
       const kasa = kasaBul(f.get('tier'))
@@ -347,15 +350,15 @@ const ISLEMLER = {
       const tur = String(f.get('tur') ?? '')
       if (!['xp', 'coin', 'kasa', 'anahtar'].includes(tur)) return { hata: t('Tür seç.', 'Pick a type.') }
       const hedef = String(f.get('hedef') ?? '')
-      // Yönetici ve moderatörün toplu işlemi sahibi atlar (eksi tutar sahibi silmesin).
-      const tumu = grupUyeleri(chat).filter((u) => y.rol === 'sahip' || !sahipUyeMi(chat, u.jid))
+      const ham = String(f.get('miktar') ?? '').trim()
+      const miktar = tur === 'xp' ? tutarCoz(ham) : /^[+-]?\d{1,9}$/.test(ham) ? Number(ham) : 0
+      // Yönetici ve moderatör sahibe yalnızca verebilir (Faz 118): eksi toplu işlem sahibi atlar.
+      const tumu = grupUyeleri(chat).filter((u) => y.rol === 'sahip' || miktar > 0 || !sahipUyeMi(chat, u.jid))
       const secilen = new Set(f.getAll('kisiler'))
       const alicilar = hedef === 'hepsi' ? tumu
         : hedef === 'aktif' ? tumu.filter((u) => u.last_seen >= simdi - 7 * 86_400_000)
           : tumu.filter((u) => secilen.has(u.jid))
       if (!alicilar.length) return { hata: t('Alıcı yok.', 'No recipients.') }
-      const ham = String(f.get('miktar') ?? '').trim()
-      const miktar = tur === 'xp' ? tutarCoz(ham) : /^[+-]?\d{1,9}$/.test(ham) ? Number(ham) : 0
       if (!miktar) return { hata: t('Geçerli bir miktar yaz (eksi alır).', 'Enter a valid amount (negative takes away).') }
       const kasa = tur === 'kasa' || tur === 'anahtar' ? kasaBul(f.get('tier')) : null
       if ((tur === 'kasa' || tur === 'anahtar') && (!kasa || Math.abs(miktar) > 999)) return { hata: t('Tier seç, adet en çok 999.', 'Pick a tier, at most 999.') }
@@ -656,8 +659,9 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
         kisi = grupUyeleri(chat).find((u) => u.jid === f.get('kisi'))
         if (!kisi) return { hata: t('Üye bulunamadı.', 'Member not found.') }
         kisi = { jid: kisi.jid, ad: kisi.ad || kisi.jid.split('@')[0] }
-        // Bot sahibinin kararı: yönetici ve moderatör sahibe hiçbir işlem yapamaz (lib/sahipKoruma.js).
-        if (y.rol !== 'sahip' && sahipUyeMi(chat, kisi.jid)) return { hata: SAHIP_KORUMALI }
+        // Bot sahibinin kararı: yönetici ve moderatör sahibe hiçbir işlem yapamaz (lib/sahipKoruma.js),
+        // yalnızca XP, coin ve kasa verebilir (Faz 118); eksi tutar alır, o yine kapalıdır.
+        if (y.rol !== 'sahip' && sahipUyeMi(chat, kisi.jid) && !tn.sahibeVerilir?.(f)) return { hata: SAHIP_KORUMALI }
       }
       if (y.rol !== 'sahip' && tn.sahibinIcerigi?.({ f, chat })) return { hata: SAHIP_KORUMALI }
       // Tesvik ve kasa dağıtımı hazineyi bilmeli: bot kimliği her işlemde tanınır.

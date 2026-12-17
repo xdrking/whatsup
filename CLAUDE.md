@@ -418,7 +418,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 115 (tamam):** fiyat ve haklar grup bazında. Ayrıntı aşağıda.
 - **Faz 116 (tamam):** `.kasa aç` ile toplu kasa açma (yalnızca WhatsApp). Ayrıntı aşağıda.
 - **Faz 117 (tamam):** yönetim panelinde bot sahibi korunur. Ayrıntı aşağıda.
-- **Faz 118+:** yeni komutlar, her biri ayrı adım
+- **Faz 118 (tamam):** yönetim sahibe XP, coin ve kasa verebilir, alamaz. Faz 117 bölümüne işlendi.
+- **Faz 119+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1934,6 +1935,7 @@ Bot sahibinin isteği: yönetici ve moderatör sahibin hesabına hiçbir işlem 
 - **Kişiye yapılan her işlem** (`kisi: true`: XP, coin, kasa, susturma, unvan, hapis, ambargo, panel hesabını kapatma, yazma engeli, kayyum) hedef sahipse ve yapan sahip değilse "Bu kişi bot sahibi" hatasıyla reddedilir. Yeni kişi işlemi bu denetimden kendiliğinden geçer.
 - **Toplu işlem** yönetici ve moderatörde sahibi atlar (eksi tutar sahibi silmesin). **Moderasyon:** sahibin gönderisi, yorumu ve hikâyesi yalnızca sahip tarafından silinir (`sahibinIcerigi`).
 - **Sahip nasıl tanınır:** panel WhatsApp'a bağlanmadığı için üye kimliğini bilmez. Kimlik rakamı `.env`'deki `OWNER_NUMBER`/`OWNER_LID`'den biriyse, sahibin panel hesabının numarası ya da LID'i bunlardan biriyse, ya da bot sahibi grupta yazınca not ettiği kimlikse (`ayar.sahip_uye:<grup>`, `lib/handler.js`) sahiptir. LID'li grupta `OWNER_LID` yoksa sahip grupta bir kez yazana ya da panele kayıt olana kadar tanınmayabilir. Veritabanı okunamazsa koruma açık sayılır.
+- **Vermek serbesttir (Faz 118, bot sahibinin isteği):** XP, coin ve kasa/anahtar işlemi tutar artıysa sahibe de yapılır (işlemin `sahibeVerilir(f)`'i), eksi tutar yine reddedilir. Artı toplu işlem sahibi atlamaz, eksi toplu işlem atlar. Başka üyelere hem verip hem almak sürer.
 - Sahibin yönetim hesabı zaten korunuyordu (`yoneticiGuncelle` sahip satırına dokunmaz, Yöneticiler sayfası yalnızca sahibin).
 
 ## Elle Doğrulama
@@ -2155,3 +2157,4 @@ Bot sahibinin isteği: yönetici ve moderatör sahibin hesabına hiçbir işlem 
 201. Yönetim › Fiyat ve haklar'da üstten bir grup seç, soygun hakkını 1 yap → 10 sn içinde o grupta ikinci `.soygun` "1 soygun hakkın bitti" der, öteki grupta 2 hak sürer; "🌐 Tüm gruplar"da satır "1 grupta özel değer" yazar; grubu seçip alanı boşaltıp kaydet → grup genel değere döner. Panelde o grubun Coin Market fiyatı grubun katıyla görünür
 202. 3 T1 kasa ve 5 T1 anahtarla `.kasa aç 1 hepsi` → tek mesajda "3 kasa açıldı", coin ve ödüller toplu; `.kasa` T1 kasası 0, anahtarı 2; `.kasa aç 1 2` → "açılacak T1 yok"; `.kasa aç hepsi` bütün tier'leri açar, `.kasa aç 1` tek açar
 203. Sahip grupta bir mesaj yazar; yönetici panelde sahibin üye kartını açınca 👑 "Bu kişi bot sahibi" şeridi çıkar, XP al, sustur, panel hesabını kapat → "Bu kişi bot sahibi"; herkese eksi XP toplu işlemi sahibi atlar; moderatör sahibin gönderisini silemez; sahip kendisi bunların hepsini yapabilir
+204. Yönetici sahibin üye kartında XP ver 1000 → `.profil` artar; coin ver 5 ve T1 kasa ver 2 → gelir; eksi tutar → "Bu kişi bot sahibi"; herkese +1000 XP toplu işlem sahibe de gider
