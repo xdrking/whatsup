@@ -367,3 +367,43 @@ test('uyarılar: bot kopunca bir kez, push özeti bir kez görünür', () => {
   motor.uyariTuru()
   assert.match(uyariListesi()[0].metin, /yeniden bağlandı/)
 })
+
+test('yönetici ve moderatör bot sahibine dokunamaz, sahip dokunur', async () => {
+  const eski = process.env.OWNER_NUMBER
+  process.env.OWNER_NUMBER = '905550001122'
+  try {
+    const { sahipUyesiniHatirla, sahipUyeMi } = await import('../lib/sahipKoruma.js')
+    const g = yeniGrup()
+    const ekle = getDb().prepare('INSERT INTO stats (chat_jid, user_jid, messages, stickers, voices, xp, last_seen) VALUES (?, ?, 1, 0, 0, 100, ?)')
+    ekle.run(g, '905550001122@s.whatsapp.net', T)
+    ekle.run(g, '777@lid', T)
+    ekle.run(g, 'u@lid', T)
+    assert.ok(sahipUyeMi(g, '905550001122@s.whatsapp.net'), 'numarayla')
+    assert.ok(!sahipUyeMi(g, '777@lid'))
+    sahipUyesiniHatirla(g, '777@lid')
+    assert.ok(sahipUyeMi(g, '777@lid'), 'botun not ettiği LID')
+
+    let saat = T
+    const motor = yonetimMotoru({ veri: { gruplar: () => [{ chat_jid: g, ad: 'G', uye: 3, mesaj: 3 }] }, saat: () => saat })
+    const yon = kodlaGir(kodUret({ rol: 'yonetici', ad: 'Koruma', now: T }).kod, T)
+    const mod = kodlaGir(kodUret({ rol: 'moderator', ad: 'KorumaMod', now: T }).kod, T)
+    const sahip = kodlaGir(kodUret({ now: T }).kod, T)
+    const islem = async (kim, alanlar) => { saat += 1000; return motor.islem(kim, new URLSearchParams({ grup: g, onay: '1', ...alanlar })) }
+
+    assert.match((await islem(yon, { islem: 'xp', kisi: '777@lid', miktar: '-100' })).hata, /sahibi/)
+    assert.match((await islem(yon, { islem: 'panel-kapat', kisi: '777@lid' })).hata, /sahibi/)
+    assert.match((await islem(mod, { islem: 'sustur', kisi: '777@lid', dakika: '5' })).hata, /sahibi/)
+    assert.equal(getStats(g, '777@lid').xp, 100)
+    assert.match((await islem(yon, { islem: 'toplu', tur: 'xp', miktar: '-50', hedef: 'hepsi' })).tamam, /^1 kişiye/, 'sahipleri atlar')
+    assert.equal(getStats(g, '777@lid').xp, 100)
+    assert.equal(getStats(g, 'u@lid').xp, 50)
+
+    const gid = S.gonderiYaz({ chatJid: g, userJid: '777@lid', metin: 'sahibin gönderisi', now: T }).id
+    assert.match((await islem(mod, { islem: 'gonderi-sil', id: String(gid) })).hata, /sahibi/)
+    assert.ok((await islem(sahip, { islem: 'xp', kisi: '777@lid', miktar: '5' })).tamam, 'sahip kendine işlem yapar')
+    assert.ok((await islem(sahip, { islem: 'gonderi-sil', id: String(gid) })).tamam)
+  } finally {
+    if (eski === undefined) delete process.env.OWNER_NUMBER
+    else process.env.OWNER_NUMBER = eski
+  }
+})

@@ -182,6 +182,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/komutKilit.js` | bakıma alınan komutlar ve panel oyunları, 10 sn bellekte | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/sosyal.js` | yönetimin sosyal bölümde koyduğu yazma engeli | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/yonetim.js` | yönetim uyarıları ve uyarı alan cihazlar | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/sahipKoruma.js` | sahibin gruptaki üye kimliği (`ayar.sahip_uye:<grup>`) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/islenenMesaj.js` | son 7 günde işlenen mesajların kimliği (yalnızca kimlik, içerik değil) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/paraTavani.js` | donmuş ekonomi bayrağı (`ayar.para_donuk:<grup>`), 10 sn bellekte; grup başına son tavan denetimi yalnızca bellekte | `data/stats.db` (kalıcı) |
 | `panel/yonetim.js` | botun son bilinen bağlantı durumu, yöneticiye gösterilen son uyarı | panel belleği (panelle ölür) |
@@ -416,7 +417,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 114 (tamam):** yönetim panelinde fiyat katları, günlük haklar ve bekleme süreleri. Ayrıntı aşağıda.
 - **Faz 115 (tamam):** fiyat ve haklar grup bazında. Ayrıntı aşağıda.
 - **Faz 116 (tamam):** `.kasa aç` ile toplu kasa açma (yalnızca WhatsApp). Ayrıntı aşağıda.
-- **Faz 117+:** yeni komutlar, her biri ayrı adım
+- **Faz 117 (tamam):** yönetim panelinde bot sahibi korunur. Ayrıntı aşağıda.
+- **Faz 118+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1925,6 +1927,15 @@ Bot sahibinin isteği: kasaları tek tek açmak uzun sürüyordu. `.kasa aç 3 1
 - Sonuç tek mesajdır: nadirlik sayıları, toplam coin ve Suly, kartlar, unvan ve NFT, kırmızı ve altın çıkanlar, kalan coin; açılmadan kalan çift varsa "N kasa daha açılabilir" der. Tek tek mesaj atılmaz: 100 mesaj WhatsApp'ın hız sınırına takılırdı.
 - Panelde toplu açma yok, ileride eklenecek.
 
+### Faz 117 — Yönetim panelinde sahip korunur
+
+Bot sahibinin isteği: yönetici ve moderatör sahibin hesabına hiçbir işlem yapamasın. Kural `lib/sahipKoruma.js`'tedir, denetim `panel/yonetim.js`'in işlem girişindedir.
+
+- **Kişiye yapılan her işlem** (`kisi: true`: XP, coin, kasa, susturma, unvan, hapis, ambargo, panel hesabını kapatma, yazma engeli, kayyum) hedef sahipse ve yapan sahip değilse "Bu kişi bot sahibi" hatasıyla reddedilir. Yeni kişi işlemi bu denetimden kendiliğinden geçer.
+- **Toplu işlem** yönetici ve moderatörde sahibi atlar (eksi tutar sahibi silmesin). **Moderasyon:** sahibin gönderisi, yorumu ve hikâyesi yalnızca sahip tarafından silinir (`sahibinIcerigi`).
+- **Sahip nasıl tanınır:** panel WhatsApp'a bağlanmadığı için üye kimliğini bilmez. Kimlik rakamı `.env`'deki `OWNER_NUMBER`/`OWNER_LID`'den biriyse, sahibin panel hesabının numarası ya da LID'i bunlardan biriyse, ya da bot sahibi grupta yazınca not ettiği kimlikse (`ayar.sahip_uye:<grup>`, `lib/handler.js`) sahiptir. LID'li grupta `OWNER_LID` yoksa sahip grupta bir kez yazana ya da panele kayıt olana kadar tanınmayabilir. Veritabanı okunamazsa koruma açık sayılır.
+- Sahibin yönetim hesabı zaten korunuyordu (`yoneticiGuncelle` sahip satırına dokunmaz, Yöneticiler sayfası yalnızca sahibin).
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2143,3 +2154,4 @@ Bot sahibinin isteği: kasaları tek tek açmak uzun sürüyordu. `.kasa aç 3 1
 200. Yönetim › Fiyat ve haklar'da hack hakkını 4 yap → 10 sn içinde özelden `.sulymarket` "hack hakkın: 4/4" yazar, `.help hack` "Günde 4 hack" der; soygun hakkını 1 yap → ikinci `.soygun` "1 soygun hakkın bitti"; coin market fiyatını %200 yap → `.coinmarket` ürünleri iki kat, kasalar aynı; mülk fiyatına 99 yaz → reddedilir; SulyMarket %50 → `.sulymarket` fiyatları yarıya iner
 201. Yönetim › Fiyat ve haklar'da üstten bir grup seç, soygun hakkını 1 yap → 10 sn içinde o grupta ikinci `.soygun` "1 soygun hakkın bitti" der, öteki grupta 2 hak sürer; "🌐 Tüm gruplar"da satır "1 grupta özel değer" yazar; grubu seçip alanı boşaltıp kaydet → grup genel değere döner. Panelde o grubun Coin Market fiyatı grubun katıyla görünür
 202. 3 T1 kasa ve 5 T1 anahtarla `.kasa aç 1 hepsi` → tek mesajda "3 kasa açıldı", coin ve ödüller toplu; `.kasa` T1 kasası 0, anahtarı 2; `.kasa aç 1 2` → "açılacak T1 yok"; `.kasa aç hepsi` bütün tier'leri açar, `.kasa aç 1` tek açar
+203. Sahip grupta bir mesaj yazar; yönetici panelde sahibin üye kartını açınca 👑 "Bu kişi bot sahibi" şeridi çıkar, XP al, sustur, panel hesabını kapat → "Bu kişi bot sahibi"; herkese eksi XP toplu işlemi sahibi atlar; moderatör sahibin gönderisini silemez; sahip kendisi bunların hepsini yapabilir

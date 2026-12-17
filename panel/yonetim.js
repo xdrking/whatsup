@@ -17,6 +17,7 @@ import { makamKoduyla } from '../lib/devlet.js'
 import { getDb } from '../lib/db.js'
 import { HEPSI, KILITLENMEZ, kilitler, kilitYaz } from '../lib/komutKilit.js'
 import { panelUyeCikar } from '../lib/panelHesap.js'
+import { sahipUyeMi } from '../lib/sahipKoruma.js'
 import { sahipKimlikleri, sansAc, sansKapat, sansKisileri } from '../lib/sahipSans.js'
 import { acikHikayeler, ENGEL_AZAMI_SAAT, engelKaldir, engelliler, engelYaz, gonderiSil, hikayeKaldir, katla, sonGonderiler, sonYorumlar, yorumSil } from '../lib/sosyal.js'
 import { loadCommands } from '../commands/index.js'
@@ -99,6 +100,12 @@ function tutarCoz(metin) {
  * İşlemler: `izin` rolün yapabileceğidir, `yap` sonucu `{ tamam }` ya da `{ hata }` döner ve kayıt defterine
  * yazılacak `kayit` metnini taşır. Gruplu işlemler yalnızca panelin bildiği gruplara yapılır (`grupVar`).
  */
+const SAHIP_KORUMALI = t('Bu kişi bot sahibi: yalnızca sahip ona işlem yapabilir.', 'This is the bot owner: only the owner can act on them.')
+const sahipYazdi = (sorgu) => ({ f, chat }) => {
+  const satir = getDb()?.prepare(sorgu).get(Number(f.get('id')), chat)
+  return Boolean(satir?.user_jid && sahipUyeMi(chat, satir.user_jid))
+}
+
 const ISLEMLER = {
   duyuru: {
     izin: 'duyuru', grup: true,
@@ -336,11 +343,12 @@ const ISLEMLER = {
   // Faz 93: toplu işlem. Alıcılar: herkes, son 7 günde yazanlar ya da seçilenler (bot hiçbirinde yok).
   toplu: {
     izin: 'ekonomi', grup: true, onay: true,
-    yap({ f, chat, simdi }) {
+    yap({ y, f, chat, simdi }) {
       const tur = String(f.get('tur') ?? '')
       if (!['xp', 'coin', 'kasa', 'anahtar'].includes(tur)) return { hata: t('Tür seç.', 'Pick a type.') }
       const hedef = String(f.get('hedef') ?? '')
-      const tumu = grupUyeleri(chat)
+      // Yönetici ve moderatörün toplu işlemi sahibi atlar (eksi tutar sahibi silmesin).
+      const tumu = grupUyeleri(chat).filter((u) => y.rol === 'sahip' || !sahipUyeMi(chat, u.jid))
       const secilen = new Set(f.getAll('kisiler'))
       const alicilar = hedef === 'hepsi' ? tumu
         : hedef === 'aktif' ? tumu.filter((u) => u.last_seen >= simdi - 7 * 86_400_000)
@@ -366,6 +374,7 @@ const ISLEMLER = {
   // Faz 92: sosyal moderasyon.
   'gonderi-sil': {
     izin: 'moderasyon', grup: true,
+    sahibinIcerigi: sahipYazdi('SELECT user_jid FROM sosyal_gonderi WHERE id = ? AND chat_jid = ?'),
     yap({ f, chat }) {
       const id = Number(f.get('id'))
       return gonderiSil(chat, '', id, { zorla: true }) ? { tamam: t('Gönderi silindi.', 'Post deleted.'), kayit: `#${id}` } : { hata: t('Gönderi bulunamadı.', 'Post not found.') }
@@ -373,6 +382,7 @@ const ISLEMLER = {
   },
   'yorum-sil': {
     izin: 'moderasyon', grup: true,
+    sahibinIcerigi: sahipYazdi('SELECT y.user_jid FROM sosyal_yorum y JOIN sosyal_gonderi g ON g.id = y.gonderi_id WHERE y.id = ? AND g.chat_jid = ?'),
     yap({ f, chat }) {
       const id = Number(f.get('id'))
       return yorumSil(chat, '', id, { zorla: true }) ? { tamam: t('Yorum silindi.', 'Comment deleted.'), kayit: `#${id}` } : { hata: t('Yorum bulunamadı.', 'Comment not found.') }
@@ -380,6 +390,7 @@ const ISLEMLER = {
   },
   'hikaye-sil': {
     izin: 'moderasyon', grup: true,
+    sahibinIcerigi: sahipYazdi('SELECT user_jid FROM sosyal_hikaye WHERE id = ? AND chat_jid = ?'),
     yap({ f, chat }) {
       const id = Number(f.get('id'))
       return hikayeKaldir(chat, id) ? { tamam: t('Hikâye silindi.', 'Story deleted.'), kayit: `#${id}` } : { hata: t('Hikâye bulunamadı.', 'Story not found.') }
@@ -594,6 +605,7 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
         durum: uyeDurumu({ chatJid: chat, userJid: kisi.jid, now: saat() }),
         susturma: susturulanlar(chat).find((r) => r.user_jid === kisi.jid) ?? null,
         envanter: envanter(chat, kisi.jid),
+        sahip: sahipUyeMi(chat, kisi.jid),
       }
     }
     if (ad === 'devlet') {
@@ -644,7 +656,10 @@ export function yonetimMotoru({ depo = null, saat = Date.now, veri, yedekKlasoru
         kisi = grupUyeleri(chat).find((u) => u.jid === f.get('kisi'))
         if (!kisi) return { hata: t('Üye bulunamadı.', 'Member not found.') }
         kisi = { jid: kisi.jid, ad: kisi.ad || kisi.jid.split('@')[0] }
+        // Bot sahibinin kararı: yönetici ve moderatör sahibe hiçbir işlem yapamaz (lib/sahipKoruma.js).
+        if (y.rol !== 'sahip' && sahipUyeMi(chat, kisi.jid)) return { hata: SAHIP_KORUMALI }
       }
+      if (y.rol !== 'sahip' && tn.sahibinIcerigi?.({ f, chat })) return { hata: SAHIP_KORUMALI }
       // Tesvik ve kasa dağıtımı hazineyi bilmeli: bot kimliği her işlemde tanınır.
       hazineyiTani()
       return tn.yap({ y, f, chat, kisi, simdi, ortam, gruplarVar: (c) => gruplar().some((g) => g.chat_jid === c) })

@@ -419,6 +419,7 @@ export function uyeSayfasi(v) {
   const anahtarlar = v.envanter.filter((e) => e.tur === 'anahtar')
   return kabuk(v, 'uye', adOf(k), h`
 <p class="kucuk"><a href="/yonetim/uyeler?grup=${encodeURIComponent(v.chat)}">${t('← Üyeler', '← Members')}</a> · ${grupAdi(v.gruplar.find((g) => g.chat_jid === v.chat))} · <code>${k.jid}</code></p>
+${v.sahip ? h`<p class="uyari-serit">👑 ${rol === 'sahip' ? t('Bu senin hesabın. Yönetici ve moderatörler burada işlem yapamaz.', 'This is your account. Admins and moderators cannot act on it.') : t('Bu kişi bot sahibi: işlemleri yalnızca sahip yapabilir.', 'This is the bot owner: only the owner can act on them.')}</p>` : ''}
 <section class="kutucuklar">
   <div class="kutucuk"><small>${t('Net servet', 'Net wealth')}</small><strong>${s ? kisa(s.net) : '—'}</strong><span>${s ? t(`varlık ${kisa(s.varlik)} · borç ${kisa(s.borc)}`, `assets ${kisa(s.varlik)} · debt ${kisa(s.borc)}`) : ''}</span></div>
   <div class="kutucuk"><small>${t('Cüzdan', 'Wallet')}</small><strong>${kisa(k.xp)}</strong><span>banka ${s ? kisa(s.banka) : '—'}</span></div>
