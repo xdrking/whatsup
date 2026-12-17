@@ -415,7 +415,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 113 (tamam):** kasa açılışında sandık sahnesi, geri süzülen şerit, ışınlı sonuç. Faz 89 "Açılış animasyonu" maddesine işlendi.
 - **Faz 114 (tamam):** yönetim panelinde fiyat katları, günlük haklar ve bekleme süreleri. Ayrıntı aşağıda.
 - **Faz 115 (tamam):** fiyat ve haklar grup bazında. Ayrıntı aşağıda.
-- **Faz 116+:** yeni komutlar, her biri ayrı adım
+- **Faz 116 (tamam):** `.kasa aç` ile toplu kasa açma (yalnızca WhatsApp). Ayrıntı aşağıda.
+- **Faz 117+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1916,6 +1917,14 @@ Bot sahibinin isteği: Fiyat ve haklar sayfası bütün grupları birlikte deği
 - **Para yazan fonksiyonlar grubu açıkça verir:** `lib/stats.js`'te `ayarDeger`, `ayarMs`, `coinMarketTaban`, `mulkTaban`, `kasaFiyati`, `anahtarFiyati` ve market/SulyMarket katı `chatJid` ile çağrılır; bağlam yanlış ya da boş olsa da alınan ücret ve hak grubun değeridir. Yeni ayar okuyan stats fonksiyonu da grubu vermeli.
 - Ekonomi ve Kasalar sayfalarındaki ayar formları genel değeri yazar; kasa ve anahtar fiyatının grup ayarı arayüzde yoktur.
 
+### Faz 116 — Toplu kasa açma (yalnızca WhatsApp)
+
+Bot sahibinin isteği: kasaları tek tek açmak uzun sürüyordu. `.kasa aç 3 10` T3'ten 10, `.kasa aç 3 hepsi` T3'ün hepsini, `.kasa aç hepsi` bütün tier'leri küçükten büyüğe açar; `.kasa aç 3` eskisi gibi tek açar. Yazma `lib/stats.js:sandikTopluAc()`'tır, mesaj `lib/sandik.js:topluAcmaMetni()`'dir.
+
+- Her tier'de kasa ile anahtarın azı kadar açılır, tek seferde en çok `TOPLU_ACMA_AZAMI` (100); hepsi tek transaction'dır. Tek açmayla aynı yoldan geçer (`tekKasaAc`), ödül kuralları değişmez.
+- Sonuç tek mesajdır: nadirlik sayıları, toplam coin ve Suly, kartlar, unvan ve NFT, kırmızı ve altın çıkanlar, kalan coin; açılmadan kalan çift varsa "N kasa daha açılabilir" der. Tek tek mesaj atılmaz: 100 mesaj WhatsApp'ın hız sınırına takılırdı.
+- Panelde toplu açma yok, ileride eklenecek.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2133,3 +2142,4 @@ Bot sahibinin isteği: Fiyat ve haklar sayfası bütün grupları birlikte deği
 199. Panelde Kasalar › AÇ → sandık iner, sallanır, kapağı fırlar, ışık patlar; şerit akar, hızlıyken çizgiler görünür, yavaşlayınca bazen çizgiyi geçip geri döner; durunca ötekiler söner, sonuç kartı ışınlarla döne döne açılır; Geç sandıkta basılınca da hemen sonuca atlar. Telefonda sandık şeridin ortasında, yatay taşma yok
 200. Yönetim › Fiyat ve haklar'da hack hakkını 4 yap → 10 sn içinde özelden `.sulymarket` "hack hakkın: 4/4" yazar, `.help hack` "Günde 4 hack" der; soygun hakkını 1 yap → ikinci `.soygun` "1 soygun hakkın bitti"; coin market fiyatını %200 yap → `.coinmarket` ürünleri iki kat, kasalar aynı; mülk fiyatına 99 yaz → reddedilir; SulyMarket %50 → `.sulymarket` fiyatları yarıya iner
 201. Yönetim › Fiyat ve haklar'da üstten bir grup seç, soygun hakkını 1 yap → 10 sn içinde o grupta ikinci `.soygun` "1 soygun hakkın bitti" der, öteki grupta 2 hak sürer; "🌐 Tüm gruplar"da satır "1 grupta özel değer" yazar; grubu seçip alanı boşaltıp kaydet → grup genel değere döner. Panelde o grubun Coin Market fiyatı grubun katıyla görünür
+202. 3 T1 kasa ve 5 T1 anahtarla `.kasa aç 1 hepsi` → tek mesajda "3 kasa açıldı", coin ve ödüller toplu; `.kasa` T1 kasası 0, anahtarı 2; `.kasa aç 1 2` → "açılacak T1 yok"; `.kasa aç hepsi` bütün tier'leri açar, `.kasa aç 1` tek açar

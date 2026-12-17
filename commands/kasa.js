@@ -1,20 +1,21 @@
 import { ambargoMesaji } from '../lib/devlet.js'
 import { requireGroup, requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
-import { kasaBul, KASALAR, kasaYagmuruMetni, odulMetni, RENKLER, tierCoz } from '../lib/sandik.js'
+import { kasaBul, KASALAR, kasaYagmuruMetni, odulMetni, RENKLER, tierCoz, topluAcmaMetni } from '../lib/sandik.js'
 import { anahtarFiyati, ayarDeger, kasaFiyati } from '../lib/ayarlar.js'
 import { binlik } from '../lib/sayi.js'
-import { botHesabiMi, sandikAc, sandikAl, sandikDagit, sandikDevret, sandikDurumu } from '../lib/stats.js'
+import { botHesabiMi, sandikAc, sandikAl, sandikDagit, sandikDevret, sandikDurumu, sandikTopluAc, TOPLU_ACMA_AZAMI } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
 const KAPALI = t('🎁 Kasa deposu şu an kapalı, sonra dene.', '🎁 The case depot is closed right now, try later.')
-const KULLANIM = t('Kullanım: `.kasa`  •  `.kasa aç <1-5>`  •  `.kasa al <1-5> [adet]`  •  `.kasa anahtar <1-5> [adet]`  •  `.kasa devret @kişi kasa|anahtar <1-5> [adet]`', 'Usage: `.case`  •  `.case open <1-5>`  •  `.case buy <1-5> [amount]`  •  `.case key <1-5> [amount]`  •  `.case give @user case|key <1-5> [amount]`')
+const KULLANIM = t('Kullanım: `.kasa`  •  `.kasa aç <1-5> [adet|hepsi]`  •  `.kasa aç hepsi`  •  `.kasa al <1-5> [adet]`  •  `.kasa anahtar <1-5> [adet]`  •  `.kasa devret @kişi kasa|anahtar <1-5> [adet]`', 'Usage: `.case`  •  `.case open <1-5> [amount|all]`  •  `.case open all`  •  `.case buy <1-5> [amount]`  •  `.case key <1-5> [amount]`  •  `.case give @user case|key <1-5> [amount]`')
 
 const turCoz = (k) => (['kasa', 'kasalar', 'sandık', 'sandik', 'case', 'cases'].includes(k) ? 'kasa' : ['anahtar', 'key', 'anahtarlar'].includes(k) ? 'anahtar' : null)
 // Adet kısa sayıdır: etiket yerine elle yazılmış numara adet sanılmasın.
 const adetCoz = (a) => (/^\d{1,3}$/.test(a ?? '') ? Number(a) : null)
+const hepsiMi = (a) => ['hepsi', 'tümü', 'tumu', 'hep', 'all'].includes(trLower(a ?? ''))
 
 /** `.kasa al` ve `.coinmarket kasa|anahtar` aynı yoldan geçer. */
 export async function sandikSatinAl({ from, sender, tur, args, yaz }) {
@@ -64,6 +65,7 @@ export default {
     `Kasa WhatsApp kumarında kazanınca %${ayarDeger('kasaKumarDusme')}, başarılı soygunda %${ayarDeger('kasaSoygunDusme')} olasılıkla düşer: haftada kumardan ${ayarDeger('kasaHaftalikKumar')}, soygundan ${ayarDeger('kasaHaftalikSoygun')}. Panel kumarında düşmez.`,
     `Coinle haftada en çok ${ayarDeger('kasaHaftalikAlim')} kasa alınır: \`.kasa al 3\` ya da \`.coinmarket kasa 3\`. Anahtar sınırsız: \`.kasa anahtar 3\`.`,
     `Ödülün rengi nadirliğidir: ${Object.values(RENKLER).map((r) => `${r.emoji} ${r.ad}`).join(', ')}. Mistik Kasası'ndan çok düşük olasılıkla Suly NFT'si çıkar.`,
+    `Toplu açma: \`.kasa aç 3 10\` T3'ten 10 tane, \`.kasa aç 3 hepsi\` T3'ün hepsini, \`.kasa aç hepsi\` bütün tier'leri açar (tek seferde en çok ${TOPLU_ACMA_AZAMI}). Sonuç tek mesajda toplanır.`,
     '`.kasa devret @ali anahtar 2` iki T2 anahtarını Ali\'ye verir. Borçluyken ve ambargodayken devredilemez.',
     'Panelde kasa açılışı animasyonludur: Kumarhane › Kasalar.',
     ], [
@@ -72,6 +74,7 @@ export default {
       `A case drops with ${ayarDeger('kasaKumarDusme')}% chance when you win at WhatsApp gambling and ${ayarDeger('kasaSoygunDusme')}% on a successful robbery: up to ${ayarDeger('kasaHaftalikKumar')} a week from gambling and ${ayarDeger('kasaHaftalikSoygun')} from robbery. Panel gambling doesn't drop cases.`,
       `At most ${ayarDeger('kasaHaftalikAlim')} cases a week can be bought with coins: \`.case buy 3\` or \`.coinmarket case 3\`. Keys are unlimited: \`.case key 3\`.`,
       `The reward's color is its rarity: ${Object.values(RENKLER).map((r) => `${r.emoji} ${r.ad}`).join(', ')}. The Mythic Case very rarely drops the Suly NFT.`,
+      `Bulk opening: \`.case open 3 10\` opens 10 T3 cases, \`.case open 3 all\` all of T3, \`.case open all\` every tier (at most ${TOPLU_ACMA_AZAMI} at once). The result comes in one message.`,
       '`.case give @ali key 2` gives two T2 keys to Ali. Not while in debt or under embargo.',
       'On the panel, case opening is animated: Casino › Cases.',
     ])
@@ -88,6 +91,19 @@ export default {
       const islem = trLower(args[0] || '')
 
       if (['aç', 'ac', 'open'].includes(islem)) {
+        // Toplu açma (bot sahibinin isteği, yalnızca WhatsApp): `.kasa aç 3 10`, `.kasa aç 3 hepsi`, `.kasa aç hepsi`.
+        const herTier = hepsiMi(args[1])
+        if (herTier || args[2] !== undefined) {
+          const tierTek = herTier ? null : tierCoz(args[1])
+          const adet = herTier || hepsiMi(args[2]) ? TOPLU_ACMA_AZAMI : adetCoz(args[2])
+          if ((!herTier && !tierTek) || !adet) return await yaz(t(`🎁 Kullanım: \`.kasa aç 3 10\`, \`.kasa aç 3 hepsi\` ya da \`.kasa aç hepsi\` (tek seferde en çok ${TOPLU_ACMA_AZAMI})`, `🎁 Usage: \`.case open 3 10\`, \`.case open 3 all\` or \`.case open all\` (at most ${TOPLU_ACMA_AZAMI} at once)`))
+          const s = sandikTopluAc({ chatJid: from, userJid: sender, tier: tierTek, adet })
+          if (!s) return await yaz(KAPALI)
+          if (s.hicYok) return await yaz(tierTek
+            ? t(`🎁 Açılacak T${tierTek} yok: aynı tier'den hem kasa hem anahtar gerekir. \`.kasa\` ile bak.`, `🎁 Nothing to open in T${tierTek}: you need both a case and a key of that tier. Check with \`.case\`.`)
+            : t('🎁 Açılacak kasa yok: aynı tier\'den hem kasa hem anahtar gerekir. `.kasa` ile bak.', '🎁 Nothing to open: you need both a case and a key of the same tier. Check with `.case`.'))
+          return await yaz(topluAcmaMetni(s))
+        }
         const tier = tierCoz(args[1])
         if (!tier) return await yaz(t('🎁 Hangi kasa? `.kasa aç 3` (1-5)', '🎁 Which case? `.case open 3` (1-5)'))
         const s = sandikAc({ chatJid: from, userJid: sender, tier })

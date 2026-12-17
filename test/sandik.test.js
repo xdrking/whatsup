@@ -5,11 +5,11 @@ import assert from 'node:assert/strict'
 process.env.STATS_DB = ':memory:'
 process.env.LOG_LEVEL = 'silent'
 const {
-  coinBeklentisi, HAFTALIK_ALIM, HAFTALIK_KUMAR, HAFTALIK_SOYGUN, KASALAR, odulCek, odulMetni, serit, tierCoz,
+  coinBeklentisi, HAFTALIK_ALIM, HAFTALIK_KUMAR, HAFTALIK_SOYGUN, KASALAR, odulCek, odulMetni, serit, tierCoz, topluAcmaMetni,
 } = await import('../lib/sandik.js')
 const { NFTLER } = await import('../lib/nft.js')
 const { getDb } = await import('../lib/db.js')
-const { coinAyarla, kasaDusurDene, sandikAc, sandikAl, sandikDevret, sandikDurumu } = await import('../lib/stats.js')
+const { coinAyarla, kasaDusurDene, sandikAc, sandikAl, sandikDevret, sandikDurumu, sandikTopluAc, TOPLU_ACMA_AZAMI } = await import('../lib/stats.js')
 
 const T = new Date('2026-06-10T12:00:00+03:00').getTime()
 const GUN = 24 * 60 * 60 * 1000
@@ -150,4 +150,38 @@ test('Suly ödülü açanın Suly bakiyesine yazılır', async () => {
   assert.equal(s.sonuc.suly, 5000)
   assert.match(odulMetni(s.odul, s.sonuc), /5\.000 Suly/)
   assert.equal(getDb().prepare('SELECT birim FROM kripto WHERE chat_jid = ? AND user_jid = ?').get(chatJid, 'a').birim, 5000 * BIRIM)
+})
+
+test('toplu açma (Faz 116): kasa ve anahtarın azı kadar, adet sınırıyla, tier verilmezse hepsi', () => {
+  const chatJid = yeniGrup()
+  coinAyarla({ chatJid, userJid: 'a', adet: 100000 })
+  sandikDurumu({ chatJid, userJid: 'a', now: T })
+  getDb().prepare("DELETE FROM sandik WHERE chat_jid = ?").run(chatJid)
+  assert.ok(sandikTopluAc({ chatJid, userJid: 'a', now: T }).hicYok)
+
+  sandikAl({ chatJid, userJid: 'a', tur: 'kasa', tier: 1, adet: 5, now: T })
+  sandikAl({ chatJid, userJid: 'a', tur: 'anahtar', tier: 1, adet: 3, now: T })
+  sandikAl({ chatJid, userJid: 'a', tur: 'kasa', tier: 2, adet: 2, now: T })
+  sandikAl({ chatJid, userJid: 'a', tur: 'anahtar', tier: 2, adet: 4, now: T })
+
+  const iki = sandikTopluAc({ chatJid, userJid: 'a', tier: 1, adet: 2, now: T, rnd: () => 0 })
+  assert.equal(iki.acilan.length, 2)
+  assert.ok(iki.acilan.every((a) => a.kasa.tier === 1))
+  assert.equal(iki.kalan, 1)
+
+  const hepsi = sandikTopluAc({ chatJid, userJid: 'a', now: T, rnd: () => 0 })
+  assert.deepEqual(hepsi.acilan.map((a) => a.kasa.tier), [1, 2, 2])
+  assert.equal(hepsi.kalan, 0)
+  const d = sandikDurumu({ chatJid, userJid: 'a', now: T })
+  assert.equal(d.kasa[1] ?? 0, 2)
+  assert.equal(d.anahtar[1] ?? 0, 0)
+  assert.equal(d.kasa[2] ?? 0, 0)
+  assert.equal(d.anahtar[2] ?? 0, 2)
+  assert.equal(hepsi.coin, d.coin)
+
+  const metin = topluAcmaMetni(hepsi)
+  assert.match(metin, /3/)
+  assert.ok(!/undefined|NaN/.test(metin), metin)
+  assert.ok(sandikTopluAc({ chatJid, userJid: 'a', tier: 1, now: T }).hicYok)
+  assert.equal(TOPLU_ACMA_AZAMI, 100)
 })
