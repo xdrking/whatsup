@@ -15,7 +15,7 @@ export default {
   aliases: ['cm', 'coinmarketi'],
   en: 'coinmarket',
   description: t('XP ile coin al, coinle özel ürünler satın al', 'Buy coins with XP, buy special items with coins'),
-  usage: t('.coinmarket  —  .coinmarket coin <adet|XP xp|hepsi>  —  .coinmarket sat <adet>  —  .coinmarket al <numara>  —  .coinmarket kasa|anahtar <1-5> [adet]', '.coinmarket  —  .coinmarket coin <amount|XP xp|all>  —  .coinmarket sell <amount>  —  .coinmarket buy <number>  —  .coinmarket case|key <1-5> [amount]'),
+  usage: t('.coinmarket  —  .coinmarket coin <adet|XP xp|hepsi>  —  .coinmarket sat <adet>  —  .coinmarket al <numara>  —  .coinmarket kasa|anahtar <1-10> [adet]', '.coinmarket  —  .coinmarket coin <amount|XP xp|all>  —  .coinmarket sell <amount>  —  .coinmarket buy <number>  —  .coinmarket case|key <1-10> [amount]'),
   get details() {
     return t([
     `Kur piyasadaki paraya göre anlık değişir, en az ${binlik(COIN_TABAN)} XP. \`.coinmarket coin 2\` cüzdandaki XP ile 2 coin alır.`,
@@ -103,7 +103,7 @@ export default {
         ...COIN_URUNLERI.map((u, i) => t(`${i + 1}. ${u.ad} — ${binlik(katliCoin(coinMarketTaban(u.fiyat), kat))} coin`, `${i + 1}. ${u.ad} — ${binlik(katliCoin(coinMarketTaban(u.fiyat), kat))} coins`)),
         '',
         t('🎁 *Kasalar* (kasa / anahtar)', '🎁 *Cases* (case / key)'),
-        ...KASALAR.map((k) => t(`T${k.tier} ${k.ad} — ${kasaFiyati(k.tier)} / ${anahtarFiyati(k.tier)} coin`, `T${k.tier} ${k.ad} — ${kasaFiyati(k.tier)} / ${anahtarFiyati(k.tier)} coins`)),
+        ...KASALAR.map((k) => t(`T${k.tier} ${k.ad} — ${binlik(kasaFiyati(k.tier))} / ${binlik(anahtarFiyati(k.tier))} coin`, `T${k.tier} ${k.ad} — ${binlik(kasaFiyati(k.tier))} / ${binlik(anahtarFiyati(k.tier))} coins`)),
         '',
         t(`💰 Coin: ${binlik(bakiye)}  •  XP'n: ${binlik(getStats(from, sender).xp)}`, `💰 Coins: ${binlik(bakiye)}  •  Your XP: ${binlik(getStats(from, sender).xp)}`),
         ...(topluHak ? [t(`💣 Toplu soygun hakkın: ${topluHak}`, `💣 Mass robbery rights: ${topluHak}`)] : []),

@@ -10,7 +10,7 @@ import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
 const KAPALI = t('🎁 Kasa deposu şu an kapalı, sonra dene.', '🎁 The case depot is closed right now, try later.')
-const KULLANIM = t('Kullanım: `.kasa`  •  `.kasa aç <1-5> [adet|hepsi]`  •  `.kasa aç hepsi`  •  `.kasa al <1-5> [adet]`  •  `.kasa anahtar <1-5> [adet]`  •  `.kasa devret @kişi kasa|anahtar <1-5> [adet]`', 'Usage: `.case`  •  `.case open <1-5> [amount|all]`  •  `.case open all`  •  `.case buy <1-5> [amount]`  •  `.case key <1-5> [amount]`  •  `.case give @user case|key <1-5> [amount]`')
+const KULLANIM = t('Kullanım: `.kasa`  •  `.kasa aç <1-10> [adet|hepsi]`  •  `.kasa aç hepsi`  •  `.kasa al <1-10> [adet]`  •  `.kasa anahtar <1-10> [adet]`  •  `.kasa devret @kişi kasa|anahtar <1-10> [adet]`', 'Usage: `.case`  •  `.case open <1-10> [amount|all]`  •  `.case open all`  •  `.case buy <1-10> [amount]`  •  `.case key <1-10> [amount]`  •  `.case give @user case|key <1-10> [amount]`')
 
 const turCoz = (k) => (['kasa', 'kasalar', 'sandık', 'sandik', 'case', 'cases'].includes(k) ? 'kasa' : ['anahtar', 'key', 'anahtarlar'].includes(k) ? 'anahtar' : null)
 // Adet kısa sayıdır: etiket yerine elle yazılmış numara adet sanılmasın.
@@ -21,7 +21,7 @@ const hepsiMi = (a) => ['hepsi', 'tümü', 'tumu', 'hep', 'all'].includes(trLowe
 export async function sandikSatinAl({ from, sender, tur, args, yaz }) {
   const tier = tierCoz(args[0])
   const adet = args[1] === undefined ? 1 : adetCoz(args[1])
-  if (!tier || !adet) return yaz(t(`🎁 Hangi tier? \`.coinmarket ${tur} 3\` ya da \`.coinmarket ${tur} 3 2\` (1-5)`, `🎁 Which tier? \`.coinmarket ${tur === 'kasa' ? 'case' : 'key'} 3\` or \`.coinmarket ${tur === 'kasa' ? 'case' : 'key'} 3 2\` (1-5)`))
+  if (!tier || !adet) return yaz(t(`🎁 Hangi tier? \`.coinmarket ${tur} 3\` ya da \`.coinmarket ${tur} 3 2\` (1-10)`, `🎁 Which tier? \`.coinmarket ${tur === 'kasa' ? 'case' : 'key'} 3\` or \`.coinmarket ${tur === 'kasa' ? 'case' : 'key'} 3 2\` (1-10)`))
   const kasa = kasaBul(tier)
   const s = sandikAl({ chatJid: from, userJid: sender, tur, tier, adet })
   if (!s) return yaz(KAPALI)
@@ -60,20 +60,20 @@ export default {
   // Sayılar yönetim panelinden değişebildiği için her okumada yeniden yazılır (Faz 90).
   get details() {
     return t([
-    `5 tier: ${KASALAR.map((k) => `T${k.tier} ${k.ad} (${kasaFiyati(k.tier)} coin, anahtarı ${anahtarFiyati(k.tier)})`).join(', ')}.`,
+    `${KASALAR.length} tier: ${KASALAR.map((k) => `T${k.tier} ${k.ad} (${binlik(kasaFiyati(k.tier))} coin, anahtarı ${binlik(anahtarFiyati(k.tier))})`).join(', ')}.`,
     ayarDeger('kasaGecelikAnahtar') ? `Her gece herkese 1 rastgele anahtar verilir (\`.kasa\` yazınca gelir, en çok ${ayarDeger('kasaAnahtarBirikme')} gün birikir).` : 'Gecelik bedava anahtar şu an kapalı.',
     `Kasa WhatsApp kumarında kazanınca %${ayarDeger('kasaKumarDusme')}, başarılı soygunda %${ayarDeger('kasaSoygunDusme')} olasılıkla düşer: haftada kumardan ${ayarDeger('kasaHaftalikKumar')}, soygundan ${ayarDeger('kasaHaftalikSoygun')}. Panel kumarında düşmez.`,
     `Coinle haftada en çok ${ayarDeger('kasaHaftalikAlim')} kasa alınır: \`.kasa al 3\` ya da \`.coinmarket kasa 3\`. Anahtar sınırsız: \`.kasa anahtar 3\`.`,
-    `Ödülün rengi nadirliğidir: ${Object.values(RENKLER).map((r) => `${r.emoji} ${r.ad}`).join(', ')}. Mistik Kasası'ndan çok düşük olasılıkla Suly NFT'si çıkar.`,
+    `Ödülün rengi nadirliğidir: ${Object.values(RENKLER).map((r) => `${r.emoji} ${r.ad}`).join(', ')}. T6 ve üstü bedava gelmez, yalnızca coinle alınır. Suly NFT'si yalnızca T9 ve T10'dan, çok düşük olasılıkla çıkar.`,
     `Toplu açma: \`.kasa aç 3 10\` T3'ten 10 tane, \`.kasa aç 3 hepsi\` T3'ün hepsini, \`.kasa aç hepsi\` bütün tier'leri açar (tek seferde en çok ${TOPLU_ACMA_AZAMI}). Sonuç tek mesajda toplanır.`,
     '`.kasa devret @ali anahtar 2` iki T2 anahtarını Ali\'ye verir. Borçluyken ve ambargodayken devredilemez.',
     'Panelde kasa açılışı animasyonludur: Kumarhane › Kasalar.',
     ], [
-      `5 tiers: ${KASALAR.map((k) => `T${k.tier} ${k.ad} (${kasaFiyati(k.tier)} coins, key ${anahtarFiyati(k.tier)})`).join(', ')}.`,
+      `${KASALAR.length} tiers: ${KASALAR.map((k) => `T${k.tier} ${k.ad} (${binlik(kasaFiyati(k.tier))} coins, key ${binlik(anahtarFiyati(k.tier))})`).join(', ')}.`,
       ayarDeger('kasaGecelikAnahtar') ? `Every night everyone gets 1 random key (it arrives when you type \`.case\`, up to ${ayarDeger('kasaAnahtarBirikme')} days pile up).` : 'The free nightly key is turned off right now.',
       `A case drops with ${ayarDeger('kasaKumarDusme')}% chance when you win at WhatsApp gambling and ${ayarDeger('kasaSoygunDusme')}% on a successful robbery: up to ${ayarDeger('kasaHaftalikKumar')} a week from gambling and ${ayarDeger('kasaHaftalikSoygun')} from robbery. Panel gambling doesn't drop cases.`,
       `At most ${ayarDeger('kasaHaftalikAlim')} cases a week can be bought with coins: \`.case buy 3\` or \`.coinmarket case 3\`. Keys are unlimited: \`.case key 3\`.`,
-      `The reward's color is its rarity: ${Object.values(RENKLER).map((r) => `${r.emoji} ${r.ad}`).join(', ')}. The Mythic Case very rarely drops the Suly NFT.`,
+      `The reward's color is its rarity: ${Object.values(RENKLER).map((r) => `${r.emoji} ${r.ad}`).join(', ')}. T6 and above never come free, only for coins. The Suly NFT drops only from T9 and T10, very rarely.`,
       `Bulk opening: \`.case open 3 10\` opens 10 T3 cases, \`.case open 3 all\` all of T3, \`.case open all\` every tier (at most ${TOPLU_ACMA_AZAMI} at once). The result comes in one message.`,
       '`.case give @ali key 2` gives two T2 keys to Ali. Not while in debt or under embargo.',
       'On the panel, case opening is animated: Casino › Cases.',
@@ -105,7 +105,7 @@ export default {
           return await yaz(topluAcmaMetni(s))
         }
         const tier = tierCoz(args[1])
-        if (!tier) return await yaz(t('🎁 Hangi kasa? `.kasa aç 3` (1-5)', '🎁 Which case? `.case open 3` (1-5)'))
+        if (!tier) return await yaz(t('🎁 Hangi kasa? `.kasa aç 3` (1-10)', '🎁 Which case? `.case open 3` (1-10)'))
         const s = sandikAc({ chatJid: from, userJid: sender, tier })
         if (!s) return await yaz(KAPALI)
         const kasa = kasaBul(tier)
@@ -142,7 +142,7 @@ export default {
         const tier = sayilar[0]
         const adet = sayilar[1] ?? 1
         const [hedefHam] = resolveTargets(parsed)
-        if (!hedefHam || !tur || !kasaBul(tier)) return await yaz(t('Kullanım: `.kasa devret @kişi kasa|anahtar <1-5> [adet]`', 'Usage: `.case give @user case|key <1-5> [amount]`'))
+        if (!hedefHam || !tur || !kasaBul(tier)) return await yaz(t('Kullanım: `.kasa devret @kişi kasa|anahtar <1-10> [adet]`', 'Usage: `.case give @user case|key <1-10> [amount]`'))
         const hedef = uyeKimligiBul(metadata, hedefHam)
         if (!hedef) return await yaz(t('❌ Bu kişi grupta bulunamadı.', '❌ That person is not in the group.'))
         if (hedef === sender) return await yaz('❌ Kendine veremezsin.')

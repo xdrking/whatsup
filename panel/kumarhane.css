@@ -708,6 +708,9 @@ main.degisti .oyun-kutu { animation: none; }
 .kumarhane .karanlik .islem button { width: 100%; min-width: 0; min-height: 42px; padding: .4rem; border: 1px solid var(--km); border-radius: 8px; background: rgb(57 255 136 / .12); color: var(--km); box-shadow: none; font: inherit; font-weight: 700; font-size: .82rem; text-shadow: none; }
 .kumarhane .karanlik .islem button:active { background: rgb(57 255 136 / .3); transform: scale(.98); }
 .mal.nft img { width: 100%; height: auto; border-radius: 8px; image-rendering: pixelated; }
+.mal.nft.n-ilahi { border-color: rgb(255 217 90 / .85); box-shadow: 0 0 16px rgb(255 217 90 / .3); }
+.mal.nft.n-superefsane { border-color: rgb(127 246 255 / .8); box-shadow: 0 0 14px rgb(127 246 255 / .25); }
+.mal.nft.n-destansi { border-color: rgb(255 122 61 / .7); }
 .mal.nft.n-mistik { border-color: rgb(255 143 208 / .85); box-shadow: 0 0 18px rgb(255 143 208 / .35); }
 .mal.nft.n-sirket { border-color: rgb(41 199 255 / .7); }
 .mal.nft.n-efsane { border-color: rgb(255 184 0 / .6); }
@@ -1151,6 +1154,7 @@ main.degisti .oyun-kutu { animation: none; }
 .kasa-acilis.giris .kasa-sahne { display: grid; place-items: center; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .kasa-acilis.giris .serit-pencere { opacity: 0; }
 .kasa-sahne.t1 { --kasa: #8fa0ab; } .kasa-sahne.t2 { --kasa: #4b69ff; } .kasa-sahne.t3 { --kasa: #8847ff; } .kasa-sahne.t4 { --kasa: #eb4b4b; } .kasa-sahne.t5 { --kasa: #ffd700; }
+.kasa-sahne.t6 { --kasa: #5ee7ff; } .kasa-sahne.t7 { --kasa: #ffb347; } .kasa-sahne.t8 { --kasa: #b07cff; } .kasa-sahne.t9 { --kasa: #ffe94d; } .kasa-sahne.t10 { --kasa: #ff6ad5; }
 .sahne-isik { position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; opacity: 0;
   background: repeating-conic-gradient(var(--kasa) 0 7deg, transparent 7deg 22deg); -webkit-mask-image: radial-gradient(circle, #000 10%, transparent 68%); mask-image: radial-gradient(circle, #000 10%, transparent 68%); }
 .sandik { position: relative; display: block; width: 104px; height: 84px; opacity: 0; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .6)); }
@@ -1197,6 +1201,7 @@ main.degisti .oyun-kutu { animation: none; }
 .tier-liste { display: grid; gap: .7rem; margin-top: .8rem; }
 .tier-kart { padding: .8rem; border: 1px solid rgb(255 255 255 / .1); border-radius: .9rem; background: rgb(255 255 255 / .03); }
 .tier-kart.t1 { --nadir: #8fa0ab; } .tier-kart.t2 { --nadir: #4b69ff; } .tier-kart.t3 { --nadir: #8847ff; } .tier-kart.t4 { --nadir: #eb4b4b; } .tier-kart.t5 { --nadir: #ffd700; }
+.tier-kart.t6 { --nadir: #5ee7ff; } .tier-kart.t7 { --nadir: #ffb347; } .tier-kart.t8 { --nadir: #b07cff; } .tier-kart.t9 { --nadir: #ffe94d; } .tier-kart.t10 { --nadir: #ff6ad5; }
 .tier-kart { border-left: 4px solid var(--nadir); }
 .tier-ust { display: flex; align-items: center; gap: .7rem; margin-bottom: .6rem; }
 .tier-ikon { font-size: 2rem; line-height: 1; }

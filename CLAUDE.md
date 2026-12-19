@@ -419,7 +419,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 116 (tamam):** `.kasa aç` ile toplu kasa açma (yalnızca WhatsApp). Ayrıntı aşağıda.
 - **Faz 117 (tamam):** yönetim panelinde bot sahibi korunur. Ayrıntı aşağıda.
 - **Faz 118 (tamam):** yönetim sahibe XP, coin ve kasa verebilir, alamaz. Faz 117 bölümüne işlendi.
-- **Faz 119+:** yeni komutlar, her biri ayrı adım
+- **Faz 119 (tamam):** T6-T10 kasalar, yeni NFT nadirlikleri ve kasa serisi; Suly NFT'si yalnızca T9 ve T10'dan. Ayrıntı aşağıda.
+- **Faz 120+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1663,8 +1664,8 @@ sandik_gun(chat_jid, user_jid, day)                                 PK(chat_jid,
 
 Bot sahibinin isteğiyle CS tarzı kasalar. Kurallar `lib/sandik.js`'te saftır, yazma `lib/stats.js`'in sonundaki kasa bölümündedir. `.market`'in XP'li random key'leri (`lib/kasa.js`, Faz 23) ayrı sistemdir, karıştırılmaz.
 
-- **Tier:** 5 kasa (`KASALAR`): Çaylak 10, Asker 25, Elit 50, Efsane 100, Mistik 200 coin; anahtarları 3, 6, 12, 20, 40 coin. Kasa aynı tier'den bir anahtarla açılır (`sandikAc`, kasa ve anahtar aynı transaction'da düşer). Ödülün rengi CS'teki nadirliktir (`RENKLER`: mavi, mor, pembe, kırmızı, altın). Ağırlıkların toplamı 1000'dir.
-- **Ödüller:** coin, koleksiyon kartı (`lib/kart.js`), unvan (var olan unvanı ezmez, yerine yedek coin), NFT (o sınıftan grupta sahibi olmayan biri; hepsi satılmışsa yedek coin, `alis` 0). Suly NFT'si (mistik) yalnızca Mistik Kasası'ndan %0,1 çıkar. Coin beklentisi (yedekler dahil) kasa ve anahtarın fiyatının %35-75'i arasında kalmalı, `test/sandik.test.js` denetler: kasa coinle alındığı için beklenti fiyatı geçerse coin basılırdı. **Suly (Faz 104, bot sahibinin isteği):** her tier'den Suly çıkar (`suly()`, tam Suly, `kripto` bakiyesine yazılır): Suly'nin XP fiyatı kurla büyüdüğü için almak zorlaşmıştı. Mor dilim %7 (30-800 Suly), nadir dilim 200-5.000 Suly; Mistik'in 5.000 Suly'si (%1,5) 1.000 coinden (%0,7) sık çıkmalı (bot sahibinin şartı, test denetler). Suly coin beklentisine girmez.
+- **Tier:** 5 kasa (`KASALAR`, Faz 119'da 10 oldu): Çaylak 10, Asker 25, Elit 50, Efsane 100, Mistik 200 coin; anahtarları 3, 6, 12, 20, 40 coin. Kasa aynı tier'den bir anahtarla açılır (`sandikAc`, kasa ve anahtar aynı transaction'da düşer). Ödülün rengi CS'teki nadirliktir (`RENKLER`: mavi, mor, pembe, kırmızı, altın). Ağırlıkların toplamı 1000'dir.
+- **Ödüller:** coin, koleksiyon kartı (`lib/kart.js`), unvan (var olan unvanı ezmez, yerine yedek coin), NFT (o sınıftan grupta sahibi olmayan biri; hepsi satılmışsa yedek coin, `alis` 0). Suly NFT'si (mistik) Faz 119'dan beri yalnızca T9 (%0,1) ve T10'dan (%0,3) çıkar. Coin beklentisi (yedekler dahil) kasa ve anahtarın fiyatının %35-75'i arasında kalmalı, `test/sandik.test.js` denetler: kasa coinle alındığı için beklenti fiyatı geçerse coin basılırdı. **Suly (Faz 104, bot sahibinin isteği):** her tier'den Suly çıkar (`suly()`, tam Suly, `kripto` bakiyesine yazılır): Suly'nin XP fiyatı kurla büyüdüğü için almak zorlaşmıştı. Mor dilim %7 (30-800 Suly), nadir dilim 200-5.000 Suly; Mistik'in 5.000 Suly'si (%1,5) 1.000 coinden (%0,7) sık çıkmalı (bot sahibinin şartı, test denetler). Suly coin beklentisine girmez.
 - **Bedava kasa (bot sahibinin kararı):** WhatsApp kumarında kazanılan elde %4 (`KUMAR_DUSME`), başarılı `.soygun`'da %25 (`SOYGUN_DUSME`), haftada kumardan 3, soygundan 2 (`sandik_hafta`). Düşme `bahisOyna` ve `kumarOde`'de `tavansiz` değilken (yani panel değilken) ve `soygunYap`'ta başarıda olur (`kasaDusur`); sonuç `kasa` alanıyla döner, `sonucSatirlari` ve soygun mesajı yazar. Tier rastgeledir (`rastgeleTier`, Mistik %2).
 - **Gecelik anahtar:** her İstanbul gece yarısı herkese 1 rastgele anahtar. Bot kendiliğinden yazmadığı için anahtar kişi `.kasa`'ya ya da paneldeki Kasalar'a baktığında verilir (`gecelikAnahtar`, `sandik_gun`); girmeyenin anahtarı en çok 7 gün birikir (`ANAHTAR_BIRIKME`), ilk bakışta 1.
 - **Alım:** `.coinmarket kasa|anahtar <tier> [adet]` ya da `.kasa al|anahtar` (`sandikAl`), ödenen coin yanar. Coinle haftada en çok 7 kasa (`HAFTALIK_ALIM`), anahtar sınırsız. Sınırlar sabittir, değişirse yalnızca `lib/sandik.js` değişir.
@@ -1938,6 +1939,17 @@ Bot sahibinin isteği: yönetici ve moderatör sahibin hesabına hiçbir işlem 
 - **Vermek serbesttir (Faz 118, bot sahibinin isteği):** XP, coin ve kasa/anahtar işlemi tutar artıysa sahibe de yapılır (işlemin `sahibeVerilir(f)`'i), eksi tutar yine reddedilir. Artı toplu işlem sahibi atlamaz, eksi toplu işlem atlar. Başka üyelere hem verip hem almak sürer.
 - Sahibin yönetim hesabı zaten korunuyordu (`yoneticiGuncelle` sahip satırına dokunmaz, Yöneticiler sayfası yalnızca sahibin).
 
+### Faz 119 — T6-T10 kasalar ve kasa NFT serisi
+
+Bot sahibinin isteği: T5'in üstüne beş kasa, her biri bir öncekinden 50, 100, 200, 300, 500 kat pahalı; ödüller ona göre büyük, yeni nadirliklerde bir sürü NFT, Suly NFT'si tek ve en nadir.
+
+- **Fiyatlar** (coin, anahtar fiyatın beşte biri): T6 💎 Elmas 10.000, T7 👑 Kral 1.000.000, T8 🌌 Kozmik 200 milyon, T9 ⚡ Titan 60 milyar, T10 ♾️ Sonsuzluk 30 trilyon. Tanımlar `lib/sandik.js:ustKasa()`'dadır: coin ödülleri fiyatla orantılıdır, coin beklentisi T1-T5 gibi %35-75 arasında kalır (`test/sandik.test.js`). Unvan ve yedek coinler de fiyatla büyür. Kasa ve anahtar fiyat ayarının üst sınırı varsayılanın 100 katıdır (`lib/ayarlar.js`).
+- **Suly fiyatla büyümez** (T10 en çok 2 milyon): `kripto.birim` SQLite tam sayısıdır, 1 Suly 1e8 birim; doğrusal büyüseydi taşardı.
+- **Bedava gelmez:** gecelik anahtar, kumar ve soygun düşmesi T1-T5'tir (`BEDAVA_AZAMI_TIER`), `.kasa dağıt` T4'te kalır, coinmarketin anahtar seti yalnızca T1-T5 verir. T6 ve üstü yalnızca coinle alınır; haftalık alım sınırı bütün tier'lerde ortaktır. Yüksek tier'den çıkan coin en zenginlerin coin servetini büyüttüğü için coin fiyat katı (Faz 110) da yükselir.
+- **Nadirlikler** (`lib/nft.js:NADIRLIK`, sıra mistik, ilahi, süper efsanevi, destansı, şirket, efsane, nadir, sıradan): yeni `ilahi` (40.000 Suly), `superefsane` (15.000), `destansi` (4.000); Suly'nin (mistik) fiyatı 100.000'e çıktı, en pahalı NFT olarak kalır. Tek mistik NFT Suly'dir.
+- **Kasa serisi** (`KASA_SERI`, 64-105, 42 NFT): 5 ilahi, 7 süper efsanevi, 9 destansı, 5 efsane, 8 nadir, 8 sıradan. Çizim `lib/nftResim.js`'teki piksel mahluktur; ilahi hale ve parıltı, süper efsanevi taç ve parıltı, destansı boynuz taşır. Galeri 9 sütundur.
+- Kasa sınıfları kumarhane ve sosyal CSS'te `t6…t10` ve `n-ilahi`, `n-superefsane`, `n-destansi` ile renklenir. Büyük fiyatlar her yerde `binlik` ile yazılır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2158,3 +2170,4 @@ Bot sahibinin isteği: yönetici ve moderatör sahibin hesabına hiçbir işlem 
 202. 3 T1 kasa ve 5 T1 anahtarla `.kasa aç 1 hepsi` → tek mesajda "3 kasa açıldı", coin ve ödüller toplu; `.kasa` T1 kasası 0, anahtarı 2; `.kasa aç 1 2` → "açılacak T1 yok"; `.kasa aç hepsi` bütün tier'leri açar, `.kasa aç 1` tek açar
 203. Sahip grupta bir mesaj yazar; yönetici panelde sahibin üye kartını açınca 👑 "Bu kişi bot sahibi" şeridi çıkar, XP al, sustur, panel hesabını kapat → "Bu kişi bot sahibi"; herkese eksi XP toplu işlemi sahibi atlar; moderatör sahibin gönderisini silemez; sahip kendisi bunların hepsini yapabilir
 204. Yönetici sahibin üye kartında XP ver 1000 → `.profil` artar; coin ver 5 ve T1 kasa ver 2 → gelir; eksi tutar → "Bu kişi bot sahibi"; herkese +1000 XP toplu işlem sahibe de gider
+205. `.kasa` → 10 tier, T6 Elmas 10.000 coin; `.coinmarket` T10'u 30.000.000.000.000 coin yazar; `.coinmarket kasa 6` → coin düşer, `.kasa aç 6` → ödül; gecelik anahtar ve kumar düşmesi hiç T6+ vermez; `.nft` galerisi 105 kutu, `.nft 64` İlahi kartı; panelde Kasalar T6-T10'u kendi rengiyle gösterir

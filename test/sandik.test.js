@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 process.env.STATS_DB = ':memory:'
 process.env.LOG_LEVEL = 'silent'
 const {
-  coinBeklentisi, HAFTALIK_ALIM, HAFTALIK_KUMAR, HAFTALIK_SOYGUN, KASALAR, odulCek, odulMetni, serit, tierCoz, topluAcmaMetni,
+  coinBeklentisi, HAFTALIK_ALIM, HAFTALIK_KUMAR, HAFTALIK_SOYGUN, KASALAR, odulCek, rastgeleTier, odulMetni, serit, tierCoz, topluAcmaMetni,
 } = await import('../lib/sandik.js')
 const { NFTLER } = await import('../lib/nft.js')
 const { getDb } = await import('../lib/db.js')
@@ -26,19 +26,29 @@ test('her kasanın ağırlığı 1000, coin beklentisi fiyatın altında ama bo�
   assert.ok(KASALAR.every((k, i) => !i || k.fiyat > KASALAR[i - 1].fiyat), 'tier büyüdükçe pahalanır')
 })
 
-test('Suly NFT yalnızca Mistik Kasası\'ndan, en nadir ödül olarak çıkar', () => {
+test('Suly NFT yalnızca T9 ve T10\'dan, en nadir ödül olarak çıkar', () => {
   const suly = NFTLER.find((n) => n.sinif === 'mistik')
+  assert.equal(NFTLER.filter((n) => n.sinif === 'mistik').length, 1, 'tek mistik NFT')
   const olan = KASALAR.filter((k) => k.oduller.some((o) => o.no === suly.no))
-  assert.deepEqual(olan.map((k) => k.tier), [5])
-  const o = KASALAR[4].oduller.find((x) => x.no === suly.no)
-  assert.equal(o.agirlik, Math.min(...KASALAR[4].oduller.map((x) => x.agirlik)))
+  assert.deepEqual(olan.map((k) => k.tier), [9, 10])
+  for (const k of olan) {
+    const o = k.oduller.find((x) => x.no === suly.no)
+    assert.equal(o.agirlik, Math.min(...k.oduller.map((x) => x.agirlik)))
+  }
+})
+
+test('T6-T10 bir öncekinden 50, 100, 200, 300, 500 kat pahalıdır ve bedava gelmez', () => {
+  const katlar = [50, 100, 200, 300, 500]
+  for (let i = 5; i < 10; i++) assert.equal(KASALAR[i].fiyat, KASALAR[i - 1].fiyat * katlar[i - 5])
+  for (let i = 0; i < 500; i++) assert.ok(rastgeleTier() <= 5)
 })
 
 test('tier yazıdan çözülür, şerit kazananı doğru yerde taşır', () => {
   assert.equal(tierCoz('3'), 3)
   assert.equal(tierCoz('t5'), 5)
   assert.equal(tierCoz('elit'), 3)
-  assert.equal(tierCoz('9'), null)
+  assert.equal(tierCoz('t10'), 10)
+  assert.equal(tierCoz('11'), null)
   const odul = odulCek(KASALAR[0], () => 0)
   const s = serit(KASALAR[0], odul, { adet: 20, kazanan: 15 })
   assert.equal(s.length, 20)

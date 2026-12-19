@@ -550,8 +550,8 @@ test('yeni NFT serisi: Suly tek mistik ve en pahalısı, şirketlerin borsa kodu
 
 test('aynı NFT iki kişiye satılmaz', () => {
   const chatJid = yeniGrup()
-  sulyVer(chatJid, 'a', 50_000)
-  sulyVer(chatJid, 'b', 50_000)
+  sulyVer(chatJid, 'a', 20_000_000)
+  sulyVer(chatJid, 'b', 20_000_000)
   const no = NFTLER.find((n) => n.ozel === 'suly').no
   assert.ok(nftAl({ chatJid, userJid: 'a', no, now: T }).fiyat > 0)
   assert.equal(nftAl({ chatJid, userJid: 'b', no, now: T }).satilikDegil, 'a')

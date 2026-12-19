@@ -6,6 +6,7 @@ import { COIN_URUNLERI, katliCoin } from '../lib/coin.js'
 import { KASALAR, RENKLER } from '../lib/sandik.js'
 import { RENKLER as ISIM_RENKLERI, ROZETLER } from '../lib/prestij.js'
 import { anahtarFiyati, ayarDeger, coinMarketTaban, kasaFiyati } from '../lib/ayarlar.js'
+import { binlik } from '../lib/sayi.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
@@ -79,11 +80,11 @@ function tierKarti(chat, k, d) {
   </form>
   <div class="tier-al">
     <form class="islem" method="post" action="/oyun/islem">${gizli(chat, 'kasa', 'kasa-al', k.tier)}
-      <label class="alan">${t(h`<small>Kasa · ${kasaFiyati(k.tier)} coin</small>`, h`<small>Case · ${kasaFiyati(k.tier)} coins</small>`)}<input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
+      <label class="alan">${t(h`<small>Kasa · ${binlik(kasaFiyati(k.tier))} coin</small>`, h`<small>Case · ${binlik(kasaFiyati(k.tier))} coins</small>`)}<input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
       <button class="ikincil">${t('AL', 'BUY')}</button>
     </form>
     <form class="islem" method="post" action="/oyun/islem">${gizli(chat, 'kasa', 'anahtar-al', k.tier)}
-      <label class="alan">${t(h`<small>Anahtar · ${anahtarFiyati(k.tier)} coin</small>`, h`<small>Key · ${anahtarFiyati(k.tier)} coins</small>`)}<input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
+      <label class="alan">${t(h`<small>Anahtar · ${binlik(anahtarFiyati(k.tier))} coin</small>`, h`<small>Key · ${binlik(anahtarFiyati(k.tier))} coins</small>`)}<input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
       <button class="ikincil">${t('AL', 'BUY')}</button>
     </form>
   </div>
@@ -239,8 +240,8 @@ export function coinMarketSayfasi(veri) {
   <h2>${t('🎁 Kasalar ve anahtarlar', '🎁 Cases and keys')}</h2>
   <div class="market-liste">${KASALAR.map((k) => h`<div class="market-urun kasa-urun">
     <span>${k.ad} <small>T${k.tier}</small></span>
-    <form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'kasa-al', k.tier)}<button class="${coin >= kasaFiyati(k.tier) ? '' : 'ikincil'}">🎁 ${kasaFiyati(k.tier)}</button></form>
-    <form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'anahtar-al', k.tier)}<button class="${coin >= anahtarFiyati(k.tier) ? '' : 'ikincil'}">🔑 ${anahtarFiyati(k.tier)}</button></form>
+    <form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'kasa-al', k.tier)}<button class="${coin >= kasaFiyati(k.tier) ? '' : 'ikincil'}">🎁 ${binlik(kasaFiyati(k.tier))}</button></form>
+    <form method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'anahtar-al', k.tier)}<button class="${coin >= anahtarFiyati(k.tier) ? '' : 'ikincil'}">🔑 ${binlik(anahtarFiyati(k.tier))}</button></form>
   </div>`)}</div>
   <p class="not">${t(h`Coinle haftada en çok ${ayarDeger('kasaHaftalikAlim')} kasa alınır, anahtar sınırsız. Açmak için <a href="${hesapLink(chat, 'kasa')}">🎁 Kasalar</a>.`, h`You can buy at most ${ayarDeger('kasaHaftalikAlim')} cases a week with coins, keys are unlimited. To open them: <a href="${hesapLink(chat, 'kasa')}">🎁 Cases</a>.`)}</p>
 </section>
