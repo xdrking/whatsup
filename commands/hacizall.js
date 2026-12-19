@@ -1,4 +1,4 @@
-import { COIN_URUNLERI, HACIZ_BANKA_YUZDESI, HACIZ_CUZDAN_YUZDESI } from '../lib/coin.js'
+import { COIN_URUNLERI, HACIZ_BANKA_YUZDESI, HACIZ_COIN_YUZDESI, HACIZ_CUZDAN_YUZDESI } from '../lib/coin.js'
 import { digerUyeler, requireGroupMetadata } from '../lib/group.js'
 import { binlik } from '../lib/sayi.js'
 import { botHesabiMi, topluHaciz } from '../lib/stats.js'
@@ -15,10 +15,10 @@ export default {
   description: t(`Coin karşılığı (taban ${urun.fiyat}) herkesin parasına haciz koyar`, `Seize everyone\'s money for coins (base ${urun.fiyat})`),
   usage: t('.hacizall', '.seizeall'),
   details: t([
-    `Herkesin bankasının %${HACIZ_BANKA_YUZDESI}'i ve cüzdanının %${HACIZ_CUZDAN_YUZDESI}'si senin cüzdanına geçer, taban ${urun.fiyat} coin düşer (coin fiyat katıyla çarpılır, \`.coinmarket\` yazar).`,
+    `Herkesin bankasının %${HACIZ_BANKA_YUZDESI}'i ve cüzdanının %${HACIZ_CUZDAN_YUZDESI}'si senin cüzdanına, coininin %${HACIZ_COIN_YUZDESI}'i senin coinine geçer, taban ${urun.fiyat} coin düşer (coin fiyat katıyla çarpılır, \`.coinmarket\` yazar).`,
     'Soygun kalkanı korumaz, haciz sigortası korur. Botun kasasına dokunmaz. Alınacak para yoksa coin düşmez.',
   ], [
-    `${HACIZ_BANKA_YUZDESI}% of everyone's bank and ${HACIZ_CUZDAN_YUZDESI}% of their wallet go to your wallet, base ${urun.fiyat} coins are spent (times the coin price multiplier, see \`.coinmarket\`).`,
+    `${HACIZ_BANKA_YUZDESI}% of everyone's bank and ${HACIZ_CUZDAN_YUZDESI}% of their wallet go to your wallet, ${HACIZ_COIN_YUZDESI}% of their coins go to your coins, base ${urun.fiyat} coins are spent (times the coin price multiplier, see \`.coinmarket\`).`,
     'A robbery shield doesn\'t protect, seizure insurance does. The bot\'s treasury is untouched. If there is nothing to seize, no coins are spent.',
   ]),
   category: 'ekonomi',
@@ -42,11 +42,12 @@ export default {
         [
           t(`⚖️ *TOPLU HACİZ*  •  ${mentionOf(sender)}`, `⚖️ *MASS SEIZURE*  •  ${mentionOf(sender)}`),
           '',
-          ...s.kurbanlar.map((k) => `💸 ${mentionOf(k.jid)} — ${binlik(k.miktar)} XP`),
+          ...s.kurbanlar.map((k) => `💸 ${mentionOf(k.jid)} — ${binlik(k.miktar)} XP${k.coin ? ` + ${binlik(k.coin)} coin` : ''}`),
           ...s.sigortalilar.map((jid) => t(`☂️ ${mentionOf(jid)} sigortalı`, `☂️ ${mentionOf(jid)} is insured`)),
           '',
           t(`💰 Toplam *${binlik(s.toplam)} XP*  •  XP'n: ${binlik(s.xp)}`, `💰 Total *${binlik(s.toplam)} XP*  •  Your XP: ${binlik(s.xp)}`),
-          t(`🪙 Kalan coin: ${binlik(s.bakiye)}`, `🪙 Coins left: ${binlik(s.bakiye)}`),
+          ...(s.coinToplam ? [t(`🪙 Haczedilen coin: *${binlik(s.coinToplam)}*`, `🪙 Coins seized: *${binlik(s.coinToplam)}*`)] : []),
+          t(`🪙 Coinin: ${binlik(s.bakiye)}`, `🪙 Your coins: ${binlik(s.bakiye)}`),
         ].join('\n'),
         [sender, ...s.kurbanlar.map((k) => k.jid), ...s.sigortalilar],
       )

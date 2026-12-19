@@ -549,7 +549,7 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 | `.servet` | Cüzdan, banka, coin, mülk, hisse, yatırım ve borçlarla net servet. `.servet top` gerçek zengin sıralaması |
 | `.mülk` | Mülkleri ve kiranı gösterir; `.mülk al ev`, `.mülk sat ev`, `.mülk topla` |
 | `.mülk yükselt dükkan [1-4]` | Aynı mülkten 4 tanesi kesin, daha azı tanesi %25 şansla Efsanevi Dükkan verir; tutmazsa konanlar yanar |
-| `.hacizall` | 90 coin karşılığı toplu haciz yapar |
+| `.hacizall` | 4500 coin (taban) karşılığı toplu haciz yapar |
 
 | No | Ürün | Fiyat |
 |---|---|---|
@@ -560,7 +560,7 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 | 5 | 3 günlük haciz sigortası (`.hacizall` işlemez) | 30 coin |
 | 6 | Unvan: Altın Babası | 30 coin |
 | 7 | Unvan: Merkez Bankası Başkanı | 75 coin |
-| 8 | Toplu haciz (`.hacizall` yazınca coin düşer ve işler) | 90 coin |
+| 8 | Toplu haciz (`.hacizall` yazınca coin düşer ve işler) | 4500 coin |
 | 9 | Unvan: Ekonominin Efendisi | 150 coin |
 
 - Ödenen XP yanar. Coin kurun %90'ına geri bozdurulur.
@@ -569,7 +569,7 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 - Açık kredin varken coin alamazsın.
 - Toplu soygunda her üye için ayrı zar atılır: %40 şansla XP'sinin %10'u senin olur, başındaki ödül de gelir. Yakalanma cezası yoktur, günlük soygun hakkın harcanmaz.
 - Kalkanlı, yeni soyulmuş ve fakir üyeler atlanır. Soyulacak kimse yoksa hak yanmaz.
-- `.hacizall` herkesin bankasının %45'ini ve cüzdanının %50'sini alıcının cüzdanına geçirir. Kalkan korumaz, haciz sigortası korur. Bot etkilenmez, eksi cüzdandan bir şey alınmaz. Alınacak para yoksa coin harcanmaz. Sigorta owner'ın `.haciz`'ini durdurmaz.
+- `.hacizall` herkesin bankasının %45'ini ve cüzdanının %50'sini alıcının cüzdanına, coininin %15'ini alıcının coinine geçirir. Kalkan korumaz, haciz sigortası korur. Bot etkilenmez, eksi cüzdandan bir şey alınmaz. Alınacak para yoksa coin harcanmaz. Sigorta owner'ın `.haciz`'ini durdurmaz.
 
 #### Mülk
 

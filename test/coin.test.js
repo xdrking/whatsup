@@ -36,7 +36,7 @@ test('binlik: tutarlar noktayla ayrılır', () => {
 
 test('coin ürünleri 3 coinden pahalıdır, efekt ürünleri 150 coini geçmez', () => {
   assert.ok(COIN_URUNLERI.every((u) => u.fiyat >= 3))
-  assert.ok(COIN_URUNLERI.filter((u) => !u.unvan).every((u) => u.fiyat <= 150))
+  assert.ok(COIN_URUNLERI.filter((u) => !u.unvan && !u.topluHaciz).every((u) => u.fiyat <= 150))
   assert.equal(urun('topluHak').fiyat, 6)
 })
 
@@ -139,14 +139,15 @@ test('toplu haciz: banka %45, cüzdan %50 alıcıya geçer, kalkan korumaz', () 
   const haciz = urun('topluHaciz')
   const uygula = (kurbanlar) => topluHaciz({ chatJid, userJid: alici, kurbanlar, urun: haciz, now: T })
 
-  assert.equal(haciz.fiyat, 90)
-  assert.deepEqual(uygula(['a@s']), { yetersiz: true, bakiye: 0, fiyat: 90 })
+  assert.equal(haciz.fiyat, 4500)
+  assert.deepEqual(uygula(['a@s']), { yetersiz: true, bakiye: 0, fiyat: 4500 })
 
-  xpVer(chatJid, alici, COIN_FIYATI * 90)
-  coinAl({ chatJid, userJid: alici, adet: 90 })
+  // Coin fiyat katı alıcının coiniyle büyür: 30.000 coinde x5,5.
+  coinAyarla({ chatJid, userJid: alici, adet: 30_000 })
 
   assert.deepEqual(uygula(['bos@s']), { hedefYok: true })
-  assert.equal(coinDurumu(chatJid, alici).bakiye, 90)
+  assert.equal(coinDurumu(chatJid, alici).bakiye, 30_000)
+  coinVer(chatJid, 'a@s', 100)
 
   xpVer(chatJid, 'a@s', 3000)
   bankaYatir({ chatJid, userJid: 'a@s', miktar: 1000, now: T })
@@ -156,13 +157,16 @@ test('toplu haciz: banka %45, cüzdan %50 alıcıya geçer, kalkan korumaz', () 
 
   const s = uygula(['a@s', 'kalkanli@s'])
 
-  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 1450 }, { jid: 'kalkanli@s', miktar: 350 }])
+  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 1450, coin: 15 }, { jid: 'kalkanli@s', miktar: 350, coin: 0 }])
   assert.equal(s.toplam, 1800)
+  assert.equal(s.coinToplam, 15)
   assert.equal(getStats(chatJid, alici).xp, 1800)
   assert.equal(getStats(chatJid, 'a@s').xp, 1000)
   assert.equal(bankaBakiyesi(chatJid, 'a@s'), 550)
-  assert.equal(coinDurumu(chatJid, alici).bakiye, 0)
-  assert.deepEqual(hacizPayi(1000, -500), { banka: 450, cuzdan: 0 })
+  assert.equal(coinDurumu(chatJid, 'a@s').bakiye, 85)
+  assert.equal(coinDurumu(chatJid, alici).bakiye, 30_000 - s.fiyat + 15)
+  assert.deepEqual(hacizPayi(1000, -500), { banka: 450, cuzdan: 0, coin: 0 })
+  assert.deepEqual(hacizPayi(0, 0, 10), { banka: 0, cuzdan: 0, coin: 1 })
 })
 
 test('fazladan soygun hakkı günlük sınırı aşar', () => {
@@ -324,9 +328,9 @@ test('coin bozdurma %90 öder, fazlası reddedilir', () => {
 test('haciz sigortası .hacizall\'ı durdurur, sahibin .haciz\'ini durdurmaz', () => {
   const chatJid = yeniGrup()
   const alici = 'h@s'
-  coinVer(chatJid, alici, 90)
   coinVer(chatJid, 's@s', 30)
   coinMarketAl({ chatJid, userJid: 's@s', urun: urun('sigortaMs'), now: T })
+  coinAyarla({ chatJid, userJid: alici, adet: 30_000 })
   assert.equal(sigortaBitisi(chatJid, 's@s', T), T + urun('sigortaMs').sigortaMs)
 
   xpVer(chatJid, 's@s', 1000)
@@ -335,12 +339,12 @@ test('haciz sigortası .hacizall\'ı durdurur, sahibin .haciz\'ini durdurmaz', (
   const s = topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s', 'a@s'], urun: haciz, now: T })
 
   assert.deepEqual(s.sigortalilar, ['s@s'])
-  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 500 }])
+  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 500, coin: 0 }])
   assert.equal(getStats(chatJid, 's@s').xp, 1000)
   assert.equal(hacizEt({ chatJid, userJid: 's@s', miktar: 100, now: T }).xp, 900)
 
   // Süresi biten sigorta korumaz.
-  coinVer(chatJid, alici, 90, T)
+  coinAyarla({ chatJid, userJid: alici, adet: 30_000 })
   const sonra = topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s'], urun: haciz, now: T + 4 * GUN })
   assert.equal(sonra.kurbanlar.length, 1)
 })

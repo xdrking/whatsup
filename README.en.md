@@ -276,7 +276,7 @@ coins and property. `.help <command>` explains every command in detail.
 | `.setrate <rate>` | `.faizkararı` | President: sets the group's bank and loan interest |
 | `.quests` | `.görev` | Shows the daily quests and pays out the finished ones |
 | `.daily` | `.günlük` | XP reward once a day — grows if you claim it every day |
-| `.seizeall` | `.hacizall` | Seize everyone's money for 90 coins |
+| `.seizeall` | `.hacizall` | Seize everyone's money and some of their coins for 4500 coins (base) |
 | `.treasury` | `.hazine` | Treasury: the president sends XP to members, gambling and rent are paid from here |
 | `.bankrupt` | `.iflas` | Wipes your negative balance, you get a gambling ban in return |
 | `.resign` | `.istifa` | Resign from your job |
