@@ -35,8 +35,8 @@ if (argumanlar.includes('--bot-haric') && !botJid) {
 const haric = botJid ? [botJid] : []
 
 const ozet = () => db.prepare(`
-  SELECT s.chat_jid, COALESCE(g.ad, s.chat_jid) AS ad, SUM(s.xp) AS cuzdan,
-         (SELECT COALESCE(SUM(b.bakiye), 0) FROM banka b WHERE b.chat_jid = s.chat_jid) AS banka
+  SELECT s.chat_jid, COALESCE(g.ad, s.chat_jid) AS ad, TOTAL(s.xp) AS cuzdan,
+         (SELECT TOTAL(b.bakiye) FROM banka b WHERE b.chat_jid = s.chat_jid) AS banka
   FROM stats s LEFT JOIN gruplar g ON g.chat_jid = s.chat_jid
   ${chat ? 'WHERE s.chat_jid = ?' : ''}
   GROUP BY s.chat_jid

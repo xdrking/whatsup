@@ -578,3 +578,17 @@ test('Faz 108 mülkleri adla bulunur, efsanevisi türer, kodlar tekildir', async
   const adlar = MULKLER.flatMap((m) => m.adlar)
   assert.equal(new Set(adlar).size, adlar.length)
 })
+
+test('büyük bakiyelerde piyasa toplamı taşmaz, coin market açık kalır', () => {
+  // SQLite'ın SUM()'ı tam sayı toplamı 9,2 kentilyonu geçince "integer overflow" atar; coin market "kapalı" diyordu.
+  const chatJid = yeniGrup()
+  const db = getDb()
+  for (const u of ['a', 'b', 'c']) {
+    db.prepare('INSERT INTO stats (chat_jid, user_jid, xp) VALUES (?, ?, ?)').run(chatJid, `${u}@s.whatsapp.net`, 9_000_000_000_000_000_000)
+    db.prepare('INSERT INTO coin (chat_jid, user_jid, bakiye, toplu_hak) VALUES (?, ?, ?, 0)').run(chatJid, `${u}@s.whatsapp.net`, 9_000_000_000_000_000_000)
+  }
+  const e = ekonomiDurumu({ chatJid, now: T })
+  assert.ok(e, 'ekonomi okunmalı')
+  assert.ok(e.anlik >= 27e18)
+  assert.ok(coinAl({ chatJid, userJid: 'a@s.whatsapp.net', adet: 1, now: T }))
+})

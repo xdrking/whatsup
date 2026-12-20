@@ -124,7 +124,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
 
   function uyeler(chatJid, now) {
     const portfoyler = new Map(db.prepare(`
-      SELECT p.user_jid, SUM(p.adet * b.fiyat) AS deger
+      SELECT p.user_jid, TOTAL(p.adet * b.fiyat) AS deger
       FROM portfoy p JOIN borsa b ON b.chat_jid = p.chat_jid AND b.hisse = p.hisse
       WHERE p.chat_jid = ? GROUP BY p.user_jid
     `).all(chatJid).map((r) => [r.user_jid, Math.floor(r.deger)]))
@@ -191,7 +191,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
       enflasyon: onceki?.arz ? (son.arz - onceki.arz) / onceki.arz : null,
       faiz: { banka: faiz, kredi: krediFaizi(faiz) },
       arzGecmisi: kayitlar.map((g) => g.arz),
-      toplamCoin: db.prepare('SELECT COALESCE(SUM(bakiye), 0) AS t FROM coin WHERE chat_jid = ?').get(chatJid).t,
+      toplamCoin: db.prepare('SELECT TOTAL(bakiye) AS t FROM coin WHERE chat_jid = ?').get(chatJid).t,
       coinSahipleri: db.prepare('SELECT user_jid, bakiye FROM coin WHERE chat_jid = ? AND bakiye > 0 ORDER BY bakiye DESC LIMIT 5').all(chatJid)
         .map((c) => ({ ...c, uye: adlar.get(c.user_jid) ?? null })),
       mulkler: MULKLER.flatMap((m) => (mulkAdet.get(m.kod) ? [{ ad: m.ad, adet: mulkAdet.get(m.kod) }] : [])),
@@ -267,7 +267,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
       coin: bot.coin,
       mulkDeger: bot.mulkDeger,
       maas: tek('maas_gun', 'SELECT toplam FROM maas_gun WHERE chat_jid = ? AND day = ?', chatJid, gun)?.toplam ?? 0,
-      vergi: tek('vergi', 'SELECT COALESCE(SUM(toplam), 0) AS t FROM vergi WHERE chat_jid = ?', chatJid)?.t ?? 0,
+      vergi: tek('vergi', 'SELECT TOTAL(toplam) AS t FROM vergi WHERE chat_jid = ?', chatJid)?.t ?? 0,
       aktarimlar: tum('hazine_aktarim', 'SELECT user_jid, miktar FROM hazine_aktarim WHERE chat_jid = ? AND day = ? ORDER BY miktar DESC', chatJid, gun)
         .map((a) => ({ ...a, uye: adlar.get(a.user_jid) ?? null })),
     }

@@ -1769,7 +1769,7 @@ Bot sahibinin isteği: banka tavanı 1 katrilyondu, enflasyonla doldu. `BANKA_TA
 
 - **Hassasiyet:** JS sayısı 9 katrilyonun (`MAX_SAFE_INTEGER`) üstündeki tam sayıları tam tutamaz, son haneler yuvarlanır (1 kentilyonda 128'in katları). Oyun parası için kabul edildi; BigInt'e geçmek bütün kodu değiştirirdi. Bu yüzden para tutarı denetimi `Number.isSafeInteger` ile değil `tutarGecerli()` ile yapılır (tam sayı ve `AZAMI_TUTAR` içinde). Coin, kasa ve Suly birimi gibi adetler `isSafeInteger`'da kalır.
 - **Neden 1e21'in altında:** JS 1e21 ve üstünü `String()`'de "1e+21" yazar; tutarı rakam olarak okuyan her yer (`/^\d+$/`, form değerleri, komut örnekleri) bozulurdu.
-- **SQLite:** `INTEGER` sütun 9,2 kentilyona kadar tam sayı tutar, üstünü kendiliğinden `REAL`'e çevirir, okuma ve toplama sürer. Banka tavanı bunun altında kalır.
+- **SQLite:** `INTEGER` sütun 9,2 kentilyona kadar tam sayı tutar, üstünü kendiliğinden `REAL`'e çevirir, okuma ve toplama sürer. Banka tavanı bunun altında kalır. Para sütunları `SUM()` ile değil `TOTAL()` ile toplanır: `SUM` tam sayı toplamı 9,2 kentilyonu geçince "integer overflow" atıyor, piyasa okunamayınca coin market "şu an kapalı" diyordu (bot sahibinin şikâyeti). `TOTAL` kayan noktayla toplar, taşmaz.
 
 ### Faz 97 — İngilizce, yeni kurulumun varsayılanları
 
@@ -2192,3 +2192,4 @@ Bot sahibinin şikâyeti: kat x1,17 milyondayken 17 milyon coine alınan ev sat�
 209. Kat 1'in üstündeyken `.mülk` → efsaneviler "N coin değerinde" yazar, N konan 4 mülkün listedeki fiyatıdır; ev satınca `.mülk`'te yazan fiyatın kurun %90'ı kadar XP gelir, kira da o fiyattan birikir; `.devret @kişi 5 desilyon` tutarı okur
 210. Sigortalı bir üye varken `.hacizall delici` → sigortalı üye 🗡️ "sigortası delindi" ile listelenir, parası düşer, `.hacizall` fiyatı ve sigortalı başına delici ücreti kesilir; üç sigortalıda ücret üç kat; sigortalı kimse yokken → "delici ücreti alınmadı", yalnızca `.hacizall` fiyatı düşer; bütün sigortalılara yetecek coin yoksa "N sigortalı × … coin delici dahil" yazar, hiçbir şey olmaz; `.coinmarket al <delici no>` → "satın alınmaz"
 211. `.hacizall` başarılı olunca hemen yine `.hacizall` → "hakkın N sa M dk sonra dolacak", coin düşmez; 12 saat sonra yine çalışır; coini yetmeyen ya da haczedilecek kimse yokken yazılan `.hacizall` hak yakmaz
+212. Üyelerin toplam parası 9,2 kentilyonu geçen grupta `.coinmarket` → kur ve ürünler gelir, "şu an kapalı" demez; `.coinmarket coin 1` çalışır
