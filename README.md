@@ -580,9 +580,9 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 | 🏪 Dükkan | 45 coin | fiyatın %2,5'i |
 | 🏰 Villa | 120 coin | fiyatın %3'ü |
 
-Kira günün coin kuruyla hesaplanır: kur 1.000.000 XP iken ev saatte 300.000 XP getirir, kur 2 katına çıkınca kira da iki katına çıkar. Kira saat başı birikir, 24 saatte durur, `.mülk topla` ile alınır. Mülk satılınca kurun %90'ı üstünden XP gelir. Owner `.haciz @kişi ev` ile bir mülke el koyar, değeri botun kasasına girer.
+Kira günün coin kuruyla hesaplanır: kur 1.000.000 XP iken ev saatte 300.000 XP getirir, kur 2 katına çıkınca kira da iki katına çıkar. Kira saat başı birikir, 24 saatte durur, `.mülk topla` ile alınır. Kira ve satış mülkün **anlık fiyatından** hesaplanır, yani bugün kaç coine alınıyorsa ondan. Mülk satılınca o fiyatın coin kurunun %90'ı üstünden XP gelir. Owner `.haciz @kişi ev` ile bir mülke el koyar, değeri botun kasasına girer.
 
-Efsanevi mülkler satın alınmaz, `.mülk yükselt` ile çıkar. Efsanevi mülk konan 4 mülk değerindedir, kira yüzdesi 3 katıdır (dükkan saatlik %2,5, efsanevi dükkan %7,5; kirasız arabanın efsanevisi %1). Satılır ve devredilir: `.mülk sat efsane dükkan`.
+Efsanevi mülkler satın alınmaz, `.mülk yükselt` ile çıkar. Efsanevi mülk konan 4 mülkün anlık fiyatı değerindedir, kira yüzdesi 3 katıdır (dükkan saatlik %2,5, efsanevi dükkan %7,5; kirasız arabanın efsanevisi %1). Satılır ve devredilir: `.mülk sat efsane dükkan`.
 
 ### SulyMarket (kara borsa)
 

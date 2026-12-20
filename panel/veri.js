@@ -19,7 +19,8 @@ import { RISKLER } from '../lib/yatirim.js'
 import { SECIM_SURE_MS } from '../lib/secim.js'
 import { ROZETLER } from '../lib/rozet.js'
 import { haftaAnahtari } from '../lib/sezon.js'
-import { seviye, seviyeIlerlemesi } from '../lib/stats.js'
+import { coinFiyatKatiOku, seviye, seviyeIlerlemesi } from '../lib/stats.js'
+import { mulkAnlik } from '../lib/ayarlar.js'
 import { t } from '../lib/dil.js'
 
 export const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data')
@@ -109,9 +110,11 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
       const birim = nftGeriAlim(n) * BIRIM
       if (usd) al(n.user_jid).nftDeger += sulySatisDegeri(birim, usd, kur)
     }
-    for (const m of tum('mulk', 'SELECT user_jid, kod, adet, bekleyen FROM mulk WHERE chat_jid = ?', chatJid)) {
+    const mulkSatirlari = tum('mulk', 'SELECT user_jid, kod, adet, bekleyen FROM mulk WHERE chat_jid = ?', chatJid)
+    const kat = mulkSatirlari.length ? coinFiyatKatiOku(chatJid) : 1
+    for (const m of mulkSatirlari) {
       const mulk = MULKLER.find((x) => x.kod === m.kod)
-      if (mulk) al(m.user_jid).mulkDeger += m.adet * bozdurmaDegeri(mulk.fiyat, kur) + m.bekleyen
+      if (mulk) al(m.user_jid).mulkDeger += m.adet * bozdurmaDegeri(mulkAnlik(mulk, kat, chatJid), kur) + m.bekleyen
     }
     for (const y of tum('yatirim', 'SELECT user_jid, miktar FROM yatirim WHERE chat_jid = ?', chatJid)) {
       al(y.user_jid).yatirim = y.miktar

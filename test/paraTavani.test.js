@@ -15,8 +15,8 @@ const { loadCommands } = await import('../commands/index.js')
 const BOT = '905550000000@s.whatsapp.net'
 botHesabiniTani({ id: BOT })
 
-test('tavan 999 sekstilyon, banka ve yazılabilen tutar da bu', () => {
-  assert.equal(PARA_TAVANI, 999e21)
+test('tavan 999 desilyon, banka ve yazılabilen tutar da bu', () => {
+  assert.equal(PARA_TAVANI, 999e33)
   assert.equal(BANKA_TAVANI, PARA_TAVANI)
   assert.equal(AZAMI_TUTAR, PARA_TAVANI)
   assert.equal(rakam(1e21), '1000000000000000000000')
@@ -77,8 +77,8 @@ test('reborn donukluğu kaldırır', () => {
 
 test('piyasadaki para tavanı geçebilecek büyüklükte okunur', () => {
   const chatJid = 'd4@g.us'
-  xpAyarla({ chatJid, userJid: 'a@s', miktar: 600e21 })
-  xpAyarla({ chatJid, userJid: 'b@s', miktar: 500e21 })
+  xpAyarla({ chatJid, userJid: 'a@s', miktar: 600e33 })
+  xpAyarla({ chatJid, userJid: 'b@s', miktar: 500e33 })
   assert.ok(piyasaParasi(chatJid) >= PARA_TAVANI)
 })
 
@@ -96,7 +96,7 @@ test('tavandaki grupta otomatik oylama reddedilirse ekonomi donar', async (t) =>
   const { rebornDuyur } = await import('../games/reborn.js')
   const { REBORN_SURE_MS } = await import('../lib/reborn.js')
   const chatJid = 'd5@g.us'
-  xpAyarla({ chatJid, userJid: 'a@s', miktar: 999e21 })
+  xpAyarla({ chatJid, userJid: 'a@s', miktar: 999e33 })
   const giden = []
   const sock = { sendMessage: async (jid, icerik) => { giden.push({ jid, icerik }); return { key: { id: `m${giden.length}` } } } }
   const metadata = { subject: 'G', participants: [{ id: 'a@s' }, { id: BOT }] }

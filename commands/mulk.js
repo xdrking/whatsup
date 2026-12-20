@@ -9,7 +9,7 @@ import { mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t, YEREL } from '../lib/dil.js'
-import { mulkTaban } from '../lib/ayarlar.js'
+import { mulkAnlik, mulkTaban } from '../lib/ayarlar.js'
 
 const KAPALI = t('🏠 Tapu şu an kapalı, sonra dene.', '🏠 The land registry is closed right now, try later.')
 const DEVRET_KULLANIM = t('Kullanım: `.mülk devret @kişi <mülk> [adet]`\nÖrnek: `.mülk devret @ali ev 2`', 'Usage: `.property give @user <property> [amount]`\nExample: `.property give @ali house 2`')
@@ -165,12 +165,12 @@ export default {
       const kf = (n) => binlik(katliCoin(n, kat))
       await yaz([
         t('🏠 *Emlak*', '🏠 *Real Estate*'),
-        ...(kat > 1 ? [t(`📈 Coin fiyat katı: x${String(kat).replace('.', ',')} (taban fiyatlar en zenginlerin coin servetiyle büyür)`, `📈 Coin price multiplier: x${kat} (base prices grow with the richest members' coin wealth)`), t('Kira ve satış taban fiyattan hesaplanır.', 'Rent and sale use the base price.')] : []),
+        ...(kat > 1 ? [t(`📈 Coin fiyat katı: x${String(kat).replace('.', ',')} (taban fiyatlar en zenginlerin coin servetiyle büyür)`, `📈 Coin price multiplier: x${kat} (base prices grow with the richest members' coin wealth)`), t('Kira ve satış da bu anlık fiyattan hesaplanır.', 'Rent and sale use this live price too.')] : []),
         '',
         ...MULKLER.filter((m) => !m.efsane).map((m) => t(`${m.ad} — ${kf(mulkTaban(m.fiyat))} coin, ${kiraYaz(m)}${bakimUcreti(m) ? `, bakım ${kf(bakimUcreti(m))}/gün` : ''}`, `${m.ad} — ${kf(mulkTaban(m.fiyat))} coins, ${kiraYaz(m)}${bakimUcreti(m) ? `, upkeep ${kf(bakimUcreti(m))}/day` : ''}`)),
         '',
         t(`*Efsanevi* (satılmaz, \`.mülk yükselt\` ile ${YUKSELTME_ADEDI} taneden çıkar)`, `*Legendary* (not for sale, comes from ${YUKSELTME_ADEDI} with \`.property upgrade\`)`),
-        ...MULKLER.filter((m) => m.efsane).map((m) => t(`${m.ad} — ${m.fiyat} coin değerinde, ${kiraYaz(m)}`, `${m.ad} — worth ${m.fiyat} coins, ${kiraYaz(m)}`)),
+        ...MULKLER.filter((m) => m.efsane).map((m) => t(`${m.ad} — ${binlik(mulkAnlik(m, kat, from))} coin değerinde, ${kiraYaz(m)}`, `${m.ad} — worth ${binlik(mulkAnlik(m, kat, from))} coins, ${kiraYaz(m)}`)),
         '',
         ...(mulkler.length
           ? [t('*Mülklerin*', '*Your property*'), ...mulkler.map((m) => `${m.mulk.ad} x${m.adet}${m.kira ? t(` — ${binlik(m.kira)} XP kira`, ` — ${binlik(m.kira)} XP rent`) : ''}`), ...bakimSatiri(bakimDurumu({ chatJid: from, userJid: sender })), '']

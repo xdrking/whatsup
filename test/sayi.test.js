@@ -28,10 +28,10 @@ test('birimsiz ondalık, sözcükler ve sınırı aşan tutar olduğu gibi kalı
   assert.deepEqual(coz('çek hepsi'), ['çek', 'hepsi'])
   assert.deepEqual(coz('@222 50 m'), ['@222', '50', 'm'])
   assert.deepEqual(coz('ver kalem bin'), ['ver', 'kalem', 'bin'])
-  assert.deepEqual(coz('1000 sekstilyon'), ['1000', 'sekstilyon'])
+  assert.deepEqual(coz('1000 desilyon'), ['1000', 'desilyon'])
 })
 
-test('9 katrilyonun üstü de yazılır, sınır 999 sekstilyon ve rakamla yazılır', () => {
+test('9 katrilyonun üstü de yazılır, sınır 999 desilyon ve rakamla yazılır', () => {
   assert.deepEqual(coz('99 katrilyon'), ['99000000000000000'])
   assert.deepEqual(coz('2,5 kentilyon'), ['2500000000000000000'])
   assert.deepEqual(coz('100 kentilyon'), ['100000000000000000000'])
@@ -39,4 +39,10 @@ test('9 katrilyonun üstü de yazılır, sınır 999 sekstilyon ve rakamla yazı
   assert.deepEqual(coz('5 sekstilyon'), ['5000000000000000000000'])
   assert.deepEqual(coz('999 sekstilyon'), ['999000000000000000000000'])
   assert.equal(Number(coz('999 sekstilyon')[0]), 999e21)
+  // Faz 123: tavan 999 desilyon.
+  assert.equal(Number(coz('2 septilyon')[0]), 2e24)
+  assert.equal(Number(coz('3 nonilyon')[0]), 3e30)
+  assert.equal(Number(coz('999 desilyon')[0]), 999e33)
+  assert.equal(Number(coz('5 decillion')[0]), 5e33)
+  assert.ok(/^\d+$/.test(coz('999 desilyon')[0]))
 })

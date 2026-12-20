@@ -160,7 +160,7 @@ function paraSecimi(varliklar, secili) {
   const secenek = (deger, ad) => h`<option value="${deger}"${deger === secili ? h` selected` : ''}>${ad}</option>`
   return h`<label class="alan para-secim">${t(h`<small>Ne ile</small>`, h`<small>Bet with</small>`)}
     <select name="para">${secenek('xp', 'XP')}${coinGoster ? secenek('coin', t(`🪙 Coin (${sayi.format(varliklar.coin)})`, `🪙 Coins (${sayi.format(varliklar.coin)})`)) : ''}
-    ${varliklar.mulkler.map((m) => secenek(m.kod, t(`${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coin`, `${m.mulk.ad} ×${m.adet} · ${sayi.format(m.mulk.fiyat)} coins`)))}
+    ${varliklar.mulkler.map((m) => secenek(m.kod, t(`${m.mulk.ad} ×${m.adet} · ${sayi.format(m.deger ?? m.mulk.fiyat)} coin`, `${m.mulk.ad} ×${m.adet} · ${sayi.format(m.deger ?? m.mulk.fiyat)} coins`)))}
     ${eskiMulk ? secenek(eskiMulk, `${MULKLER.find((m) => m.kod === eskiMulk)?.ad ?? eskiMulk} ×0`) : ''}</select></label>`
 }
 

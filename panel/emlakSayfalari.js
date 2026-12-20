@@ -8,7 +8,7 @@ import { h } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
 import { t, YEREL } from '../lib/dil.js'
-import { mulkTaban } from '../lib/ayarlar.js'
+import { mulkAnlik, mulkTaban } from '../lib/ayarlar.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
 const kompakt = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
@@ -25,8 +25,8 @@ const EFSANE = MULKLER.filter((m) => m.efsane)
 const gizli = (chat, islem, kod) =>
   h`<input type="hidden" name="grup" value="${chat}"><input type="hidden" name="sayfa" value="emlak"><input type="hidden" name="islem" value="${islem}"><input type="hidden" name="urun" value="${kod}">`
 
-/** Bir mülkün saatlik kirası (günün kuruyla). */
-const saatlikKira = (mulk, adet, kur) => Math.floor((adet * mulk.fiyat * kur * mulk.kiraYuzde) / 100)
+/** Bir mülkün saatlik kirası (günün kuruyla, anlık değerden). */
+const saatlikKira = (mulk, adet, kur, kat) => Math.floor((adet * mulkAnlik(mulk, kat) * kur * mulk.kiraYuzde) / 100)
 
 /** Yükseltme sonucu: sandık açılışı. `kazandi`/`yandi` sınıfı betiksiz son hali çizer. */
 function sandik(y, metin) {
@@ -49,14 +49,14 @@ function sandik(y, metin) {
 </section>`
 }
 
-function sahipKarti(chat, m, kur, uyeler) {
+function sahipKarti(chat, m, kur, uyeler, kat) {
   const { mulk, adet } = m
   const azami = Math.min(adet, YUKSELTME_ADEDI)
   const secenekler = Array.from({ length: azami }, (_, i) => azami - i)
   return h`<article class="mulk-kart${mulk.efsane ? ' efsane' : ''}">
   <div class="mulk-ust">
     <span class="mulk-ikon" aria-hidden="true">${emoji(mulk.ad)}</span>
-    <span class="mulk-ad"><strong>${mulk.ad.replace(/^\S+\s/, '')}</strong><small>${t(`${sayi.format(adet)} tane · `, `${sayi.format(adet)} owned · `)}${mulk.kiraYuzde ? t(`saatlik ${yuzde(mulk.kiraYuzde)}`, `hourly ${yuzde(mulk.kiraYuzde)}`) : t('kira yok', 'no rent')}${kur && mulk.kiraYuzde ? t(` · ${xp(saatlikKira(mulk, adet, kur))}/sa`, ` · ${xp(saatlikKira(mulk, adet, kur))}/h`) : ''}</small></span>
+    <span class="mulk-ad"><strong>${mulk.ad.replace(/^\S+\s/, '')}</strong><small>${t(`${sayi.format(adet)} tane · `, `${sayi.format(adet)} owned · `)}${mulk.kiraYuzde ? t(`saatlik ${yuzde(mulk.kiraYuzde)}`, `hourly ${yuzde(mulk.kiraYuzde)}`) : t('kira yok', 'no rent')}${kur && mulk.kiraYuzde ? t(` · ${xp(saatlikKira(mulk, adet, kur, kat))}/sa`, ` · ${xp(saatlikKira(mulk, adet, kur, kat))}/h`) : ''}</small></span>
     ${m.kira ? h`<span class="rozet">kira ${kisa(m.kira)}</span>` : ''}
   </div>
   <div class="mulk-isler">
@@ -65,7 +65,7 @@ function sahipKarti(chat, m, kur, uyeler) {
       <button class="yukselt-dugme">${t('✨ YÜKSELT', '✨ UPGRADE')}</button>
     </form>`}
     <form class="islem" method="post" action="/oyun/islem">${gizli(chat, 'mulk-sat', mulk.kod)}
-      <label class="alan">${t(h`<small>Sat · tanesi `, h`<small>Sell · each `)}${kur ? xp(bozdurmaDegeri(mulk.fiyat, kur)) : '—'}</small><input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
+      <label class="alan">${t(h`<small>Sat · tanesi `, h`<small>Sell · each `)}${kur ? xp(bozdurmaDegeri(mulkAnlik(mulk, kat), kur)) : '—'}</small><input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
       <button class="ikincil">${t('SAT', 'SELL')}</button>
     </form>
     ${uyeler.length ? h`<form class="islem" method="post" action="/oyun/islem">${gizli(chat, 'mulk-devret', mulk.kod)}
@@ -102,22 +102,22 @@ ${y ? sandik(y, durum.bildirim.tamam) : ''}
 <section class="kart hesap-kart">
   <h2>${t('Tapun', 'Your deeds')}</h2>
   ${satir('🪙', t('Coinin', 'Your coins'), sayi.format(coin))}
-  ${e ? satir('⏱️', t('Saatlik kira', 'Hourly rent'), xp(durum.mulkler.reduce((a, m) => a + saatlikKira(m.mulk, m.adet, e.gunKur), 0))) : ''}
+  ${e ? satir('⏱️', t('Saatlik kira', 'Hourly rent'), xp(durum.mulkler.reduce((a, m) => a + saatlikKira(m.mulk, m.adet, e.gunKur, emlak.kat), 0))) : ''}
   ${emlak.bakim?.gunluk ? bakimKarti(chat, emlak.bakim, durum.simdi ?? Date.now()) : ''}
   ${durum.mulkler.length
     ? h`<div class="isler"><form class="islem duz" method="post" action="/oyun/islem">${gizli(chat, 'kira', '')}<button>${t('🏠 Kira topla', '🏠 Collect rent')}${kira ? ` · ${xp(kira)}` : ''}</button></form></div>
-  <div class="mulk-liste">${durum.mulkler.map((m) => sahipKarti(chat, m, e?.gunKur, emlak.uyeler))}</div>`
+  <div class="mulk-liste">${durum.mulkler.map((m) => sahipKarti(chat, m, e?.gunKur, emlak.uyeler, emlak.kat))}</div>`
     : h`<p class="not">${t('Henüz mülkün yok. Aşağıdan coinle alabilirsin.', 'You have no property yet. You can buy some with coins below.')}</p>`}
   <p class="not">${t('Kira saat başı birikir, toplanmazsa 24 saatte durur. Satınca ya da devredince birikmiş kira sana ödenir. Borçluyken ya da ambargodayken devredilemez.', 'Rent accrues on the hour and stops after 24 hours if not collected. Selling or transferring pays you the accrued rent. You cannot transfer while in debt or under embargo.')}</p>
 </section>
 <section class="kart hesap-kart">
   <h2>${t('Emlak piyasası', 'Property market')}</h2>
-  ${emlak.kat > 1 ? h`<p class="not">${t(`📈 Fiyat katı x${sayi.format(emlak.kat)}: alış fiyatı en zenginlerin coin servetiyle büyür. Kira ve satış taban fiyattandır.`, `📈 Price multiplier x${sayi.format(emlak.kat)}: buying prices grow with the richest members' coin wealth. Rent and sale use the base price.`)}</p>` : ''}
+  ${emlak.kat > 1 ? h`<p class="not">${t(`📈 Fiyat katı x${sayi.format(emlak.kat)}: fiyatlar en zenginlerin coin servetiyle büyür. Kira ve satış da bu anlık fiyattandır.`, `📈 Price multiplier x${sayi.format(emlak.kat)}: prices grow with the richest members' coin wealth. Rent and sale use this live price too.`)}</p>` : ''}
   <div class="mulk-pazar">
   ${SATILIK.map((m) => h`<form class="pazar-kart" method="post" action="/oyun/islem">${gizli(chat, 'mulk-al', m.kod)}
     <span class="mulk-ikon" aria-hidden="true">${emoji(m.ad)}</span>
     <strong>${m.ad.replace(/^\S+\s/, '')}</strong>
-    <small>${m.kiraYuzde ? t(`saatlik ${yuzde(m.kiraYuzde)}`, `hourly ${yuzde(m.kiraYuzde)}`) : t('kira yok', 'no rent')}${e && m.kiraYuzde ? t(` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/sa`, ` · ${kisa(saatlikKira(m, 1, e.gunKur))} XP/h`) : ''}${bakimUcreti(m) ? t(` · bakım ${katliCoin(bakimUcreti(m), emlak.kat)} coin/gün`, ` · upkeep ${katliCoin(bakimUcreti(m), emlak.kat)} coins/day`) : ''}</small>
+    <small>${m.kiraYuzde ? t(`saatlik ${yuzde(m.kiraYuzde)}`, `hourly ${yuzde(m.kiraYuzde)}`) : t('kira yok', 'no rent')}${e && m.kiraYuzde ? t(` · ${kisa(saatlikKira(m, 1, e.gunKur, emlak.kat))} XP/sa`, ` · ${kisa(saatlikKira(m, 1, e.gunKur, emlak.kat))} XP/h`) : ''}${bakimUcreti(m) ? t(` · bakım ${katliCoin(bakimUcreti(m), emlak.kat)} coin/gün`, ` · upkeep ${katliCoin(bakimUcreti(m), emlak.kat)} coins/day`) : ''}</small>
     <button${coin < katliCoin(mulkTaban(m.fiyat), emlak.kat) ? ' class="ikincil"' : ''}>🪙 ${sayi.format(katliCoin(mulkTaban(m.fiyat), emlak.kat))} ${t('coin', 'coins')}${e ? h`<small>≈ ${kisa(katliCoin(mulkTaban(m.fiyat), emlak.kat) * e.alisKur)} XP</small>` : ''}</button>
   </form>`)}
   </div>
@@ -130,7 +130,7 @@ ${y ? sandik(y, durum.bildirim.tamam) : ''}
   ${EFSANE.map((m) => h`<div class="pazar-kart efsane">
     <span class="mulk-ikon" aria-hidden="true">${emoji(m.ad)}</span>
     <strong>${m.ad.replace(/^\S+\s/, '')}</strong>
-    <small>${t(`saatlik ${yuzde(m.kiraYuzde)} · ${m.fiyat} coin değerinde`, `hourly ${yuzde(m.kiraYuzde)} · worth ${m.fiyat} coins`)}</small>
+    <small>${t(`saatlik ${yuzde(m.kiraYuzde)} · ${sayi.format(mulkAnlik(m, emlak.kat))} coin değerinde`, `hourly ${yuzde(m.kiraYuzde)} · worth ${sayi.format(mulkAnlik(m, emlak.kat))} coins`)}</small>
   </div>`)}
   </div>
   <p class="not">${t(`Satın alınmaz. Aynı mülkten ${YUKSELTME_ADEDI} tane koyarsan kesin çıkar, daha azında tanesi %${yukseltmeSansi(1)} şanstır; tutmazsa konanlar yanar. Efsanevinin değeri konan ${YUKSELTME_ADEDI} mülke eşittir, kira yüzdesi 3 katıdır.`, `Cannot be bought. Put in ${YUKSELTME_ADEDI} of the same property and it is guaranteed; with fewer, each one is a ${yukseltmeSansi(1)}% chance, and if it fails the ones put in burn. A legendary is worth the ${YUKSELTME_ADEDI} properties put in, with 3x the rent rate.`)}</p>

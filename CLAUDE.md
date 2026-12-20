@@ -423,7 +423,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 120 (tamam):** `.hacizall` 50 kat pahalı, coinin %15'ini de alır. Faz 36 bölümüne işlendi.
 - **Faz 121 (tamam):** özelden `.sulymarket` birden çok ortak grupta grup id'siyle çalışır. Faz 73 bölümüne işlendi.
 - **Faz 122 (tamam):** özelden `.hack` bütün ortak grupları listeler. Faz 73 bölümüne işlendi.
-- **Faz 123+:** yeni komutlar, her biri ayrı adım
+- **Faz 123 (tamam):** mülk anlık fiyattan sayılır, para tavanı 999 desilyon. Ayrıntı aşağıda.
+- **Faz 124+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1822,7 +1823,7 @@ Bot sahibinin isteği: bot sesli sticker üretsin. WhatsApp 2026 sonunda getirdi
 
 ### Faz 105 — Para tavanı ve donmuş ekonomi
 
-Bot sahibinin isteği: reborn atılsa bile para bir günde şişiyordu. Tavan `lib/sayi.js:PARA_TAVANI`'dır (999 sekstilyon, 9,99e23); banka tavanı ve yazılabilen tutar (`AZAMI_TUTAR`) da budur, `sekstilyon`/`sextillion` birimi okunur. Kurallar `lib/paraTavani.js`'tedir.
+Bot sahibinin isteği: reborn atılsa bile para bir günde şişiyordu. Tavan `lib/sayi.js:PARA_TAVANI`'dır (Faz 123'ten beri 999 desilyon, 9,99e35; önceden 999 sekstilyon); banka tavanı ve yazılabilen tutar (`AZAMI_TUTAR`) da budur, `sekstilyon`…`desilyon` ve `sextillion`…`decillion` birimleri okunur. Kurallar `lib/paraTavani.js`'tedir.
 
 - **Rakam yazımı:** JS 1e21 ve üstünü `String()`'de "1e+21" yazar. Tutarı rakam olarak geri okunacak metne yazan her yer `rakam()` kullanır: `miktarlariCoz` çıktısı, kopyalanacak komut örnekleri, panelde `h` şablonu (sayı değerleri hep `rakam` ile yazılır), `oyun.js`'teki hızlı bahis düğmeleri. Gösterim `binlik()` ile kalır, o zaten rakam yazar.
 - **Otomatik oylama:** `lib/handler.js` grup mesajında, grup başına dakikada bir (`denetimZamani`) `piyasaParasi()`'na bakar; tavana ulaşmışsa `rebornDuyur({ otomatik: true })` başlatır. Donmuş, susturulmuş, darbe ya da oylama süren grupta başlamaz. Otomatik oylamada kimseye özelden yazılmaz (sahibin kararı değil, grup etiketi yeter).
@@ -1835,7 +1836,7 @@ Bot sahibinin isteği: reborn atılsa bile para bir günde şişiyordu. Tavan `l
 Bot sahibinin isteği: tek adımlı oyunlar (`.bahis`, `.slot`, `.rulet`, `.kazı`, `.plinko`, `.crash`; panelde bunlar ve Şeker Fırtınası, Yıldırım Kalesi) XP yerine coin ya da mülkle de oynanır. Yazma `lib/stats.js:varlikBahsi()`'dir, tek transaction.
 
 - **WhatsApp:** `lib/kumar.js:varlikAyir()` argümanlardan `5 coin`, `coin 5`, `hepsi coin` ya da bir mülk adını (`ev`, `efsane dükkan`) ayırır, kalanı komutun kendi ayrıştırmasına gider (`.rulet 5 coin kırmızı`, `.bahis ev tura`). `kumarOyna({ varlik })` 500 XP şartını aramaz, kumar yasağı (iflas, hapis, tavan) yine işler.
-- **Karşı taraf botun coin bakiyesidir:** coin kaybı ona gider, kazanç ondan ödenir, yetmezse basılır (XP'deki `hazinedenOde` gibi). Coin bahsinde `floor(adet × çarpan)` döner. Mülk bahsinde değer mülkün coin fiyatıdır: çarpan 1 ve üstündeyse mülk kalır, `floor(değer × (çarpan − 1))` coin gelir; altındaysa mülk bota geçer (`mulkTasi`, birikmiş kira sahibine ödenir), `floor(değer × çarpan)` coin teselli döner. Beklenen dönüş XP oyunuyla aynıdır (aşağı yuvarlama dışında).
+- **Karşı taraf botun coin bakiyesidir:** coin kaybı ona gider, kazanç ondan ödenir, yetmezse basılır (XP'deki `hazinedenOde` gibi). Coin bahsinde `floor(adet × çarpan)` döner. Mülk bahsinde değer mülkün anlık coin fiyatıdır (`mulkAnlik`, Faz 123): çarpan 1 ve üstündeyse mülk kalır, `floor(değer × (çarpan − 1))` coin gelir; altındaysa mülk bota geçer (`mulkTasi`, birikmiş kira sahibine ödenir), `floor(değer × çarpan)` coin teselli döner. Beklenen dönüş XP oyunuyla aynıdır (aşağı yuvarlama dışında).
 - Hileli zar, ayarlı makine, sahip şansı ve reborn crash şansı işler; kumar karnesi, günlük tavan, nazar boncuğu ve kasa düşmesi işlemez (hepsi XP üzerindendir).
 - **Panel:** tek adımlı oyun kartında "Ne ile" seçimi (`para`: `xp`, `coin` ya da mülk kodu; yalnızca coini ya da mülkü olana çıkar, `mulkListesi`). Coinde bahis alanı adettir, Şeker Fırtınası ve Yıldırım Kalesi'nde bonus adedi katıyla çarpar; mülkle bonus alınmaz. Sonuç kartı `varlikSonucu` ile coin ve mülk yazar, animasyon XP oyunuyla aynıdır.
 - Donmuş ekonomide (Faz 105) kumar komutları ve panelde yeni el kapalı olduğu için varlık bahsi de kapalıdır.
@@ -1888,7 +1889,7 @@ Bot sahibinin şikâyeti: 5. reborn'daki grupta coinle kumarla 4-5 saatte 150.00
 - **SulyMarket** artık Suly varlığına bakar (Faz 73 "Anlık fiyat" maddesi).
 - **Coin fiyat katı** (`lib/coin.js:coinKati`, `katliCoin`; `lib/stats.js:coinFiyatKati`, dışa `coinFiyatKatiOku`): en zengin 10 üyenin (bot hariç, boş yer 0) ortalama coin serveti (coin + mülklerin taban coin fiyatı) / `COIN_REFERANS` (100), karekök, en az 1, onda bire yuvarlanır. 1.000 coinlik ortalamada x3,2, tek başına 150.000 coinde x12,2. Saklanmaz.
 - **Kata giren:** `.coinmarket` ürünleri (`coinMarketAl`) ve `.hacizall` (`topluHaciz`), mülk alışı (`mulkAl`), bakım (`bakimDurumu.gunluk`), `.süs` (`susAl`), çete üssü (`usYukselt`), müzayedenin açılışı (`asgariTeklif(mevcut, kat)`). Fonksiyonlar ödenen tutarı `fiyat` alanıyla döner, mesajlar onu yazar. Listeler (`.coinmarket`, `.mülk`, `.süs`, `.çete üs`, panelde Coin Market ve Emlak) katlı fiyatı ve kat 1'in üstündeyse katı yazar.
-- **Kata girmeyen:** kasa ve anahtar (ödülleri coin olduğu için kat beklentiyi bozardı; fiyatları yönetim panelinden ayarlanır), mülk kirası, satışı, servet ve hack/darbe değeri (taban fiyat). Mülk alışı pahalanınca kira tabandan hesaplandığı için mülk alımı coin yakar, bilerek.
+- **Kata girmeyen:** kasa ve anahtar (ödülleri coin olduğu için kat beklentiyi bozardı; fiyatları yönetim panelinden ayarlanır). Mülk kirası, satışı ve serveti Faz 123'ten beri kata girer (aşağıda); katın kendisi mülkleri taban fiyatla sayar.
 - `details` metinleri taban fiyatı yazar (yükleme anında hesaplanır, grup bilmez).
 
 ### Faz 111 — Kumarhanede 3D (yalnızca panel)
@@ -1952,6 +1953,14 @@ Bot sahibinin isteği: T5'in üstüne beş kasa, her biri bir öncekinden 50, 10
 - **Nadirlikler** (`lib/nft.js:NADIRLIK`, sıra mistik, ilahi, süper efsanevi, destansı, şirket, efsane, nadir, sıradan): yeni `ilahi` (40.000 Suly), `superefsane` (15.000), `destansi` (4.000); Suly'nin (mistik) fiyatı 100.000'e çıktı, en pahalı NFT olarak kalır. Tek mistik NFT Suly'dir.
 - **Kasa serisi** (`KASA_SERI`, 64-105, 42 NFT): 5 ilahi, 7 süper efsanevi, 9 destansı, 5 efsane, 8 nadir, 8 sıradan. Çizim `lib/nftResim.js`'teki piksel mahluktur; ilahi hale ve parıltı, süper efsanevi taç ve parıltı, destansı boynuz taşır. Galeri 9 sütundur.
 - Kasa sınıfları kumarhane ve sosyal CSS'te `t6…t10` ve `n-ilahi`, `n-superefsane`, `n-destansi` ile renklenir. Büyük fiyatlar her yerde `binlik` ile yazılır.
+
+### Faz 123 — Mülk anlık fiyattan, 999 desilyon tavan
+
+Bot sahibinin şikâyeti: kat x1,17 milyondayken 17 milyon coine alınan ev satışta ve kirada 15 coin sayılıyordu, efsaneviler "60 coin değerinde" görünüyordu.
+
+- **Anlık değer** `lib/ayarlar.js:mulkAnlik(mulk, kat, chat)`: alış fiyatıyla aynıdır (`katliCoin(mulkTaban(fiyat), kat)`), efsanevide konan `YUKSELTME_ADEDI` mülkün alış fiyatı. Kira (`kiraIsle` → `kiraHesapla`'nın `deger` argümanı), satış (`mulkSat`), sahibin haczi (`mulkHaciz`), `.servet`, panelin serveti (`panel/veri.js`), mülkle kumar (`varlikBahsi`) ve listeler (`.mülk`, panelde Emlak ve "Ne ile" seçimi) bunu kullanır. Kat düşerse değer de düşer: kira ve satış o anki fiyattandır, ödenen fiyat saklanmaz.
+- **Kat taban fiyatla hesaplanır** (`coinFiyatKati`): anlık değer katı, kat da değeri büyütüp kendini beslerdi. Bakım ücreti zaten katlıydı, değişmedi. Hack ve darbe mülkü yine adetle taşır, sıralama tabandandır.
+- **Tavan:** `PARA_TAVANI` 999 desilyon (9,99e35). `miktarlariCoz` `septilyon`, `oktilyon`, `nonilyon`, `desilyon` (İngilizce `septillion`…`decillion`) okur. Birimle çarpım rakam kaydırılarak yapılır (`carp`): 3 × 1e30 kayan noktada 3,0000000000000003e30 çıkıyordu. Bu büyüklükte son haneler yuvarlanır (Faz 96'daki gibi kabul edildi).
 
 ## Elle Doğrulama
 
@@ -2155,7 +2164,7 @@ Bot sahibinin isteği: T5'in üstüne beş kasa, her biri bir öncekinden 50, 10
 184. Bot çalışırken pm2 logunda `Closing session` ya da `SessionEntry` görünmez; yeniden istek döngüsünde "Bu cihaz mesajları çözemiyor" uyarısı ve cihaz JID'i çıkar, bot bu sırada komutlara cevap vermeye devam eder
 185. Sesli bir videoya yanıt verip `.seslisticker` → ⏳, sonra sticker gelir; telefonda üstünde hoparlör simgesi, dokununca ses çalar ve animasyonla aynı anda biter (10 sn'den uzun videoda ikisi de 10 sn); sessiz videoya → "bu videoda ses yok"; 30 sn'den uzun videoya → "çok uzun"
 186. `.kasa aç 5` birkaç kez → ara sıra "🟠 N Suly", `.kripto` bakiyesi o kadar artar; panelde Kasalar içerik listesinde Suly satırları
-187. `.devret @kişi 5 sekstilyon` (cüzdanda varsa) → çalışır, `.banka` 1 kentilyonun üstünü gösterir. Piyasa 999 sekstilyona ulaşınca ilk mesajlardan birinde "REBORN OYLAMASI" kendiliğinden gelir, özelden mesaj gitmez; herkes `hayır` derse "EKONOMİ DONDU": `.slot`, `.banka`, `.devret` "Ekonomi donmuş" der, mesaj yazınca `.profil` XP'si artmaz, `.servet` ve `.tüik` çalışır; panelde oyun ve hesap işlemi hata verir. Sahip `.reborn onay` ile oylama açar, kabul edilince ekonomi açılır
+187. `.devret @kişi 5 sekstilyon` (cüzdanda varsa) → çalışır, `.banka` 1 kentilyonun üstünü gösterir. Piyasa 999 desilyona ulaşınca ilk mesajlardan birinde "REBORN OYLAMASI" kendiliğinden gelir, özelden mesaj gitmez; herkes `hayır` derse "EKONOMİ DONDU": `.slot`, `.banka`, `.devret` "Ekonomi donmuş" der, mesaj yazınca `.profil` XP'si artmaz, `.servet` ve `.tüik` çalışır; panelde oyun ve hesap işlemi hata verir. Sahip `.reborn onay` ile oylama açar, kabul edilince ekonomi açılır
 188. `.slot 5 coin` → "+N coin" ya da "-5 coin", `.coinmarket` coini yazar; `.rulet ev kırmızı` → kazanınca "mülk sende kaldı, +15 coin", kaybedince ev bota geçer, `.mülk` bir eksik yazar; mülkü olmayan → "Hiç … yok". Panelde slotta "Ne ile" Coin seçip çevir → sonuç kartı coin yazar, XP değişmez; mülk seçip rulet → kart "Villa sende" ya da "kasaya gitti"; panelde mayın sayfasında "Ne ile" seçiminde mülk yok; Yıldırım Kalesi'nde coinle 🎁 Bonus al → sonuç kartındaki "🪙 önce → sonra" `.coinmarket`'teki coinle aynı, coin bitince otomatik çevirme "O kadar coinin yok" deyip durur, XP'ye geçmez
 189. Panelde 👥 Grup oyunları › Sisli Liman → Masa kur; üç kişi daha kendi telefonundan Masaya otur, kuran Oyunu başlat → herkes yalnızca kendi rolünü görür, geri sayım işler. Gece genel sohbet kapalı, kaçakçılar kendi kanalında konuşur; herkes seçince gün hemen gelir, ölen ve rolü yazılır. Gündüz oy verince sayılar görünür, en çok oy alan asılır, rolü açılır; kaçakçılar bitince "Liman kazandı", kazananların XP'si artar, akışta bülten. Sayfa yenilemeden 2 sn içinde öteki cihazlarda değişir; telefonda yatay taşma yok
 190. Panelde Mayın › Ne ile: Coin, bahis 100 → `.coinmarket` 100 coin eksik yazar, el "Bahis 100 coin"; kutu açıp ÇEK → kazanç coin olarak gelir, XP değişmez; blackjack'te coinle ✖️2 ÇİFT coin keser; Şeker Zinciri'nde coin seçilemez. Slotta çevirirken bulanık semboller akar, durunca üç sembol görünür
@@ -2165,7 +2174,7 @@ Bot sahibinin isteği: T5'in üstüne beş kasa, her biri bir öncekinden 50, 10
 194. `.çete üs` → beş seviye; çetesiz → "bir çetede değilsin"; `.çete üs yükselt` → 50 coin düşer, Depo olur, akışta bülten; `.çete` 💪 gücü 10 artmış gösterir; beşinci seviyeden sonra "en üst seviyede"
 195. `.müzayede` → haftanın unvanı, teklif yok; `.müzayede teklif 100` → coin düşer; başkası `.müzayede teklif 105` → "en az 110"; `.müzayede teklif 200` → ilk teklif sahibinin coini geri gelir; pazartesi `.müzayede` → "Geçen hafta X … aldı", kazananın `.profil`'inde unvan
 196. Grupta en çok Suly tutanın 50.000 Suly'si varken `.sulymarket` → "taban x…" satırı 4'ün altında, `.sulymarket al 11` güvenlik duvarını alır; birine 200.000 coin verilince SulyMarket fiyatları değişmez
-197. Birinin 150.000 coini varken `.coinmarket` → "📈 Coin fiyat katı: x12,2", ürünler katlı; `.mülk` evi 183 coin yazar, `.mülk al ev` 183 coin düşer, `.mülk sat ev` taban fiyattan öder; panelde Coin Market ve Emlak aynı fiyatları ve katı gösterir; coinler harcanınca kat düşer
+197. Birinin 150.000 coini varken `.coinmarket` → "📈 Coin fiyat katı: x12,2", ürünler katlı; `.mülk` evi 183 coin yazar, `.mülk al ev` 183 coin düşer, `.mülk sat ev` o anki 183 coinden öder (Faz 123); panelde Coin Market ve Emlak aynı fiyatları ve katı gösterir; coinler harcanınca kat düşer
 198. Panelde Rulet → ÇEVİR: 3D çark döner, top pistte koşar; sonuçta top yavaşlar, seke seke cebe girer, durduğu cep sonuç yazısındaki sayıdır, kazanınca cep parlar. Blackjack → MASAYA OTUR: kartlar ayakkabıdan sırayla uçar, krupiyenin ikinci kartı kapalı; KART yalnızca yeni kartı getirir, DUR'da kapalı kart çevrilir; ÇİFT'te fişler katlanır; BÖL'de kart yan ele kayar, sıradaki elin altı parlar; kazanınca fişler gelir. Sayfayı yenile → masa aynı halde. Telefonda yatay taşma yok; hareketi azalt açıkken eski 2D görünüm
 199. Panelde Kasalar › AÇ → sandık iner, sallanır, kapağı fırlar, ışık patlar; şerit akar, hızlıyken çizgiler görünür, yavaşlayınca bazen çizgiyi geçip geri döner; durunca ötekiler söner, sonuç kartı ışınlarla döne döne açılır; Geç sandıkta basılınca da hemen sonuca atlar. Telefonda sandık şeridin ortasında, yatay taşma yok
 200. Yönetim › Fiyat ve haklar'da hack hakkını 4 yap → 10 sn içinde özelden `.sulymarket` "hack hakkın: 4/4" yazar, `.help hack` "Günde 4 hack" der; soygun hakkını 1 yap → ikinci `.soygun` "1 soygun hakkın bitti"; coin market fiyatını %200 yap → `.coinmarket` ürünleri iki kat, kasalar aynı; mülk fiyatına 99 yaz → reddedilir; SulyMarket %50 → `.sulymarket` fiyatları yarıya iner
@@ -2177,3 +2186,4 @@ Bot sahibinin isteği: T5'in üstüne beş kasa, her biri bir öncekinden 50, 10
 206. `.coinmarket` → `.hacizall` taban 4500 coin (katlı) yazar; 100 coini olan üyeye `.hacizall` → mesajda "+ 15 coin", üyenin coini 85, alıcının coini artar
 207. İki grupta olan üye bota özelden `.sulymarket kullan rüşvet` → grupların adı ve id'si listelenir; `.sulymarket kullan rüşvet <grup id>` → o gruptaki dosyalar silinir (ya da "açık dosya yok"); `.sulymarket <grup id>` o grubun vitrinini, `.sulymarket al 9 <grup id>` o grubun Suly'siyle alır
 208. İki grupta olan, yalnızca birinde hackerı olan üye özelden `.hack` → iki grup da id'siyle listelenir, hackersiz grupta "bu grupta hacker yok"; o gruptaki birinin numarasıyla `.hack <numara>` → "hedefin olduğu grupta hackerın yok"
+209. Kat 1'in üstündeyken `.mülk` → efsaneviler "N coin değerinde" yazar, N konan 4 mülkün listedeki fiyatıdır; ev satınca `.mülk`'te yazan fiyatın kurun %90'ı kadar XP gelir, kira da o fiyattan birikir; `.devret @kişi 5 desilyon` tutarı okur

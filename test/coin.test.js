@@ -376,6 +376,24 @@ test('mülk: coinle alınır, kira birikir, 24 saatte durur, satınca %90 döner
   assert.deepEqual(mulkSat({ chatJid, userJid, mulk: ev, now: T }), { yok: true })
 })
 
+test('mülk anlık fiyattan sayılır: kira, satış ve efsanevi değer alış fiyatıyla büyür (Faz 123)', async () => {
+  const { mulkAnlik } = await import('../lib/ayarlar.js')
+  const { mulkCoz } = await import('../lib/mulk.js')
+  const chatJid = yeniGrup()
+  const userJid = 'a@s'
+  const ev = mulkBul('ev')
+  // İlk 10'un ortalaması 40.000 coin: kat sqrt(40.000 / 100) = 20, ev 15 × 20 = 300 coin.
+  coinAyarla({ chatJid, userJid: 'z@s', adet: 400_000 - 300 })
+  coinAyarla({ chatJid, userJid, adet: 300 })
+  assert.equal(mulkAl({ chatJid, userJid, mulk: ev, now: T }).fiyat, 300)
+  assert.equal(mulkAnlik(ev, 20, chatJid), 300)
+  assert.equal(mulkAnlik(mulkCoz(['efsane', 'ev']), 20, chatJid), 1200)
+  // Kira 300 coinin %2'si: saatte 6 coin × kur.
+  assert.equal(mulkDurumu({ chatJid, userJid, now: T + SAAT })[0].kira, 6_000_000)
+  addXp({ chatJid, userJid: BOT, amount: 1_000_000_000 })
+  assert.equal(mulkSat({ chatJid, userJid, mulk: ev, now: T + SAAT }).kazanc, bozdurmaDegeri(300, 1_000_000))
+})
+
 test('sahip mülke haciz koyar: değer kasaya girer, kira sahibinde kalır', () => {
   const chatJid = yeniGrup()
   const userJid = 'a@s'

@@ -15,7 +15,8 @@ import { BONUS_FIYATI as YILDIRIM_BONUS, yildirimCevir } from '../lib/yildirim.j
 import { AZAMI_KAT as ZINCIR_TAVAN, BOYUT, GIRIS_TABAN, hamleYap, ipucu, kodla, komsuMu, PAKETLER, paketCoz, SAHIP_SANS, tahtaKur } from '../lib/zincir.js'
 import { miktarlariCoz } from '../lib/sayi.js'
 import { getDb } from '../lib/db.js'
-import { bahisOyna, botHesabiMi, botHesabiniTani, coinCek, coinDurumu, coinOde, getStats, girisliCek, girisUcreti, kumarOde, mulkListesi, rebornSansiVar, sonReborn, varlikBahsi, xpCek } from '../lib/stats.js'
+import { mulkAnlik } from '../lib/ayarlar.js'
+import { bahisOyna, botHesabiMi, botHesabiniTani, coinCek, coinDurumu, coinFiyatKatiOku, coinOde, getStats, girisliCek, girisUcreti, kumarOde, mulkListesi, rebornSansiVar, sonReborn, varlikBahsi, xpCek } from '../lib/stats.js'
 import { MULKLER } from '../lib/mulk.js'
 import { desteKur, elDegeri, odemeCarpani } from '../games/blackjack.js'
 import { KUTU, mayinCarpani, mayinKur } from '../games/mayin.js'
@@ -675,7 +676,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     // Bahis seçimi (Faz 106): XP, coin ya da elindeki bir mülk.
     const varliklar = {
       coin: coinDurumu(h.chat, h.user).bakiye,
-      mulkler: mulkListesi(h.chat, h.user).map((m) => ({ ...m, mulk: MULKLER.find((x) => x.kod === m.kod) })).filter((m) => m.mulk),
+      mulkler: mulkListesi(h.chat, h.user).map((m) => ({ ...m, mulk: MULKLER.find((x) => x.kod === m.kod) })).filter((m) => m.mulk).map((m) => ({ ...m, deger: mulkAnlik(m.mulk, coinFiyatKatiOku(h.chat), h.chat) })),
     }
     return { xp, el: el ? gorunum(el) : null, sonuc, varliklar }
   }
