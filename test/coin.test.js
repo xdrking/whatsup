@@ -349,7 +349,7 @@ test('haciz sigortası .hacizall\'ı durdurur, sahibin .haciz\'ini durdurmaz', (
   assert.equal(sonra.kurbanlar.length, 1)
 })
 
-test('sigorta delici: sigortalıyı da haczeder, ücreti yalnızca delince alınır (Faz 124)', () => {
+test('sigorta delici: sigortalıyı da haczeder, ücret delinen sigortalı başına (Faz 124)', () => {
   const chatJid = yeniGrup()
   const alici = 'h@s'
   coinVer(chatJid, 's@s', 30)
@@ -360,27 +360,31 @@ test('sigorta delici: sigortalıyı da haczeder, ücreti yalnızca delince alın
 
   xpVer(chatJid, 's@s', 1000)
   xpVer(chatJid, 'a@s', 1000)
-  // İki ücret birden yoksa hiçbir şey olmaz (fiyatlar coin katıyla büyür, iki ürünün tabanı aynı).
-  coinAyarla({ chatJid, userJid: alici, adet: 60_000 })
-  assert.equal(topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s'], urun: haciz, delici, now: T }).yetersiz, true)
+  // Bütün sigortalılara yetecek coin yoksa hiçbir şey olmaz.
+  coinAyarla({ chatJid, userJid: alici, adet: 500_000 })
+  const yok = topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s'], urun: haciz, delici, now: T })
+  assert.equal(yok.yetersiz, true)
+  assert.equal(yok.sigortaliSayi, 1)
   assert.equal(getStats(chatJid, 's@s').xp, 1000)
 
-  coinAyarla({ chatJid, userJid: alici, adet: 40_000 })
+  coinAyarla({ chatJid, userJid: alici, adet: 500_000 })
   const s = topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s', 'a@s'], urun: haciz, delici, now: T })
   assert.deepEqual(s.sigortalilar, [])
   assert.equal(s.delindi, true)
   assert.deepEqual(s.kurbanlar.map((k) => [k.jid, k.delindi]), [['s@s', true], ['a@s', false]])
-  assert.equal(s.bakiye, 100_000 - s.fiyat)
+  assert.equal(s.delinen, 1)
+  assert.equal(s.bakiye, 1_000_000 - s.fiyat)
   assert.equal(getStats(chatJid, 's@s').xp, 500)
 
   // Sigortalı kimse yoksa delici ücreti alınmaz: yalnızca hacizall'ın kendi fiyatı düşer.
   const chat2 = yeniGrup()
-  coinAyarla({ chatJid: chat2, userJid: alici, adet: 100_000 })
+  coinAyarla({ chatJid: chat2, userJid: alici, adet: 1_000_000 })
   xpVer(chat2, 'a@s', 1000)
   const bos = topluHaciz({ chatJid: chat2, userJid: alici, kurbanlar: ['a@s'], urun: haciz, delici, now: T })
   assert.equal(bos.deliciBos, true)
-  assert.equal(bos.fiyat * 2, s.fiyat)
-  assert.equal(bos.bakiye, 100_000 - bos.fiyat)
+  // Delici tabanı hacizall'ın 5 katından fazla: tek sigortalı için ücret hacizall'ı katlar.
+  assert.ok(s.deliciBirim > 5 * bos.fiyat)
+  assert.equal(bos.bakiye, 1_000_000 - bos.fiyat)
 })
 
 test('mülk: coinle alınır, kira birikir, 24 saatte durur, satınca %90 döner', () => {

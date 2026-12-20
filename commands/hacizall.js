@@ -19,11 +19,11 @@ export default {
   details: t([
     `Herkesin bankasının %${HACIZ_BANKA_YUZDESI}'i ve cüzdanının %${HACIZ_CUZDAN_YUZDESI}'si senin cüzdanına, coininin %${HACIZ_COIN_YUZDESI}'i senin coinine geçer, taban ${urun.fiyat} coin düşer (coin fiyat katıyla çarpılır, \`.coinmarket\` yazar).`,
     'Soygun kalkanı korumaz, haciz sigortası korur. Botun kasasına dokunmaz. Alınacak para yoksa coin düşmez.',
-    `\`.hacizall delici\` sigortalıları da haczeder: taban ${delici.fiyat} coin daha düşer, ama yalnızca sigortalı biri gerçekten haczedilirse.`,
+    `\`.hacizall delici\` sigortalıları da haczeder: delinen her sigortalı başına taban ${delici.fiyat} coin daha düşer (katlı). Baştan bütün sigortalılara yetecek coin gerekir, yalnızca gerçekten haczedilenler için alınır.`,
   ], [
     `${HACIZ_BANKA_YUZDESI}% of everyone's bank and ${HACIZ_CUZDAN_YUZDESI}% of their wallet go to your wallet, ${HACIZ_COIN_YUZDESI}% of their coins go to your coins, base ${urun.fiyat} coins are spent (times the coin price multiplier, see \`.coinmarket\`).`,
     'A robbery shield doesn\'t protect, seizure insurance does. The bot\'s treasury is untouched. If there is nothing to seize, no coins are spent.',
-    `\`.seizeall breaker\` seizes insured members too: base ${delici.fiyat} more coins, but only if an insured member is actually seized.`,
+    `\`.seizeall breaker\` seizes insured members too: base ${delici.fiyat} more coins (multiplied) per insured member seized. You need enough for every insured member up front; only those actually seized are charged.`,
   ]),
   category: 'ekonomi',
   cooldown: 30,
@@ -40,7 +40,10 @@ export default {
       const deliciIste = args.some((a) => DELICI_ADLARI.includes(a.toLocaleLowerCase('tr')))
       const s = topluHaciz({ chatJid: from, userJid: sender, kurbanlar, urun, delici: deliciIste ? delici : null })
       if (!s) return await yaz(t('⚖️ İcra dairesi kapalı, sonra dene.', '⚖️ The enforcement office is closed, try later.'))
-      if (s.yetersiz) return await yaz(t(`⚖️ ${binlik(s.fiyat)} coin gerekiyor. Senin coinin: ${binlik(s.bakiye)}`, `⚖️ You need ${binlik(s.fiyat)} coins. You have: ${binlik(s.bakiye)}`))
+      if (s.yetersiz) {
+        const not = s.sigortaliSayi ? t(` (${s.sigortaliSayi} sigortalı × ${binlik(s.deliciBirim)} coin delici dahil)`, ` (incl. breaker ${s.sigortaliSayi} insured × ${binlik(s.deliciBirim)} coins)`) : ''
+        return await yaz(t(`⚖️ ${binlik(s.fiyat)} coin gerekiyor${not}. Senin coinin: ${binlik(s.bakiye)}`, `⚖️ You need ${binlik(s.fiyat)} coins${not}. You have: ${binlik(s.bakiye)}`))
+      }
       if (s.hedefYok) return await yaz(t('⚖️ Haczedilecek para yok. Coinin harcanmadı.', '⚖️ There is no money to seize. Your coins were not spent.'))
 
       await yaz(
