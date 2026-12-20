@@ -421,7 +421,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 118 (tamam):** yönetim sahibe XP, coin ve kasa verebilir, alamaz. Faz 117 bölümüne işlendi.
 - **Faz 119 (tamam):** T6-T10 kasalar, yeni NFT nadirlikleri ve kasa serisi; Suly NFT'si yalnızca T9 ve T10'dan. Ayrıntı aşağıda.
 - **Faz 120 (tamam):** `.hacizall` 50 kat pahalı, coinin %15'ini de alır. Faz 36 bölümüne işlendi.
-- **Faz 121+:** yeni komutlar, her biri ayrı adım
+- **Faz 121 (tamam):** özelden `.sulymarket` birden çok ortak grupta grup id'siyle çalışır. Faz 73 bölümüne işlendi.
+- **Faz 122+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1554,7 +1555,7 @@ Kurallar `lib/sulymarket.js` ve `lib/nft.js`'te saftır, NFT çizimi `lib/nftRes
 
 - **Suly ile satılır, ödenen Suly yanar.** 1 coin kabaca `REFERANS_KUR / BTC doları` Suly eder (BTC 100.000 dolarken 23).
 - **Anlık fiyat (Faz 75, Faz 110'da değişti):** `URUNLER` ve `NADIRLIK` fiyatları tabandır, satışta `marketKati()` ile çarpılır (`katliFiyat`, yukarı yuvarlanır). Kat, en zengin 10 üyenin (bot hariç, boş yer 0 sayılır) ortalama Suly'sinin `SULY_REFERANS`'a (400) oranının kareköküdür, en az 1. Önceden toplam `.servet`'e bakıyordu: coinle kumar coini bollaştırınca kat binlere çıktı, 50.000 Suly'si olan güvenlik duvarı alamadı (bot sahibinin şikâyeti). Artık coin, XP ve enflasyon fiyatı etkilemez, yalnızca Suly biriktirmek büyütür; karekök olduğu için Suly biriktiren her zaman daha çok alır. Muhbir ücreti de aynı katladır. Kat saklanmaz, her okumada hesaplanır (`karaborsaKati`). `.sulymarket`, `.nft` ve panel aynı katı gösterir. Panel botu `ayar.bot_jid`'den tanır (`hazineyiTani`) ve bunu her oyuncu isteğinin başında yapar (`panel/sunucu.js:oyuncuIsle`): tanımazsa botun Suly'si en zenginlere girer, fiyatlar şişer (`test/panelkat.test.js`).
-- **Özelden alışveriş:** kişinin botla tek ortak grubu varsa çalışır (`lib/ozel.js`).
+- **Özelden alışveriş:** kişinin botla tek ortak grubu varsa o grupta çalışır (`lib/ozel.js`). Birden çok ortak grubu varsa komutun herhangi bir yerine grup id'si yazılır (`@g.us` eki isteğe bağlı, Faz 121): `.sulymarket kullan rüşvet 1203…@g.us`; yazılmazsa bot grupların adını ve id'sini listeler. Id `args`'tan ve `text`'ten çıkarılır (`baglam`), yalnızca kişinin ortak gruplarından biriyle eşleşen sözcük id sayılır, `al 2 3` gibi sayılar karışmaz.
 - **Hackerlar (Faz 76, bot sahibinin kararı):** çaylak 50, usta 160, kara şapka 450, elit 900, zero-day 1800 Suly (taban). `HACKERLAR` zayıftan güçlüye sıralıdır: hacker yazılmazsa en güçlüsü kullanılır, `.vurgun`'da da en güçlüsü harcanır (`HACKER_PUANI`). Yeni hacker sona, öncekinden pahalı ve şanslı yazılır, `test/sulymarket.test.js` denetler. `URUNLER`'de yeni hackerlar listenin sonundadır (17, 18): numara kaymasın.
 - **`.hack`:** yalnızca özelden. Argümansız yazınca hacker'ı olana hedeflerin kimliğini listeler, grupta `.id @kişi` yazıp hedefini belli etmesin. Çalınan para hackleyenin **bankasına** girer, coin, mülk (`mulkTasi`) ve NFT ona geçer; toplam değişmez, XP basılmaz. Engeller (duvar, korunma, hak, hapis, boş hedef) hacker'ı yakmaz. Başarıda kimlik gizlidir, duyuruda yazılmaz. Başarısızlıkta VPN yoksa 2 saat hapis ve grupta teşhir (VPN kuralı Faz 74'te). Günde 2 hack, kurban 12 saat korunur. Bot hacklenemez. `.market` kalkanı ve sigorta korumaz, yalnızca duvar korur. Duyuru susturulmuş gruba gitmez.
 - **Silah çetenindir:** üye ayrılınca cephanelikte kalır, çete kapanınca silinir. Güç = üye başı 5 + silahlar. Silah gücü üyelerin tekli `.soygun` şansına en çok 10 puan ekler (`soygunBonusu`), `.soygun herkes`'e eklenmez.
@@ -2173,3 +2174,4 @@ Bot sahibinin isteği: T5'in üstüne beş kasa, her biri bir öncekinden 50, 10
 204. Yönetici sahibin üye kartında XP ver 1000 → `.profil` artar; coin ver 5 ve T1 kasa ver 2 → gelir; eksi tutar → "Bu kişi bot sahibi"; herkese +1000 XP toplu işlem sahibe de gider
 205. `.kasa` → 10 tier, T6 Elmas 10.000 coin; `.coinmarket` T10'u 30.000.000.000.000 coin yazar; `.coinmarket kasa 6` → coin düşer, `.kasa aç 6` → ödül, hiç kart çıkmaz; gecelik anahtar ve kumar düşmesi hiç T6+ vermez; `.nft` galerisi 105 kutu, `.nft 64` İlahi kartı; panelde Kasalar T6-T10'u kendi rengiyle gösterir
 206. `.coinmarket` → `.hacizall` taban 4500 coin (katlı) yazar; 100 coini olan üyeye `.hacizall` → mesajda "+ 15 coin", üyenin coini 85, alıcının coini artar
+207. İki grupta olan üye bota özelden `.sulymarket kullan rüşvet` → grupların adı ve id'si listelenir; `.sulymarket kullan rüşvet <grup id>` → o gruptaki dosyalar silinir (ya da "açık dosya yok"); `.sulymarket <grup id>` o grubun vitrinini, `.sulymarket al 9 <grup id>` o grubun Suly'siyle alır

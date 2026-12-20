@@ -18,17 +18,49 @@ import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
-import { ayarDeger } from '../lib/ayarlar.js'
+import { ayarDeger, grupBaglaminiAyarla } from '../lib/ayarlar.js'
 
 const KAPALI = t('🕶️ Satıcı ortadan kayboldu, sonra dene.', '🕶️ The dealer vanished, try later.')
 
 const urunSatiri = (u, kat) => `${URUNLER.indexOf(u) + 1}. ${u.ad} — ${binlik(katliFiyat(u.fiyat, kat))} Suly _(${urunNotu(u)})_`
 
-/** Özelden yazılınca kişinin tek ortak grubu kullanılır; birden çoksa hangisi olduğu bilinemez. */
-async function baglam({ sock, from, sender, parsed }) {
-  if (parsed.isGroup) return { chatJid: from, userJid: sender }
+/**
+ * Özelden yazılınca kişinin tek ortak grubu kullanılır. Birden çok grubu varsa komuta grup id'si eklenir
+ * (`.sulymarket kullan rüşvet 1203…@g.us`, `@g.us` yazılmasa da olur); id `args`'tan ve `text`'ten çıkarılır.
+ * @returns {Promise<{ b?: { chatJid: string, userJid: string }, gruplar?: string[], args: string[], text: string }>}
+ */
+async function baglam({ sock, from, sender, parsed, args, text }) {
+  if (parsed.isGroup) return { b: { chatJid: from, userJid: sender }, args, text }
   const uyelikler = await ozelUyelikler(sock, parsed)
-  return uyelikler.length === 1 ? uyelikler[0] : null
+  if (uyelikler.length === 1) return { b: uyelikler[0], args, text }
+  const grupMu = (a) => uyelikler.find((u) => u.chatJid === a || u.chatJid === `${a}@g.us`)
+  const yazilan = args.find(grupMu)
+  if (!yazilan) return { gruplar: uyelikler.map((u) => u.chatJid), args, text }
+  const b = grupMu(yazilan)
+  grupBaglaminiAyarla(b.chatJid)
+  return {
+    b,
+    args: args.filter((a) => a !== yazilan),
+    text: String(text || '').split(/\s+/).filter((a) => a !== yazilan).join(' '),
+  }
+}
+
+/** Birden çok ortak grubu olana grupların adı ve id'si. */
+async function grupSecMetni(sock, gruplar) {
+  const satirlar = []
+  for (const jid of gruplar) {
+    const ad = (await groupMetadata(sock, jid).catch((err) => {
+      logger.warn({ err, jid }, t('Grup adı alınamadı', 'Could not get group name'))
+      return null
+    }))?.subject
+    satirlar.push(`• ${ad || jid}\n  \`${jid}\``)
+  }
+  return [
+    t('🕶️ Botla birden çok ortak grubun var. Komutun sonuna grup id\'sini ekle:', '🕶️ You share more than one group with the bot. Add the group id at the end of the command:'),
+    ...satirlar,
+    '',
+    t(`Örnek: \`.sulymarket kullan rüşvet ${gruplar[0]}\``, `Example: \`.sulymarket use bribe ${gruplar[0]}\``),
+  ].join('\n')
 }
 
 function vitrin(d) {
@@ -217,7 +249,7 @@ export default {
   usage: t('.sulymarket  —  .sulymarket al <no> [adet]  —  .sulymarket kullan firar|kimlik|rüşvet|pasaport  —  .sulymarket kullan çilingir|emp|ihbar @kişi  —  özelden: kullan casus|mantık <kimlik>, kullan korsan <mesaj>', '.sulymarket  —  .sulymarket buy <no> [amount]  —  .sulymarket use escape|id|bribe|passport  —  .sulymarket use lockpick|emp|tip @user  —  in private: use spy|logic <id>, use pirate <message>'),
   details: t([
     'Fiyatlar anlıktır: grubun en zengin 10 üyesinin serveti büyüdükçe artar, taban fiyatın altına inmez. NFT ve muhbir de aynı.',
-    'Her şey Suly ile satılır, ödenen Suly yanar. Bota özelden de yazabilirsin: ne aldığını kimse görmez.',
+    'Her şey Suly ile satılır, ödenen Suly yanar. Bota özelden de yazabilirsin: ne aldığını kimse görmez. Botla birden çok ortak grubun varsa komutun sonuna grup id\'sini ekle (`.sulymarket kullan rüşvet 1203…@g.us`).',
     'Silahlar çetenin cephaneliğine girer ve orada kalır: baskında güç, üyelere soygunda ek şans verir.',
     'Hacker aldıktan sonra bota *özelden* `.hack` yaz. VPN sonraki saldırıda harcanır: başarıda izini siler, yakalanınca hapse girmezsin.',
     '`.sulymarket kullan kimlik` 1 saatlik maske takar: o sürede özelden `.soygun <kimlik>` yazınca grupta "Maskeli" görünürsün.',
@@ -231,7 +263,7 @@ export default {
     `Hileli zar alındığı an başlar: süresi boyunca tek elde biten kumarda (bahis, slot, rulet, kazı, plinko, crash; panelde de) kaybeden el %${ZAR_SANSI} olasılıkla yeniden atılır. Bitmeden yenisi alınmaz.`,
   ], [
     'Prices are live: they rise as the group\'s 10 richest members get richer, never below the base price. NFTs and the informant too.',
-    'Everything is sold for Suly, the Suly paid is burned. You can also DM the bot: nobody sees what you buy.',
+    'Everything is sold for Suly, the Suly paid is burned. You can also DM the bot: nobody sees what you buy. If you share more than one group with the bot, add the group id at the end (`.sulymarket use bribe 1203…@g.us`).',
     'Weapons go into your gang\'s armory and stay there: power in raids, extra robbery chance for members.',
     'After buying a hacker, DM the bot `.hack`. A VPN is used on your next attack: on success it wipes your trail, if caught you skip jail.',
     '`.sulymarket use id` puts on a 1-hour mask: during it, DM `.rob <id>` and you show up as "Masked" in the group.',
@@ -248,12 +280,13 @@ export default {
   cooldown: 5,
   ownerOnly: false,
 
-  async execute({ sock, msg, from, sender, args, text, parsed }) {
+  async execute({ sock, msg, from, sender, args: hamArgs, text: hamText, parsed }) {
     const yaz = (text, mentions = []) => sock.sendMessage(from, { text, mentions }, { quoted: msg })
 
     try {
-      const b = await baglam({ sock, from, sender, parsed })
-      if (!b) return await yaz(t('🕶️ Özelden yalnızca botla tek ortak grubun varsa çalışır. Grupta yaz.', '🕶️ In private it only works if you share exactly one group with the bot. Write in the group.'))
+      const { b, gruplar, args, text } = await baglam({ sock, from, sender, parsed, args: hamArgs, text: hamText })
+      if (gruplar?.length) return await yaz(await grupSecMetni(sock, gruplar))
+      if (!b) return await yaz(t('🕶️ Botla ortak grubun yok.', '🕶️ You share no group with the bot.'))
 
       const islem = trLower(args[0] || '')
       if (['al', 'satınal', 'satinal', 'buy'].includes(islem)) {
