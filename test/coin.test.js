@@ -387,6 +387,24 @@ test('sigorta delici: sigortalıyı da haczeder, ücret delinen sigortalı baş�
   assert.equal(bos.bakiye, 1_000_000 - bos.fiyat)
 })
 
+test('.hacizall kişi başı 12 saatte bir: coini olsa da hakkı dolmadan kullanamaz (Faz 125)', () => {
+  const chatJid = yeniGrup()
+  const alici = 'h@s'
+  const haciz = urun('topluHaciz')
+  coinAyarla({ chatJid, userJid: alici, adet: 1_000_000 })
+  xpVer(chatJid, 'a@s', 1000)
+  const uygula = (now) => topluHaciz({ chatJid, userJid: alici, kurbanlar: ['a@s'], urun: haciz, now })
+
+  // Haczedilecek para yokken hak yanmaz.
+  assert.deepEqual(topluHaciz({ chatJid, userJid: alici, kurbanlar: ['bos@s'], urun: haciz, now: T }), { hedefYok: true })
+  const ilk = uygula(T)
+  assert.equal(ilk.kurbanlar.length, 1)
+  const coin = ilk.bakiye
+  assert.deepEqual(uygula(T + 11 * SAAT), { bekle: T + 12 * SAAT })
+  assert.equal(coinDurumu(chatJid, alici).bakiye, coin)
+  assert.ok(uygula(T + 12 * SAAT).kurbanlar)
+})
+
 test('mülk: coinle alınır, kira birikir, 24 saatte durur, satınca %90 döner', () => {
   const chatJid = yeniGrup()
   const userJid = 'a@s'

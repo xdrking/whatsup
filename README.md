@@ -549,7 +549,7 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 | `.servet` | Cüzdan, banka, coin, mülk, hisse, yatırım ve borçlarla net servet. `.servet top` gerçek zengin sıralaması |
 | `.mülk` | Mülkleri ve kiranı gösterir; `.mülk al ev`, `.mülk sat ev`, `.mülk topla` |
 | `.mülk yükselt dükkan [1-4]` | Aynı mülkten 4 tanesi kesin, daha azı tanesi %25 şansla Efsanevi Dükkan verir; tutmazsa konanlar yanar |
-| `.hacizall` | 4500 coin (taban) karşılığı toplu haciz yapar |
+| `.hacizall` | 4500 coin (taban) karşılığı toplu haciz yapar; kişi başı 12 saatte bir |
 | `.hacizall delici` | sigortalıları da haczeder; delinen her sigortalı başına 25.000 coin daha (taban) |
 
 | No | Ürün | Fiyat |
