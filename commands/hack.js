@@ -70,17 +70,34 @@ async function duyur(sock, { chatJid, userJid }, kurban, s) {
   }
 }
 
+const elindeVar = (u) => u.hackerlar.length > 0 || u.fidye
+
+/**
+ * Bütün ortak gruplar listelenir: hacker grubun kendi envanterindedir, hackersiz grup da görünsün ki
+ * kişi "öbür grubum nerede" demesin. Birden çok grupta id de yazılır, hedef iki grupta birden olabilir.
+ */
 async function liste(sock, gruplar) {
   const satirlar = [t('💻 *Hack terminali*', '💻 *Hack terminal*'), '']
-  for (const { chatJid, userJid, hackerlar, fidye } of gruplar) {
-    const metadata = await groupMetadata(sock, chatJid)
-    satirlar.push(`*${metadata.subject || chatJid}*`, `🎒 ${[...hackerlar.map((h) => h.kod), ...(fidye ? ['fidye'] : [])].map((kod) => urunKoduyla(kod).ad).join(', ')}`)
-    for (const jid of digerUyeler(metadata, userJid).filter((j) => !botHesabiMi(j))) {
+  const cok = gruplar.length > 1
+  for (const u of gruplar) {
+    const metadata = await groupMetadata(sock, u.chatJid)
+    satirlar.push(`*${metadata.subject || u.chatJid}*${cok ? `  \`${u.chatJid}\`` : ''}`)
+    if (!elindeVar(u)) {
+      satirlar.push(t('🎒 Bu grupta hacker yok. `.sulymarket` (özelden grup id\'siyle: `.sulymarket <grup id>`)', '🎒 No hacker in this group. `.sulymarket` (in private with the group id: `.sulymarket <group id>`)'), '')
+      continue
+    }
+    satirlar.push(`🎒 ${[...u.hackerlar.map((h) => h.kod), ...(u.fidye ? ['fidye'] : [])].map((kod) => urunKoduyla(kod).ad).join(', ')}`)
+    for (const jid of digerUyeler(metadata, u.userJid).filter((j) => !botHesabiMi(j))) {
       satirlar.push(`• ${displayName(jid)} — \`${jid.endsWith('@lid') ? jid : jid.split('@')[0]}\``)
     }
     satirlar.push('')
   }
-  return [...satirlar, KULLANIM, t('Hacker yazmazsan elindeki en iyisi kullanılır.', 'If you don\'t name a hacker, your best one is used.')].join('\n')
+  return [
+    ...satirlar,
+    KULLANIM,
+    t('Hacker yazmazsan elindeki en iyisi kullanılır.', 'If you don\'t name a hacker, your best one is used.'),
+    ...(cok ? [t('Hedef birden çok grubundaysa sonuna grup id\'sini ekle.', 'If the target is in more than one of your groups, add the group id at the end.')] : []),
+  ].join('\n')
 }
 
 export default {
@@ -124,8 +141,7 @@ export default {
           hackerlar: hackerlarim(u.chatJid, u.userJid),
           fidye: Boolean(karaborsaDurumu(u)?.envanter.some((e) => e.kod === 'fidye')),
         }))
-        .filter((u) => u.hackerlar.length || u.fidye)
-      if (!gruplar.length) return await yaz(t('💻 Elinde hacker ya da fidye yazılımı yok. `.sulymarket`\'ten al.', '💻 You have no hacker or ransomware. Buy one in `.sulymarket`.'))
+      if (!gruplar.some(elindeVar)) return await yaz(t('💻 Hiçbir grubunda hacker ya da fidye yazılımı yok. `.sulymarket`\'ten al.', '💻 You have no hacker or ransomware in any group. Buy one in `.sulymarket`.'))
 
       if (!args.length) return await yaz(await liste(sock, gruplar))
 
@@ -135,8 +151,14 @@ export default {
       const kimlik = numaraCoz(args.filter((a) => a !== hackerArg && a !== grupArg).join(' '))
       if (!kimlik) return await yaz(KULLANIM)
 
-      const adaylar = await ozelHedefler(sock, gruplar, kimlik, grupArg ? grupIdCoz(grupArg) : null)
-      if (!adaylar.length) return await yaz(HEDEF_YOK)
+      const grup = grupArg ? grupIdCoz(grupArg) : null
+      const adaylar = await ozelHedefler(sock, gruplar.filter(elindeVar), kimlik, grup)
+      if (!adaylar.length) {
+        // Hedef var ama o grupta hacker yoksa bunu söyle, "kimlik bulunamadı" yanıltır.
+        const hackersiz = await ozelHedefler(sock, gruplar.filter((u) => !elindeVar(u)), kimlik, grup)
+        if (hackersiz.length) return await yaz(t('💻 Hedefin olduğu grupta hackerın yok. Hacker grubun kendi envanterindedir: o grupta `.sulymarket`\'ten al.', '💻 You have no hacker in the target\'s group. Hackers belong to each group\'s inventory: buy one there in `.sulymarket`.'))
+        return await yaz(HEDEF_YOK)
+      }
       if (adaylar.length > 1) return await yaz(cokGrupMetni(adaylar))
 
       const [a] = adaylar
