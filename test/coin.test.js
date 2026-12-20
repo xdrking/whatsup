@@ -36,7 +36,7 @@ test('binlik: tutarlar noktayla ayrılır', () => {
 
 test('coin ürünleri 3 coinden pahalıdır, efekt ürünleri 150 coini geçmez', () => {
   assert.ok(COIN_URUNLERI.every((u) => u.fiyat >= 3))
-  assert.ok(COIN_URUNLERI.filter((u) => !u.unvan && !u.topluHaciz).every((u) => u.fiyat <= 150))
+  assert.ok(COIN_URUNLERI.filter((u) => !u.unvan && !u.topluHaciz && !u.sigortaDelici).every((u) => u.fiyat <= 150))
   assert.equal(urun('topluHak').fiyat, 6)
 })
 
@@ -119,8 +119,8 @@ test('coin market: ürün etkisi yazılır, coin düşer', () => {
   assert.deepEqual(coinMarketAl({ chatJid, userJid, urun: unvan, now: T }), { zatenVar: true })
 
   assert.deepEqual(
-    coinMarketAl({ chatJid, userJid, urun: COIN_URUNLERI.at(-1), now: T }),
-    { yetersiz: true, bakiye: 6, fiyat: COIN_URUNLERI.at(-1).fiyat },
+    coinMarketAl({ chatJid, userJid, urun: COIN_URUNLERI.findLast((u) => u.unvan), now: T }),
+    { yetersiz: true, bakiye: 6, fiyat: COIN_URUNLERI.findLast((u) => u.unvan).fiyat },
   )
 })
 
@@ -157,7 +157,7 @@ test('toplu haciz: banka %45, cüzdan %50 alıcıya geçer, kalkan korumaz', () 
 
   const s = uygula(['a@s', 'kalkanli@s'])
 
-  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 1450, coin: 15 }, { jid: 'kalkanli@s', miktar: 350, coin: 0 }])
+  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 1450, coin: 15, delindi: false }, { jid: 'kalkanli@s', miktar: 350, coin: 0, delindi: false }])
   assert.equal(s.toplam, 1800)
   assert.equal(s.coinToplam, 15)
   assert.equal(getStats(chatJid, alici).xp, 1800)
@@ -339,7 +339,7 @@ test('haciz sigortası .hacizall\'ı durdurur, sahibin .haciz\'ini durdurmaz', (
   const s = topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s', 'a@s'], urun: haciz, now: T })
 
   assert.deepEqual(s.sigortalilar, ['s@s'])
-  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 500, coin: 0 }])
+  assert.deepEqual(s.kurbanlar, [{ jid: 'a@s', miktar: 500, coin: 0, delindi: false }])
   assert.equal(getStats(chatJid, 's@s').xp, 1000)
   assert.equal(hacizEt({ chatJid, userJid: 's@s', miktar: 100, now: T }).xp, 900)
 
@@ -347,6 +347,40 @@ test('haciz sigortası .hacizall\'ı durdurur, sahibin .haciz\'ini durdurmaz', (
   coinAyarla({ chatJid, userJid: alici, adet: 30_000 })
   const sonra = topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s'], urun: haciz, now: T + 4 * GUN })
   assert.equal(sonra.kurbanlar.length, 1)
+})
+
+test('sigorta delici: sigortalıyı da haczeder, ücreti yalnızca delince alınır (Faz 124)', () => {
+  const chatJid = yeniGrup()
+  const alici = 'h@s'
+  coinVer(chatJid, 's@s', 30)
+  coinMarketAl({ chatJid, userJid: 's@s', urun: urun('sigortaMs'), now: T })
+  const haciz = urun('topluHaciz')
+  const delici = urun('sigortaDelici')
+  assert.deepEqual(coinMarketAl({ chatJid, userJid: alici, urun: delici, now: T }), { satilmaz: true })
+
+  xpVer(chatJid, 's@s', 1000)
+  xpVer(chatJid, 'a@s', 1000)
+  // İki ücret birden yoksa hiçbir şey olmaz (fiyatlar coin katıyla büyür, iki ürünün tabanı aynı).
+  coinAyarla({ chatJid, userJid: alici, adet: 60_000 })
+  assert.equal(topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s'], urun: haciz, delici, now: T }).yetersiz, true)
+  assert.equal(getStats(chatJid, 's@s').xp, 1000)
+
+  coinAyarla({ chatJid, userJid: alici, adet: 40_000 })
+  const s = topluHaciz({ chatJid, userJid: alici, kurbanlar: ['s@s', 'a@s'], urun: haciz, delici, now: T })
+  assert.deepEqual(s.sigortalilar, [])
+  assert.equal(s.delindi, true)
+  assert.deepEqual(s.kurbanlar.map((k) => [k.jid, k.delindi]), [['s@s', true], ['a@s', false]])
+  assert.equal(s.bakiye, 100_000 - s.fiyat)
+  assert.equal(getStats(chatJid, 's@s').xp, 500)
+
+  // Sigortalı kimse yoksa delici ücreti alınmaz: yalnızca hacizall'ın kendi fiyatı düşer.
+  const chat2 = yeniGrup()
+  coinAyarla({ chatJid: chat2, userJid: alici, adet: 100_000 })
+  xpVer(chat2, 'a@s', 1000)
+  const bos = topluHaciz({ chatJid: chat2, userJid: alici, kurbanlar: ['a@s'], urun: haciz, delici, now: T })
+  assert.equal(bos.deliciBos, true)
+  assert.equal(bos.fiyat * 2, s.fiyat)
+  assert.equal(bos.bakiye, 100_000 - bos.fiyat)
 })
 
 test('mülk: coinle alınır, kira birikir, 24 saatte durur, satınca %90 döner', () => {

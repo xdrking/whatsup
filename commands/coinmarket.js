@@ -80,6 +80,7 @@ export default {
         const urun = COIN_URUNLERI[Number(args[1]) - 1]
         if (!urun) return await yaz(t(`🪙 Ürün numarası yaz: \`.coinmarket al 1\` (1-${COIN_URUNLERI.length})`, `🪙 Write an item number: \`.coinmarket buy 1\` (1-${COIN_URUNLERI.length})`))
 
+        if (urun.sigortaDelici) return await yaz(t(`🗡️ Bu ürün satın alınmaz, \`.hacizall delici\` yazınca hacizle birlikte düşer; kimse sigortalı değilse alınmaz.`, `🗡️ This item isn\'t bought, typing \`.seizeall breaker\` spends it with the seizure; it isn\'t charged if nobody is insured.`))
         if (urun.topluHaciz) return await yaz(t(`⚖️ Bu ürün satın alınmaz, \`.hacizall\` yazınca ${katliCoin(coinMarketTaban(urun.fiyat), coinFiyatKatiOku(from))} coin düşer ve hemen işler.`, `⚖️ This item isn\'t bought, typing \`.seizeall\` spends ${katliCoin(coinMarketTaban(urun.fiyat), coinFiyatKatiOku(from))} coins and works right away.`))
 
         const s = coinMarketAl({ chatJid: from, userJid: sender, urun })

@@ -301,7 +301,7 @@ const ISLEMLER = {
   'coinmarket-al': ({ chat, user }, { urun: no }) => {
     const urun = COIN_URUNLERI[Number(no) - 1]
     if (!urun) return hata(t('Böyle bir ürün yok.', 'No such item.'))
-    if (urun.topluHaciz) return hata(t('Bu ürün satın alınmaz, WhatsApp\'ta .hacizall yazınca işler.', 'This item is not bought here, it works when you type .seizeall on WhatsApp.'))
+    if (urun.topluHaciz || urun.sigortaDelici) return hata(t('Bu ürün satın alınmaz, WhatsApp\'ta .hacizall yazınca işler.', 'This item is not bought here, it works when you type .seizeall on WhatsApp.'))
     const s = coinMarketAl({ chatJid: chat, userJid: user, urun })
     if (!s) return hata(t('Coin market şu an kapalı.', 'The coin market is closed right now.'))
     if (s.zatenVar) return hata(t('Bu unvan zaten sende.', 'You already have this title.'))

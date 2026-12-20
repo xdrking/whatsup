@@ -232,7 +232,7 @@ export function coinMarketSayfasi(veri) {
   ${cm.kat > 1 ? satir('📈', t('Fiyat katı', 'Price multiplier'), `x${sayi.format(cm.kat)}`) : ''}
   <div class="market-liste">${COIN_URUNLERI.map((u, i) => h`<form class="market-urun" method="post" action="/oyun/islem">${gizli(chat, 'coinmarket', 'coinmarket-al', i + 1)}
     <span>${u.ad.replace(/`/g, '')}</span>
-    ${u.topluHaciz ? h`<small>${t('WhatsApp\'ta .hacizall', '.seizeall on WhatsApp')}</small>` : h`<button class="${coin >= katliCoin(coinMarketTaban(u.fiyat), cm.kat) ? '' : 'ikincil'}">🪙 ${sayi.format(katliCoin(coinMarketTaban(u.fiyat), cm.kat))}</button>`}
+    ${u.topluHaciz || u.sigortaDelici ? h`<small>${u.sigortaDelici ? t('WhatsApp\'ta .hacizall delici', '.seizeall breaker on WhatsApp') : t('WhatsApp\'ta .hacizall', '.seizeall on WhatsApp')}</small>` : h`<button class="${coin >= katliCoin(coinMarketTaban(u.fiyat), cm.kat) ? '' : 'ikincil'}">🪙 ${sayi.format(katliCoin(coinMarketTaban(u.fiyat), cm.kat))}</button>`}
   </form>`)}</div>
   <p class="not">${t(h`Coinin yoksa <a href="${hesapLink(chat, 'coin')}">🪙 Coin borsası</a>ndan al.`, h`No coins? Get some at the <a href="${hesapLink(chat, 'coin')}">🪙 Coin exchange</a>.`)}</p>
 </section>

@@ -550,6 +550,7 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 | `.mülk` | Mülkleri ve kiranı gösterir; `.mülk al ev`, `.mülk sat ev`, `.mülk topla` |
 | `.mülk yükselt dükkan [1-4]` | Aynı mülkten 4 tanesi kesin, daha azı tanesi %25 şansla Efsanevi Dükkan verir; tutmazsa konanlar yanar |
 | `.hacizall` | 4500 coin (taban) karşılığı toplu haciz yapar |
+| `.hacizall delici` | 4500 coin daha (taban) karşılığı sigortalıları da haczeder; sigortalı kimse yoksa bu ek ücret alınmaz |
 
 | No | Ürün | Fiyat |
 |---|---|---|
@@ -569,7 +570,7 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 - Açık kredin varken coin alamazsın.
 - Toplu soygunda her üye için ayrı zar atılır: %40 şansla XP'sinin %10'u senin olur, başındaki ödül de gelir. Yakalanma cezası yoktur, günlük soygun hakkın harcanmaz.
 - Kalkanlı, yeni soyulmuş ve fakir üyeler atlanır. Soyulacak kimse yoksa hak yanmaz.
-- `.hacizall` herkesin bankasının %45'ini ve cüzdanının %50'sini alıcının cüzdanına, coininin %15'ini alıcının coinine geçirir. Kalkan korumaz, haciz sigortası korur. Bot etkilenmez, eksi cüzdandan bir şey alınmaz. Alınacak para yoksa coin harcanmaz. Sigorta owner'ın `.haciz`'ini durdurmaz.
+- `.hacizall` herkesin bankasının %45'ini ve cüzdanının %50'sini alıcının cüzdanına, coininin %15'ini alıcının coinine geçirir. Kalkan korumaz, haciz sigortası korur. Bot etkilenmez, eksi cüzdandan bir şey alınmaz. Alınacak para yoksa coin harcanmaz. Sigorta owner'ın `.haciz`'ini durdurmaz. `.hacizall delici` sigortayı deler: ek ücret yalnızca sigortalı biri gerçekten haczedilirse düşer, delinen kişi listede 🗡️ ile yazılır.
 
 #### Mülk
 
