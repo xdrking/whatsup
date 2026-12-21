@@ -43,7 +43,7 @@ export default {
       const durum = bankaDurumu({ chatJid: from, userJid: sender })
       if (!durum) return await yaz(t('🏦 Banka şu an kapalı, sonra dene.', '🏦 The bank is closed right now, try later.'))
 
-      if (durum.kripto) return await sock.sendMessage(parsed.senderPn || sender,{text:t('🔒 Hesabınız kilitlendi · Kripto-Fidye','🔒 Account locked · Crypto Ransom')+'\n💎 '+sulyYaz(durum.kripto)+' Suly · '+sureYaz(durum.bitis-Date.now())+'\n'+t('.fidyeöde veya .antivirüs','.payransom or .antivirus')})
+      if (durum.kripto) return await sock.sendMessage(parsed.senderPn || sender,{text:t('🔒 Hesabınız kilitlendi · Kripto-Fidye','🔒 Account locked · Crypto Ransom')+'\n🟠 '+sulyYaz(durum.kripto)+' Suly · '+sureYaz(durum.bitis-Date.now())+'\n'+t('.fidyeöde veya .antivirüs','.payransom or .antivirus')})
       const islem = trLower(args[0] || '')
 
       if (['yatır', 'yatir', 'koy', 'deposit', 'dep', 'put'].includes(islem)) {

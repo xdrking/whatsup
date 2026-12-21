@@ -252,18 +252,16 @@ const BOLUMLER = [
 
 function urunKutusu(chat, u, elde, kat, token) {
   const [emoji, ...ad] = u.ad.split(' ')
+  const fiyat = katliFiyat(u.fiyat, kat)
+  const secenek = siberUrun(u.kod)
+    ? { token, onay: fiyat }
+    : ['kutu', 'duvar', 'zar', 'sure'].includes(u.tur) ? {} : { alan: t('Adet', 'Quantity'), deger: '1' }
   return h`<li class="mal">
   <span class="mal-simge" aria-hidden="true">${emoji}</span>
   <strong>${ad.join(' ')}</strong>
   <small>${urunNotu(u)}</small>
-  <span class="mal-alt"><b>${sayi.format(katliFiyat(u.fiyat, kat))} Ⓢ</b>${elde ? h`${t(h`<i>sende ${sayi.format(elde)}</i>`, h`<i>you have ${sayi.format(elde)}</i>`)}` : ''}</span>
-  ${siberUrun(u.kod) ? h`<details><summary>${t('Satın al','Buy')}</summary>
-    <form class="islem duz" action="/oyun/islem" method="post">
-    <input type="hidden" name="grup" value="${chat}"><input type="hidden" name="sayfa" value="sulymarket">
-    <input type="hidden" name="token" value="${token}"><input type="hidden" name="islem" value="market-al">
-    <input type="hidden" name="urun" value="${u.kod}"><input type="hidden" name="onay" value="${katliFiyat(u.fiyat,kat)}">
-    <button>${t('Onayla','Confirm')} · ${katliFiyat(u.fiyat,kat)} Suly</button></form></details>
-    ${elde ? h`<a href="${hesapLink(chat,'siber')}">${t('Kullan','Use')}</a>` : ''}` : islemFormu(chat, 'sulymarket', 'market-al', t('SATIN AL', 'BUY'), { urun: u.kod, ...(['kutu', 'duvar', 'zar', 'sure'].includes(u.tur) ? {} : { alan: t('Adet', 'Quantity'), deger: '1' }) })}
+  <span class="mal-alt"><b>🟠 ${sayi.format(fiyat)}</b>${elde ? h`${t(h`<i>sende ${sayi.format(elde)}</i>`, h`<i>you have ${sayi.format(elde)}</i>`)}` : ''}</span>
+  ${islemFormu(chat, 'sulymarket', 'market-al', t('SATIN AL', 'BUY'), { urun: u.kod, ...secenek })}
 </li>`
 }
 
@@ -275,9 +273,9 @@ function nftKutusu(chat, n, sahiplik, ben, kat) {
   <img src="${nftAdresi(n.no)}" alt="" width="320" height="320" loading="lazy">
   <strong>${n.ad}</strong>
   <small>#${n.no} · ${NADIRLIK[n.sinif].ad.slice(2).trim()}</small>
-  <span class="mal-alt">${alinir ? h`<b>${sulyYaz(fiyat)} Ⓢ</b>` : ''}${senin ? h`<i>${t('senin', 'yours')}${sahiplik.fiyat ? t(` · ${sulyYaz(sahiplik.fiyat)} Ⓢ ilanda`, ` · listed at ${sulyYaz(sahiplik.fiyat)} Ⓢ`) : ''}</i>` : sahiplik ? h`<i>${displayName(sahiplik.user_jid)}</i>` : ''}</span>
+  <span class="mal-alt">${alinir ? h`<b>🟠 ${sulyYaz(fiyat)}</b>` : ''}${senin ? h`<i>${t('senin', 'yours')}${sahiplik.fiyat ? t(` · 🟠 ${sulyYaz(sahiplik.fiyat)} ilanda`, ` · listed at 🟠 ${sulyYaz(sahiplik.fiyat)}`) : ''}</i>` : sahiplik ? h`<i>${displayName(sahiplik.user_jid)}</i>` : ''}</span>
   ${alinir ? islemFormu(chat, 'sulymarket', 'nft-al', t('SATIN AL', 'BUY'), { urun: String(n.no) }) : ''}
-  ${senin ? h`<details><summary>${t('Boz', 'Melt')}</summary>${islemFormu(chat, 'sulymarket', 'nft-boz', t(`${sulyYaz(nftGeriAlim(sahiplik) * BIRIM)} Ⓢ al, boz`, `Melt for ${sulyYaz(nftGeriAlim(sahiplik) * BIRIM)} Ⓢ`), { urun: String(n.no), sinif: 'ikincil' })}</details>` : ''}
+  ${senin ? h`<details><summary>${t('Boz', 'Melt')}</summary>${islemFormu(chat, 'sulymarket', 'nft-boz', t(`🟠 ${sulyYaz(nftGeriAlim(sahiplik) * BIRIM)} al, boz`, `Melt for 🟠 ${sulyYaz(nftGeriAlim(sahiplik) * BIRIM)}`), { urun: String(n.no), sinif: 'ikincil' })}</details>` : ''}
 </li>`
 }
 
@@ -289,6 +287,7 @@ export function sulyMarketSayfasi(veri) {
   const eldeki = new Map([...d.envanter, ...d.silahlar].map((e) => [e.kod, e.adet]))
   const sahipler = new Map(m.nftler.map((r) => [r.no, r]))
   const ozel = [
+    d.envanter.some((e) => e.adet && siberUrun(e.kod)) ? h`<a href="${hesapLink(chat, 'siber')}">${t('Siber Savaş ürünlerini kullan', 'Use Cyber War items')}</a>` : '',
     eldeki.get('firar') && m.hapis > simdi ? islemFormu(chat, 'sulymarket', 'market-firar', t('🪪 Hapisten kaç', '🪪 Escape from jail')) : '',
     eldeki.get('kimlik') ? islemFormu(chat, 'sulymarket', 'market-kimlik', t('🎭 Sahte kimliği tak', '🎭 Put on the fake ID')) : '',
     eldeki.get('rusvet') ? islemFormu(chat, 'sulymarket', 'market-rusvet', t('💼 Rüşveti ver', '💼 Pay the bribe')) : '',

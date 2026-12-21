@@ -69,7 +69,7 @@ export function kacakSayfasi(veri) {
 <section class="kart hesap-kart">
   <h2>${t('Bugünün malları', "Today's goods")}</h2>
   <ul class="kacak-mallar">${d.mallar.map((m) => h`<li>
-    <div class="kacak-mal"><strong>${m.ad}</strong><b>${sayi.format(m.birimFiyat)} Ⓢ</b></div>
+    <div class="kacak-mal"><strong>${m.ad}</strong><b>🟠 ${sayi.format(m.birimFiyat)}</b></div>
     <div class="kacak-oranlar">${SEHIRLER.map((c) => {
       const o = seferOrani(m, c)
       return h`<span><small>${c.ad}</small><b>${t(`+%${o.kar}`, `+${o.kar}%`)}</b><i>${t(`risk %${o.risk}`, `${o.risk}% risk`)}</i></span>`

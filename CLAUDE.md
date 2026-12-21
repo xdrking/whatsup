@@ -2011,6 +2011,10 @@ Bütün etkiler grup içindeki oyun hesaplarıyla sınırlı. Katalog, süre, or
 - Zamanlayıcı ve hesap işlemleri vadesi gelen olayları aynı SQLite dosyasında sıra ile işler. Solucan üyeleri botun son eşitlediği listeden seçer. Başlangıçta ve üyelik değişiminde liste yenilenir. Mülk ve faiz için oyunun saat başı kuralı geçerlidir. Kullanıcıya gösterilen servet ve banka değerleri sunucuda maskelenir. Gerçek tutarlar ekonomi hesaplarında korunur.
 - `.virüsler`, `.virüs <kod> #kimlik`, `.tarama`, `.koruma`, `.saldırılarım`, `.fidyeöde` ve ürün komutları `lib/siberKomut.js` üzerinden özelden yanıt verir. Grupta yazılan komutun kendisini üyeler görebilir. Gizli kullanım için özel sohbet veya `/oyun/siber` seçilir. Tarama temizlemez. İz sürme listesine taranmış saldırılar girer. Bot zamanlayıcıdan mesaj göndermez.
 
+### Faz 130 — Suly simgesi ve market kartları
+
+Suly simgesi 🟠. Siber Savaş ürünleri de diğer market kartlarıyla aynı `islemFormu` ve doğrudan görünen **SATIN AL** butonunu kullanır. Tek tıklamayla satın alınır, ek onay sorulmaz. Sunucu tek kullanımlık form anahtarını ve fiyatı kontrol eder. Ürün kullanma bağlantısı envanterdedir.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2244,3 +2248,4 @@ Bütün etkiler grup içindeki oyun hesaplarıyla sınırlı. Katalog, süre, or
 215. `.kaçak` → 4 mal, üç şehrin kâr ve riski; `.kaçak yolla 1 bursa 2` → Suly düşer, ikinci kez → "kamyonun zaten yolda"; 1 saat sonra `.kaçak` → vardı ya da çevirmeye takıldı, Suly bir kez gelir; sığmayacak adet → "en çok N tane"; VPN'siz `vpn` → "VPN'in yok". Panelde Kaçak mal → haritada kamyon ilerler, WhatsApp'takiyle aynı sefer görünür; telefonda yatay taşma yok
 
 216. İki test oyuncusuyla panelden Hayalet ve Antivirüs al. Özelden `.virüs` ile hedefi seç, `.hayalet #kimlik` kullan. Grupta duyuru olmamalı. Hedefin banka ve servet ekranlarını, HTML kaynağını, para çekme engelini ve taramadan önce gizliliği kontrol et. İlk saatte yalnız bir kesinti olmalı. `.tarama` ardından panelden temizle, kalan bakiye görünmeli. Başka bir oyuncudan Kripto-Fidye uygula, Suly al, ödemeyi onayla ve aynı formu tekrar gönder. Yalnız bir ödeme olmalı. Telefon genişliğinde envanter, koruma, aşı seçimi ve operasyon raporunu iki dilde kontrol et.
+217. SulyMarket'te virüs, savunma ve istihbarat kartlarının SATIN AL butonlarını eski ürünlerle karşılaştır. Telefonda yatay taşma olmamalı. SATIN AL düğmesine tek tıklamayla onay penceresi açılmadan bir ürün gelmeli. Siber Savaş ve fidye ekranlarında Suly simgesi 🟠 olmalı.

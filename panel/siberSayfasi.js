@@ -36,12 +36,12 @@ export function siberSayfasi(veri) {
     h`<div class="siber">
     <section class="kart hesap-kart">
       ${satir('💻', t('Kalan hack hakkı', 'Hacks left'), m.hackHakki)}
-      ${satir('💎', 'Suly', sulyYaz(m.birim))}
+      ${satir('🟠', 'Suly', sulyYaz(m.birim))}
       ${satir('📈', t('Toplam kazanç', 'Total earnings'), tutarlar(d.toplam))}
       <a href="${hesapLink(chat, 'sulymarket')}">🕶️ SulyMarket ›</a>
       ${
         durum.banka?.kripto
-          ? h`<p>🔒 ${sulyYaz(durum.banka.kripto)} Suly · ${kalan(durum.banka.bitis)}</p>
+          ? h`<p>🔒 🟠 ${sulyYaz(durum.banka.kripto)} Suly · ${kalan(durum.banka.bitis)}</p>
       ${
         durum.bildirim?.onay
           ? siberFormu(

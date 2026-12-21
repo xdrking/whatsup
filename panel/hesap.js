@@ -401,7 +401,7 @@ const ISLEMLER = {
   'market-al': ({ chat, user }, { miktar, urun: kod, onay }) => {
     const urun = urunKoduyla(kod)
     if (!urun) return hata(t('Böyle bir ürün yok.', 'No such item.'))
-    if (siberUrun(kod) && ((miktar && miktar !== '1') || onay!==String(katliFiyat(urun.fiyat,karaborsaDurumu({chatJid:chat,userJid:user}).kat)))) return hata(t('Fiyatı tekrar onayla.', 'Confirm the current price.'))
+    if (siberUrun(kod) && ((miktar && miktar !== '1') || onay!==String(katliFiyat(urun.fiyat,karaborsaDurumu({chatJid:chat,userJid:user}).kat)))) return hata(t('Satın alma gerçekleşmedi. Sayfayı yenileyip tekrar dene.', 'Purchase failed. Refresh the page and try again.'))
     const adet = miktar ? tamSayi(miktar) : 1
     if (!adet || adet > AZAMI_ADET) return hata(t(`Adet 1 ile ${AZAMI_ADET} arası olmalı.`, `Quantity must be between 1 and ${AZAMI_ADET}.`))
     if (urun.tur === 'kutu' && adet > 1) return hata(t('Kutular tek tek açılır.', 'Boxes are opened one at a time.'))

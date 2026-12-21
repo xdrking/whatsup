@@ -28,9 +28,10 @@ export function siberFormu(chat, token, kod, etiket, alan = '', islem = 'siber-k
 }
 
 /** `alan` verilirse tutar kutusu çıkar; `hepsi` hızlı düğmesi oyun.js ile açılır. */
-export function islemFormu(chat, sayfa, islem, etiket, { alan = '', yer = '', sinif = '', urun = '', deger = '' } = {}) {
+export function islemFormu(chat, sayfa, islem, etiket, { alan = '', yer = '', sinif = '', urun = '', deger = '', token = '', onay = '' } = {}) {
   return h`<form class="islem${alan ? '' : ' duz'}" method="post" action="/oyun/islem">
   <input type="hidden" name="grup" value="${chat}"><input type="hidden" name="sayfa" value="${sayfa}"><input type="hidden" name="islem" value="${islem}">${urun ? h`<input type="hidden" name="urun" value="${urun}">` : ''}
+  ${token ? h`<input type="hidden" name="token" value="${token}"><input type="hidden" name="onay" value="${onay}">` : ''}
   ${alan ? h`<label class="alan"><small>${alan}</small><input name="tutar" placeholder="${yer}" value="${deger}" autocomplete="off" required></label>` : ''}
   <button class="${sinif}">${etiket}</button>
 </form>`
@@ -87,7 +88,7 @@ export function bankaSayfasi(veri) {
   const { banka, kredi, faiz, simdi } = durum
   if (banka?.kripto) return sayfa(t('Banka','Bank'),t('🔒 Hesabınız kilitlendi','🔒 Account locked'),'banka',veri,h`
     <section class="kart hesap-kart"><h2>${t('Kripto-Fidye Virüsü','Crypto Ransom')}</h2>
-    ${satir('💎',t('Fidye','Ransom'),sulyYaz(banka.kripto)+' Suly')}
+    ${satir('🟠',t('Fidye','Ransom'),sulyYaz(banka.kripto)+' Suly')}
     ${satir('⏳',t('Kalan süre','Time left'),dakika(banka.bitis-simdi))}
     ${siberFormu(chat,veri.token,'',t('Fidye öde','Pay ransom'),'','siber-ode')}
     <details><summary>${t('Antivirüs kullan','Use antivirus')}</summary>${siberFormu(chat,veri.token,'antivirus',t('Onayla','Confirm'))}</details>

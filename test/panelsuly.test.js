@@ -153,11 +153,22 @@ test('Siber Savaş: CSRF, tek gönderim, envanter ve gizli banka', async () => {
   stats.siberUyeler(GRUP, [UYE, diger])
   db.prepare('INSERT OR REPLACE INTO kripto VALUES (?,?,?)').run(GRUP, UYE, 1000 * BIRIM)
   const sayfa = await al('/oyun/sulymarket?grup=' + g)
+  const kartlar = sayfa.match(/<li class="mal">[\s\S]*?<\/li>/g)
+  const siberKartlar = kartlar.filter((kart) => kart.includes('name="token"'))
+  assert.equal(siberKartlar.length, 12)
+  for (const kart of siberKartlar) {
+    assert.doesNotMatch(kart, /<summary|<details/)
+    assert.match(kart, /<form class="islem duz"/)
+    assert.match(kart, /<button class="">SATIN AL<\/button>/)
+    assert.match(kart, /<b>🟠 /)
+  }
   const token = sayfa.match(/name="token" value="([^"]+)"/)[1]
   const form = { grup: GRUP, sayfa: 'siber', islem: 'market-al', urun: 'antivirus', onay: katliFiyat(60, karaborsaDurumu(kim).kat) }
   assert.equal((await post('/oyun/islem', form, Cookie)).status, 403)
   const html = await islem('siber', 'market-al', { ...form, token })
   assert.match(html, /Antivirüs ×1/)
+  assert.ok(html.includes('🟠</span> Suly'))
+  assert.ok(!html.includes('💎</span> Suly'))
   assert.doesNotMatch(html, / style="|<script(?![^>]*src=)/)
   assert.equal((await post('/oyun/islem', { ...form, token }, Cookie)).status, 403)
   db.prepare("INSERT INTO karaborsa VALUES (?,?,'hayalet',1)").run(GRUP, diger)
