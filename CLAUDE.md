@@ -428,7 +428,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 125 (tamam):** `.hacizall` kişi başı 12 saatte bir. Faz 36 bölümüne işlendi.
 - **Faz 126 (tamam):** büyük tutarların okunuşu (16,5 kentilyon). Ayrıntı aşağıda.
 - **Faz 127 (tamam):** panelde tutarların okunuşu. Faz 126 bölümüne işlendi.
-- **Faz 128+:** yeni komutlar, her biri ayrı adım
+- **Faz 128 (tamam):** `.kaçak` (kaçak mal). Ayrıntı aşağıda.
+- **Faz 129+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1976,6 +1977,19 @@ Bot sahibinin isteği: kentilyonlu tutarlar rakamla okunmuyordu. Botun gönderdi
 - Yalnızca binlik ayırıcılı sayı okunur (`binlik()` çıktısı): kopyalanacak komut örneklerindeki ham sayı (`.devret @kişi 1000`), tarih, yüzde ve ondalık dokunulmadan kalır.
 - **Panel (Faz 127):** gönderilen her HTML sayfası `panel/sunucu.js:gonder`'de `panel/okunus.js:okunusHtml`'den geçer: görünen metindeki büyük tutarın arkasına `<span class="okunus">16,5 kentilyon</span>` eklenir (satır içinde küçük ve `≈` ile, tabloda tek başına duran sayının altında; kural dört CSS dosyasında da var). `script`, `style`, `textarea`, `title`, `option`, `svg` içi ve öznitelikler dokunulmaz; JSON yanıtları işlenmez. Kumarhane bakiyesi sayılırken `textContent` okunuşu sildiği için `oyun.js:okunusYaz` sayım bitince yeniden yazar. Tarayıcının kendi ürettiği tutarlar (kasa ve sandık animasyonu) okunuş almaz.
 
+### Faz 128 — `.kaçak`
+
+```
+kacak(chat_jid, user_jid, mal, sehir, adet, bedel, kazanc, odeme, baskin, rusvet, baslangic, bitis, durum)   PK(chat_jid,user_jid)
+```
+
+Suly ile mal alınır, kamyonla şehre yollanır (Bursa 1, Ankara 3, Berlin 6 saat); varırsa kârıyla döner, yakalanırsa mal gider. Kurallar `lib/kacak.js`'te saftır, yazma `lib/stats.js`'in sonundaki kaçak mal bölümündedir. `kod` alanları veritabanına yazılır, değiştirilmez.
+
+- **Suly basmamalı:** günün 4 malı ve kâr çarpanı grup ve günden hash'le çıkar, saklanmaz. Risk elle yazılmaz, kârdan türetilir (`seferOrani`): her seferin beklenen dönüşü en çok %93'tür (`BEKLENEN_DONUS`). VPN (yola çıkarken harcanır, -3 puan) ve rüşvet çantası (yalnızca yakalanınca harcanır, bedelin %35'i döner, kamyon varırsa çanta geri gelir) bunu %100'ün üstüne çıkarabilir, ama yük `KAMYON_AZAMI` (500 taban Suly × SulyMarket katı) ile sınırlı olduğu için ürünlerin fiyatı düşülünce yine %100'ün altındadır. `test/kacak.test.js` bütün kombinasyonları denetler; ürün fiyatı, kâr ya da sınır değişirse bu test geçmeli.
+- **Zar yola çıkarken atılır** (`baskin`, dışarı verilmez). Bot kendiliğinden yazmadığı için sefer ilk bakışta kapanır (`kacakKapat`: `.kaçak` ya da panel sayfası), kişi başı tek satır kalır ve panel son seferi gösterir.
+- Kişi başı tek kamyon. Hapisteyken yollanmaz. Yoldaki mal `.servet`'te ve SulyMarket katında sayılmaz, kamyon yoldayken `.iflas` reddedilir. Donmuş ekonomide sefer kapanmaz. Reborn tabloyu siler.
+- **Panel** (`/oyun/kacak`, `panel/kacakSayfasi.js`, menüde Borsa altında): harita sunucuda SVG'dir, kamyon SMIL (`animateTransform`) ile gerçek sürede ilerler: betik gerekmez, CSP'ye takılmaz.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2206,3 +2220,4 @@ Bot sahibinin isteği: kentilyonlu tutarlar rakamla okunmuyordu. Botun gönderdi
 212. Üyelerin toplam parası 9,2 kentilyonu geçen grupta `.coinmarket` → kur ve ürünler gelir, "şu an kapalı" demez; `.coinmarket coin 1` çalışır
 213. `.banka`, `.hazine`, `.servet top` → 1 milyarı geçen her tutarın altında `↳ 16,5 kentilyon` gibi okunuş; küçük tutarlarda ek satır yok; `.açıkartırma` sonundaki `.devret` örneği okunuşsuz kalır
 214. Panelde Hesabım, Banka, sıralama ve yönetim sayfalarında 1 milyarı geçen tutarın yanında küçük `≈ 16,5 kentilyon`, tablolarda altında; kumarhanede oyun oynayınca bakiye sayılır, bitince okunuşu yeniden çıkar; form alanlarındaki değerler okunuşsuz
+215. `.kaçak` → 4 mal, üç şehrin kâr ve riski; `.kaçak yolla 1 bursa 2` → Suly düşer, ikinci kez → "kamyonun zaten yolda"; 1 saat sonra `.kaçak` → vardı ya da çevirmeye takıldı, Suly bir kez gelir; sığmayacak adet → "en çok N tane"; VPN'siz `vpn` → "VPN'in yok". Panelde Kaçak mal → haritada kamyon ilerler, WhatsApp'takiyle aynı sefer görünür; telefonda yatay taşma yok

@@ -7,12 +7,13 @@ import { DONUK_MESAJI, paraDonukMu } from '../lib/paraTavani.js'
 import { krediBankasi, krediUrunu, MIN_KREDI, vadeBorcu } from '../lib/kredi.js'
 import { sulyCoz, sulyYaz } from '../lib/kripto.js'
 import { miktarCoz } from '../lib/kumar.js'
+import { malKoduyla, sehirKoduyla } from '../lib/kacak.js'
 import { nftBul } from '../lib/nft.js'
 import {
   bankaCek, bankaDurumu, bankaYatir, calis, claimDaily, coinAl, coinDurumu, coinPiyasasi, coinSat, ekonomiDurumu, faizDurumu, getStats,
   fidyeDurumu, fidyeOde, firarEt, hapisDurumu, karaborsaAl, karaborsaDurumu, kiraTopla, kriptoAl, kriptoDurumu, kriptoSat,
   bakimDurumu, bakimOde, coinFiyatKatiOku, muzayedeDurumu, muzayedeTeklif, susAl, susDurumu, susTak,
-  carkDurumu, carkOyna, coinMarketAl, sandikAc, sandikAl, sandikDevret, sandikDurumu,
+  kacakDurumu, kacakYolla, carkDurumu, carkOyna, coinMarketAl, sandikAc, sandikAl, sandikDevret, sandikDurumu,
   krediCek, krediDurumu, krediOde, maskeBitisi, maskeTak, meslekDurumu, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYukselt, nftAl, nftBoz, nftListesi, pasaportKullan, rusvetVer, servetDurumu, sulyPiyasasi,
 } from '../lib/stats.js'
 import { MULKLER, YUKSELTME_ADEDI } from '../lib/mulk.js'
@@ -430,6 +431,18 @@ const ISLEMLER = {
     return tamam(t(`🔓 ${sayi.format(s.odenen)} XP fidye ödendi, bankan açıldı.`, `🔓 Paid ${sayi.format(s.odenen)} XP ransom, your bank is unlocked.`))
   },
 
+  'kacak-yolla': ({ chat, user }, { urun, hedef, miktar, vpn, rusvet }) => {
+    const mal = malKoduyla(urun)
+    const sehir = sehirKoduyla(hedef)
+    const adet = HEPSI.has(miktar.trim().toLowerCase()) ? 'hepsi' : tamSayi(miktar)
+    if (!mal || !sehir) return hata(t('Mal ve şehir seç.', 'Choose goods and a city.'))
+    if (!adet) return hata(t('Kaç tane yollayacağını yaz.', 'Enter how many to send.'))
+    const s = kacakYolla({ chatJid: chat, userJid: user, mal: mal.kod, sehir: sehir.kod, adet, vpn, rusvet })
+    if (!s) return hata(t('Depo şu an kapalı, sonra dene.', 'The depot is closed right now, try later.'))
+    if (s.hata) return hata(s.hata)
+    return tamam(t(`🚚 ${sayi.format(s.adet)} × ${mal.ad} ${sehir.ad} yolunda. Yakalanma riski %${s.risk}.`, `🚚 ${sayi.format(s.adet)} × ${mal.ad} on the way to ${sehir.ad}. Risk of getting caught ${s.risk}%.`))
+  },
+
   'nft-al': ({ chat, user }, { urun }) => {
     const nft = nftBul(urun)
     if (!nft) return hata(t('Böyle bir NFT yok.', 'No such NFT.'))
@@ -531,6 +544,9 @@ export function hesapMotoru({ saat = Date.now } = {}) {
     return { sandik: sandikDurumu({ chatJid: h.chat, userJid: h.user }), ...emlak(h) }
   }
 
+  /** Kaçak mal sayfası; süresi dolan sefer okunurken kapanır. */
+  const kacak = (h) => kacakDurumu({ chatJid: h.chat, userJid: h.user, now: saat() })
+
   const cark = (h) => carkDurumu({ chatJid: h.chat, userJid: h.user })
 
   /** Coin Market sayfası: süsler ve haftanın müzayedesi (Faz 109). */
@@ -540,5 +556,5 @@ export function hesapMotoru({ saat = Date.now } = {}) {
     return { kat: coinFiyatKatiOku(h.chat), sus: susDurumu(h.chat, h.user), muzayede, ben: h.user, simdi: saat(), teklifci: adOf(muzayede?.enYuksek?.user), sonKazanan: adOf(muzayede?.son?.user_jid) }
   }
 
-  return { islem, durum, suly, coinBorsa, market, emlak, kasalar, cark, coinmarket }
+  return { islem, durum, suly, coinBorsa, market, emlak, kasalar, cark, coinmarket, kacak }
 }

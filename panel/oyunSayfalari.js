@@ -127,6 +127,7 @@ export function yanMenu({ chat, cokGrup, secili = '' }) {
   ${baglanti(hesapLink(chat, 'coin'), 'coin', '🪙', t('Coin borsası', 'Coin exchange'))}
   ${baglanti(hesapLink(chat, 'suly'), 'suly', '📈', t('Suly borsası', 'Suly exchange'))}
   ${baglanti(hesapLink(chat, 'sulymarket'), 'sulymarket', '🕶️', 'SulyMarket')}
+  ${baglanti(hesapLink(chat, 'kacak'), 'kacak', '🚚', t('Kaçak mal', 'Smuggling'))}
   ${cokGrup ? h`${t(h`<h3>Grup</h3>`, h`<h3>Group</h3>`)}<a href="/oyun"><span aria-hidden="true">🔁${t(h`</span>Grubu değiştir`, h`</span>Switch group`)}</a>` : ''}
 </nav>
 <nav class="alt-menu" aria-label="${t('Kısa menü', 'Quick menu')}">

@@ -17,6 +17,7 @@ import { nftBul } from '../lib/nft.js'
 import { nftGorseli } from '../lib/nftResim.js'
 import { coinCanli, coinSayfasi, sulyCanli, sulyMarketSayfasi, sulySayfasi } from './sulySayfalari.js'
 import { emlakSayfasi } from './emlakSayfalari.js'
+import { kacakSayfasi } from './kacakSayfasi.js'
 import { carkSayfasi, coinMarketSayfasi, kasaSayfasi } from './kasaSayfalari.js'
 import { bankaSayfasi, HESAP_SAYFALARI, hesapSayfasi } from './hesapSayfalari.js'
 import { grupSecimi, hesapLink, lobi, oyunLink, oyunSayfasi, oyunVar } from './oyunSayfalari.js'
@@ -217,7 +218,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       return gonder(res, 200, coinCanli({ chat: hesap.chat_jid, ...hesapIsleri.coinBorsa({ chat: hesap.chat_jid, user: hesap.user_jid }) }).metin)
     }
 
-    const HESAP_CIZIMI = { hesap: hesapSayfasi, banka: bankaSayfasi, coin: coinSayfasi, suly: sulySayfasi, sulymarket: sulyMarketSayfasi, emlak: emlakSayfasi, kasa: kasaSayfasi, cark: carkSayfasi, coinmarket: coinMarketSayfasi }
+    const HESAP_CIZIMI = { hesap: hesapSayfasi, banka: bankaSayfasi, coin: coinSayfasi, suly: sulySayfasi, sulymarket: sulyMarketSayfasi, emlak: emlakSayfasi, kasa: kasaSayfasi, cark: carkSayfasi, coinmarket: coinMarketSayfasi, kacak: kacakSayfasi }
     const hesapSayfa = yontem === 'GET' ? HESAP_SAYFALARI.find((ad) => url.pathname === `/oyun/${ad}`) : null
 
     if (yol === 'GET /oyun' || hesapSayfa) {
@@ -239,7 +240,8 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
           : hesapSayfa === 'emlak' ? { emlak: hesapIsleri.emlak(kim) }
           : hesapSayfa === 'kasa' ? { kasalar: hesapIsleri.kasalar(kim) }
           : hesapSayfa === 'cark' ? { cark: hesapIsleri.cark(kim) }
-          : hesapSayfa === 'coinmarket' ? { cm: hesapIsleri.coinmarket(kim) } : {}
+          : hesapSayfa === 'coinmarket' ? { cm: hesapIsleri.coinmarket(kim) }
+          : hesapSayfa === 'kacak' ? { kacak: hesapIsleri.kacak(kim) } : {}
         return gonder(res, 200, HESAP_CIZIMI[hesapSayfa]({ chat, cokGrup, durum: hesapIsleri.durum(kim), ...ek }))
       }
 
@@ -303,7 +305,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       if (yol === 'POST /oyun/islem') {
         const islem = form.get('islem') ?? ''
         const usd = islem.startsWith('suly-') ? (await fiyat())?.usd : null
-        hesapIsleri.islem(kim, { islem, miktar: form.get('tutar') ?? '', urun: form.get('urun') ?? '', vade: form.get('vade') ?? '', hedef: form.get('hedef') ?? '', usd })
+        hesapIsleri.islem(kim, { islem, miktar: form.get('tutar') ?? '', urun: form.get('urun') ?? '', vade: form.get('vade') ?? '', hedef: form.get('hedef') ?? '', vpn: form.get('vpn') === '1', rusvet: form.get('rusvet') === '1', usd })
         const donus = HESAP_SAYFALARI.find((ad) => ad === form.get('sayfa')) ?? 'hesap'
         return yonlendir(res, hesapLink(chat, donus))
       }

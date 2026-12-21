@@ -37,6 +37,7 @@ export default {
       if (s.coin) return await yaz(t('⚖️ Önce coinlerini boz: `.coinmarket sat <adet>`', '⚖️ Cash in your coins first: `.coinmarket sell <amount>`'))
       if (s.kripto) return await yaz(t('⚖️ Önce Suly\'lerini sat: `.kripto sat suly hepsi`', '⚖️ Sell your Suly first: `.crypto sell suly all`'))
       if (s.mulk) return await yaz(t('⚖️ Önce mülklerini sat: `.mülk sat <mülk>`', '⚖️ Sell your property first: `.property sell <property>`'))
+      if (s.kacak) return await yaz(t('⚖️ Kamyonun yolda, dönmesini bekle: `.kaçak`', '⚖️ Your truck is on the road, wait for it: `.smuggle`'))
       if (s.offshore) return await yaz(t('⚖️ Önce offshore hesabını boşalt: `.offshore çek`', '⚖️ Empty your offshore account first: `.offshore withdraw`'))
       if (s.nft) return await yaz(t('⚖️ Önce NFT\'lerini boz: `.nft boz <no>`', '⚖️ Cash in your NFTs first: `.nft burn <no>`'))
       if (s.cete) return await yaz(t('⚖️ Önce çete kasasını boşalt: `.çete çek <miktar>`', '⚖️ Empty the gang vault first: `.gang withdraw <amount>`'))

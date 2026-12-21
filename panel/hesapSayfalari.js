@@ -13,7 +13,7 @@ const dakika = (ms) => {
   return dk >= 60 ? t(`${Math.floor(dk / 60)} sa ${dk % 60} dk`, `${Math.floor(dk / 60)} h ${dk % 60} min`) : t(`${dk} dk`, `${dk} min`)
 }
 
-export const HESAP_SAYFALARI = ['hesap', 'banka', 'coin', 'suly', 'sulymarket', 'emlak', 'kasa', 'cark', 'coinmarket']
+export const HESAP_SAYFALARI = ['hesap', 'banka', 'coin', 'suly', 'sulymarket', 'emlak', 'kasa', 'cark', 'coinmarket', 'kacak']
 
 const bildirim = (b) => (b
   ? h`<p id="bildirim" class="bildirim ${b.hata ? 'olmadi' : 'oldu'}" role="status">${b.hata ? '⚠️' : '✅'} ${b.hata ?? b.tamam}</p>`

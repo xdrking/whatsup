@@ -132,3 +132,15 @@ test('NFT görseli PNG olarak gelir, bilinmeyen numara 404', async () => {
   assert.equal((await fetch(`${adres}/nft/0.png`)).status, 404)
   assert.equal((await fetch(`${adres}/nft/999.png`)).status, 404)
 })
+
+test('Kaçak mal: panelden sefer yola çıkar, harita kamyonu gösterir', async () => {
+  db.prepare('INSERT OR REPLACE INTO kripto (chat_jid, user_jid, birim) VALUES (?, ?, ?)').run(GRUP, UYE, 100_000 * BIRIM)
+  const html = await al(`/oyun/kacak?grup=${g}`)
+  assert.ok(html.includes('Bugünün malları') && !html.includes('animateTransform'))
+  const mal = html.match(/<select name="urun"><option value="(\w+)"/)[1]
+  assert.ok((await islem('kacak', 'kacak-yolla', { urun: mal, hedef: 'constructor', tutar: '1' })).includes('Mal ve şehir seç'))
+  const yolda = await islem('kacak', 'kacak-yolla', { urun: mal, hedef: 'ankara', tutar: '2' })
+  assert.ok(yolda.includes('Ankara yolunda') && yolda.includes('animateTransform'))
+  assert.ok(!yolda.includes('YOLA ÇIKAR'))
+  assert.ok(!yolda.includes(' style='))
+})

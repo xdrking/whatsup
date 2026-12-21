@@ -610,6 +610,8 @@ Efsanevi mülkler satın alınmaz, `.mülk yükselt` ile çıkar. Efsanevi mülk
 | `.hack fidye <kimlik>` (özelden) | Hedefin bankasını 6 saat kilitler, fidyeyi sen alırsın |
 | `.fidye` / `.fidye öde` | Bankanı kilitleyen fidyeyi gösterir / öder |
 | `.vurgun` | 3-5 kişilik ekiple Merkez Bankası soygunu (grupta 12 saatte bir) |
+| `.kaçak` | Bugünün malları, yoldaki kamyonun ve varan seferin parası. Panelde de var |
+| `.kaçak yolla 2 ankara 10 [vpn] [rüşvet]` | 2 numaralı maldan 10 tane yollar: varırsa kâr, yakalanırsa mal gider |
 | `.offshore yatır <miktar> [gün]` / `çek` | Parayı vergiden, hackten ve hacizden 1-3 gün saklar; %10 komisyon, baskın riski |
 | `.izsür` / `.izsür <dosya no>` | Son 24 saatin siber saldırıları / İçişleri Bakanı failin izini sürer |
 | `.muhbir kim` / `.muhbir dosya <kimlik>` (özelden) | Seni kim hackledi / hedefin gizli dosyası, Suly ile |
