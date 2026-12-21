@@ -467,7 +467,7 @@ ${sonucKarti(chat, sonuc)}
 ${el ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${t(h`${td.ikon} Açık ${td.ad} elin var · <strong>devam et ›</strong>`, h`${td.ikon} You have an open ${td.ad} hand · <strong>continue ›</strong>`)}</a>` : ''}
 ${KATEGORILER.map((k) => h`<h2 class="bolum">${k.ikon} ${k.ad}</h2>
 <section class="vitrin">${k.oyunlar.map((o) => oyunKutusu(chat, o))}</section>`)}
-<a class="devam liman-afis" href="/oyun/liman?grup=${encodeURIComponent(chat)}">${t(h`🌫️ <strong>Sisli Liman</strong> · arkadaşlarınla gizli rol oyunu (4-15 kişi) ›`, h`🌫️ <strong>Foggy Harbor</strong> · secret-role game with friends (4-15 players) ›`)}</a>
+<a class="devam liman-afis" href="/oyun/liman?grup=${encodeURIComponent(chat)}">${t(h`🌫️ <strong>Sisli Liman</strong> · arkadaşlarınla gizli rol oyunu, 16 rol (4-15 kişi) ›`, h`🌫️ <strong>Foggy Harbor</strong> · secret-role game with friends, 16 roles (4-15 players) ›`)}</a>
 ${altNot}`, { ust: '🎰 Kumarhane', kumarhane: true, yan: yanMenu({ chat, cokGrup, secili: 'lobi' }) })
 }
 

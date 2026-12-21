@@ -1439,9 +1439,128 @@ main.degisti .oyun-kutu { animation: none; }
 @keyframes limanKan { from { opacity: 1; } to { opacity: 0; } }
 .oyuncu .rol { display: inline-block; }
 
+/* Sisli Liman iskelesi (Faz 134): 2.5D karakterler sunucuda SVG çizilir. Konum ve ölçek SVG özniteliğidir
+   (CSP satır içi stile kapalı); CSS yalnızca içteki `.beden`, `.goz`, `.balon` gibi özniteliksiz grupları canlandırır,
+   yoksa CSS transform konumu ezerdi. Geniş ekranda yatay, telefonda dik düzen çizilir, CSS birini gösterir. */
+.arena { position: relative; width: 100%; max-width: 60rem; margin: -.3rem auto 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+.arena-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.arena-svg text { font-family: inherit; }
+.arena-dar { display: none; }
+@media (max-width: 639px) { .arena-genis { display: none; } .arena-dar { display: block; } }
+
+.arena .gece-ortu { fill: #060a1e; opacity: 0; transition: opacity 1.6s ease; }
+.arena.faz-gece .gece-ortu { opacity: .5; }
+.arena.faz-bitti .gece-ortu, .arena.faz-yargi .gece-ortu, .arena.faz-savunma .gece-ortu { opacity: .2; }
+.arena .fener-hale { fill: rgb(255 196 110 / .16); transition: fill 1.6s ease; }
+.arena.faz-gece .fener-hale { fill: rgb(255 196 110 / .4); }
+.arena .fener-alev { fill: #ffd27a; }
+.arena.faz-gece .fener-hale { transform-box: fill-box; transform-origin: center; animation: lzTitresim 2.6s ease-in-out infinite; }
+@keyframes lzTitresim { 0%, 100% { transform: scale(1); opacity: .9; } 40% { transform: scale(1.08); opacity: 1; } 70% { transform: scale(.96); opacity: .8; } }
+.arena .spot { fill: rgb(255 238 190 / .13); }
+
+.kisi .beden { transform-box: fill-box; transform-origin: 50% 100%; animation: lzNefes 3.4s ease-in-out infinite; }
+.kisi.d1 .beden { animation-delay: -.7s; } .kisi.d2 .beden { animation-delay: -1.4s; } .kisi.d3 .beden { animation-delay: -2.1s; } .kisi.d4 .beden { animation-delay: -2.8s; }
+@keyframes lzNefes { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.018, .978); } }
+.kisi .goz { transform-box: fill-box; transform-origin: center; animation: lzKirp 5.5s infinite; }
+.kisi.d2 .goz, .kisi.d4 .goz { animation-duration: 6.7s; }
+@keyframes lzKirp { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+/* Gece liman uyur: başkalarının gözü kapalı, bedeni kararır. Takım arkadaşı ve sen uyanıksın. */
+.arena.faz-gece .kisi:not(.ben):not(.arkadas):not(.olu) .goz { animation: none; transform: scaleY(.12); }
+.arena.faz-gece .kisi:not(.ben):not(.arkadas) .beden { opacity: .72; }
+.kisi .golge { transition: opacity .4s; }
+.kisi .halka { fill: none; stroke: transparent; stroke-width: 3; }
+.kisi.ben .halka { stroke: rgb(255 255 255 / .55); stroke-dasharray: 7 5; }
+.kisi.secilebilir .halka { stroke: #8fb3ff; animation: lzHalka 1.6s ease-in-out infinite; }
+.arena.faz-gunduz .kisi.tiklanir .halka { stroke: rgb(233 196 106 / .65); animation: lzHalka 1.8s ease-in-out infinite; }
+.kisi.secili .halka { stroke: #ff5d5d; stroke-width: 4.5; stroke-dasharray: none; animation: none; }
+.kisi.oyum .halka { stroke: #f2c14e; stroke-width: 4.5; stroke-dasharray: none; animation: none; }
+@keyframes lzHalka { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.kisi.tiklanir { cursor: pointer; }
+.kisi:focus { outline: none; }
+.kisi:focus-visible .halka { stroke: #fff; stroke-width: 4.5; }
+@media (hover: hover) { .kisi.tiklanir:hover .beden { filter: brightness(1.15); } }
+
+.kisi .etiket rect { fill: rgb(8 10 22 / .74); stroke: rgb(255 255 255 / .14); }
+.kisi .etiket text { fill: #f3f3f6; font-size: 11px; font-weight: 700; }
+.arena-dar .kisi .etiket text { font-size: 13px; }
+.kisi.ben .etiket rect { fill: rgb(124 77 236 / .9); }
+.kisi.olu .etiket text { fill: #a9adb8; text-decoration: line-through; }
+.kisi .rol-yazi { font-size: 10px; font-weight: 700; fill: #a9d6ff; paint-order: stroke; stroke: rgb(0 0 0 / .6); stroke-width: 3px; }
+.arena-dar .kisi .rol-yazi { font-size: 12px; }
+.kisi .rol-yazi.r-kacakci, .kisi .rol-yazi.r-reis, .kisi .rol-yazi.r-santajci, .kisi .rol-yazi.r-kalpazan { fill: #ff8f8f; }
+.kisi .rol-yazi.r-meczup, .kisi .rol-yazi.r-korsan, .kisi .rol-yazi.r-yolcu { fill: #ffb6ea; }
+
+.kisi .rozet.r-oy circle { fill: #d64545; stroke: #fff; stroke-width: 1.6; }
+.kisi .rozet text { fill: #fff; font-size: 11px; font-weight: 800; }
+.kisi .rozet.r-emoji text { font-size: 15px; }
+.kisi .rozet { transform-box: fill-box; transform-origin: center; }
+.kisi .rozet.r-secim { animation: lzZipla 1.4s ease-in-out infinite; }
+.kisi .rozet.zipla { animation: lzBuyu .45s ease-out; }
+@keyframes lzZipla { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes lzBuyu { 50% { transform: scale(1.5); } }
+
+/* Ölüler: mezar taşının üstünde soluk bir hayalet süzülür. */
+.kisi.olu .beden { opacity: .42; filter: grayscale(1); animation: lzHayalet 4.2s ease-in-out infinite; }
+.kisi.olu .golge { opacity: .12; }
+.kisi.olu .hale { opacity: .9; }
+@keyframes lzHayalet { 0%, 100% { transform: translateY(-30px); } 50% { transform: translateY(-38px); } }
+.kisi.yeni-olu .beden { animation: lzOlum 1.5s cubic-bezier(.3, .7, .3, 1) forwards; }
+@keyframes lzOlum {
+  0% { transform: none; opacity: 1; filter: none; }
+  25% { transform: rotate(-8deg) translateY(4px); opacity: 1; }
+  100% { transform: translateY(-34px); opacity: .42; }
+}
+.kisi.yeni-olu .mezar { transform-box: fill-box; transform-origin: 50% 100%; animation: lzMezar .9s .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+@keyframes lzMezar { from { transform: scaleY(0); } }
+/* Sanık kürsüde: hafifçe titrer. */
+.kisi.sanik .beden { animation: lzTitre 2.2s ease-in-out infinite; }
+@keyframes lzTitre { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+
+/* Konuşma balonu: yeni yazılan zıplayarak açılır, aynısı yenilemede yeniden açılmaz (betik `sabit` ekler). */
+.kisi .balon rect, .kisi .balon path { fill: #fdfbf3; }
+.kisi .balon rect { stroke: rgb(0 0 0 / .18); }
+.kisi .balon text { fill: #1d1d26; font-size: 10.5px; font-weight: 600; }
+.arena-dar .kisi .balon text { font-size: 12.5px; }
+.kisi .balon.b-kacakci rect, .kisi .balon.b-kacakci path { fill: #ffd9d9; }
+.kisi .balon.b-olu rect, .kisi .balon.b-olu path { fill: #d9dce8; }
+.kisi .balon { transform-box: fill-box; transform-origin: 50% 100%; animation: lzBalon .38s cubic-bezier(.2, 1.5, .4, 1); }
+.kisi .balon.sabit { animation: none; }
+@keyframes lzBalon { from { transform: scale(.2); opacity: 0; } }
+
+.cizgiler path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 6 7; animation: lzAkis .9s linear infinite; }
+.cizgiler .oy-cizgi { stroke: rgb(242 193 78 / .6); }
+.cizgiler .gece-cizgi { stroke: rgb(255 95 95 / .7); }
+.cizgiler .gece-cizgi.ben { stroke: rgb(143 179 255 / .8); }
+@keyframes lzAkis { to { stroke-dashoffset: -13; } }
+
+.liman-sol { display: grid; gap: .9rem; align-content: start; min-width: 0; }
+.oyuncu-liste { border-radius: 14px; background: var(--liman-zemin); border: 1px solid var(--liman-cizgi); padding: .55rem .7rem; }
+.oyuncu-liste summary { cursor: pointer; font-weight: 600; }
+.oyuncu-liste .oyuncular { margin-top: .5rem; }
+.rol-kart.t-kacakci { border-color: rgb(255 77 77 / .55); }
+.rol-kart.t-meczup, .rol-kart.t-korsan, .rol-kart.t-yolcu { border-color: rgb(255 77 148 / .5); }
+.rol-kart .sayac { font-weight: 700; }
+.rol-kart .liman-form { display: block; margin-top: .5rem; }
+.oyuncu .rol.r-reis, .oyuncu .rol.r-santajci, .oyuncu .rol.r-kalpazan { background: rgb(255 77 77 / .2); }
+.oyuncu .rol.r-korsan, .oyuncu .rol.r-yolcu { background: rgb(255 77 148 / .2); }
+.liman-kural h3 { margin: .8rem 0 .2rem; font-size: 1rem; color: var(--sis); }
+.liman-kural .rol-ornek { list-style: none; padding: 0; }
+.yargi-not { margin: 0; flex-basis: 100%; text-align: center; }
+.yargi-sayim { font-weight: 800; color: var(--sis); white-space: nowrap; }
+.liman button.yargi-dugme { font-size: 1.05rem; padding: .7rem 1.4rem; min-width: 9rem; }
+.liman button.yargi-dugme.suclu { background: #a3322f; color: #fff; }
+.liman button.yargi-dugme.masum { background: #2f7d52; color: #fff; }
+.liman button.kac { opacity: .75; }
+.fisilti { display: flex; align-items: center; gap: .15rem; padding: 0 .4rem; border-radius: 10px; border: 1px solid var(--liman-cizgi); cursor: pointer; }
+.fisilti:has(input:checked) { background: rgb(255 77 77 / .25); border-color: rgb(255 77 77 / .6); }
+.liman.faz-savunma, .liman.faz-yargi { --sis: #f2c14e; --liman-zemin: rgb(36 26 16 / .8); --liman-cizgi: rgb(242 193 78 / .28); }
+.liman-duyuru.d-yargi strong { color: #f2c14e; }
+
 @media (prefers-reduced-motion: reduce) {
   .liman.faz-gecti, .geri-sayim.az, .liman-giris .sis, .liman-sahne *, .liman-duyuru, .oyuncu.yeni-olu::after { animation: none; }
   .liman-duyuru { display: none; }
+  .arena *, .kisi .beden, .kisi .goz, .kisi .balon, .kisi .halka, .kisi .rozet { animation: none !important; }
+  .kisi.olu .beden { transform: translateY(-34px); }
 }
 
 /* Coin Market › isim rengi örnekleri (Faz 109). Kumarhane koyu zeminlidir, renkler sosyal bölümün koyu temasıyla aynı. */

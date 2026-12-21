@@ -178,7 +178,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/sosyal.js` | sosyal bölümün gönderi, yorum, beğeni, DM, grup sohbeti, hikâye, etkinlik, bildirim, profil kayıtları | `data/stats.db` + `data/medya/` (kalıcı) |
 | `panel/sosyal.js` | sosyal bölümde bir kez gösterilen sonuç, iki yazma arası bekleme, DM ve grup sohbetinde "yazıyor" sinyali, son çevrimiçi yazımı | panel belleği (panelle ölür) |
 | `panel/kumar.js` | paylaşılmamış son büyük kazanç (akışta paylaşılır) | panel belleği (panelle ölür) |
-| `panel/liman.js` | Sisli Liman masaları: oyuncular, roller, gece eylemleri, oylar, sohbet | panel belleği (panelle ölür) |
+| `panel/liman.js` | Sisli Liman masaları: oyuncular, roller, gece eylemleri, oylar, yargı, sohbet, canlı akış dinleyicileri | panel belleği (panelle ölür) |
 | `lib/db.js` + `lib/panelHesap.js` | panel oturumları (jetonun sha256 özeti) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/yonetim.js` | yöneticiler, giriş kodları (sha256 özeti), panelin bota bıraktığı işler, işlem kaydı, bot nabzı | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/ayarlar.js` | yönetim panelinden değişen ayarlar (`ayar.yonetim:*`, gruba özel olanlar `yonetim:<anahtar>@<grup>`), 10 sn bellekte | `data/stats.db` (kalıcı) |
@@ -438,7 +438,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 131 (tamam):** panelin mobil düzeni. Ayrıntı aşağıda.
 - **Faz 132 (tamam):** siber NFT serisi. Ayrıntı aşağıda.
 - **Faz 133 (tamam):** piksel NFT serisi. Ayrıntı aşağıda.
-- **Faz 134+:** yeni komutlar, her biri ayrı adım
+- **Faz 134 (tamam):** Sisli Liman 2.5D iskele, 16 rol, mahkeme, canlı akış (SSE). Ayrıntı aşağıda.
+- **Faz 135+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1863,7 +1864,7 @@ Bot sahibinin isteği: tek adımlı oyunlar (`.bahis`, `.slot`, `.rulet`, `.kaz�
 Bot sahibinin isteği: WhatsApp'taki `.vampir` düzelene kadar panelde gizli rollü bir grup oyunu (Town of Salem, Feign, Wolvesville türü), telefon, tablet ve bilgisayardan, en az 4 kişiyle. Oyun türün **özgün** bir örneğidir: adı, rolleri, teması (sisli liman, kaçakçılar) ve görünümü kopyalanmadı. Kurallar `lib/liman.js`'te saftır, masa `panel/liman.js`'te (`limanMotoru`), HTML `panel/limanSayfalari.js`'te, tarayıcı betiği `panel/liman-istemci.js`'tedir (`/liman.js`). Yan menüde "👥 Grup oyunları", lobide afiş.
 
 - **Masa grup başına tektir ve yalnızca panel belleğindedir:** panel yeniden başlarsa masa düşer. Para yatırılmaz, kayıp yoktur. 4-15 kişi (`MIN_OYUNCU`, `MAX_OYUNCU`), kuran başlatır, lobi 15 dk hareketsiz kalırsa kapanır.
-- **Roller** (`ROLLER`, `rolListesi`): kaçakçı (4-6 kişide 1, 7-10'da 2, 11+'da 3; gece birini hedef alır, kendi kanalında konuşur), fener bekçisi (gece birinin kaçakçı olup olmadığını öğrenir, meczup temiz görünür), gemi hekimi (gece birini korur, kendini bir kez), meczup (7+ kişide; asılırsa kazanır, oyun sürer), liman halkı.
+- **Roller, fazlar, kazanma ve canlılık Faz 134'te değişti**, aşağıdaki maddelerin güncel hali oradadır.
 - **Fazlar:** gece 60 sn (`GECE_MS`), gündüz 150 sn (`GUNDUZ_MS`); herkes eylemini yapınca ya da oy verince faz erken biter. Kaçakçı oyu bölünürse en çok oy alanlardan biri çekilir. Gündüz tek başına en çok oyu alan asılır, eşitlikte ve pas çoğunluktaysa kimse asılmaz (`.vampir` gibi). Ölenin ve asılanın rolü açılır. 20 günde biterse kazanan yoktur (`AZAMI_GUN`). Oyun sürerken masadan kalkan ölmüş sayılır.
 - **Kazanma:** kaçakçı kalmazsa liman, kaçakçılar öteki canlılara yetişirse kaçakçılar (`kazanan`). Kazanan takımın herkesi (ölüler dahil) `oyunOdulu` alır (`ODUL` taban: liman 120, kaçakçı 200, meczup 250), sonuç akışa bülten düşer. Biten masa 10 dk görünür, yeni masa hemen kurulabilir.
 - **Gizlilik:** `gorunum()` oyuncuya yalnızca görmesi gerekeni verir: kendi rolü, ölülerin rolü, kaçakçıya öteki kaçakçılar; gece genel sohbet kapalıdır, kaçakçı ve ölü kanalları yalnızca onlara gider. Bitince her şey açılır. Roller sayfaya hiç yazılmaz, betikten okunamaz.
@@ -2041,6 +2042,15 @@ Bot sahibinin isteği: Siber Savaş güncellemesine gönderme yapan 20 NFT (`lib
 ### Faz 133 — Piksel NFT serisi
 
 Bot sahibinin isteği: piksel tarzında 20 NFT daha (`lib/nft.js:PIKSEL_SERI`, 126-145): 2 ilahi, 2 süper efsanevi, 3 destansı, 2 şirket (NET, INTC), 3 efsane, 4 nadir, 4 sıradan. Çizimler `lib/nftPiksel.js`'te elle yazılmış 16x16 harf ızgaralarıdır; 8 sütunluk olan ortadan aynalanır, siyah kenarlık kendiliğinden eklenir. Şirket çiziminin son iki satırı borsa kodu şeridi için boş bırakılır.
+### Faz 134 — Sisli Liman: 2.5D iskele, 16 rol, mahkeme
+
+Bot sahibinin isteği: "hem pcden hem mobilden insanların aynı anda oynayabileceği 2.5 boyutlu … karakterlere sahip … daha çok rol". Tür (Feign, Town of Salem) yalnızca esin kaynağıdır: ad, rol adları, karakter çizimi ve tema özgündür.
+
+- **Roller** (`lib/liman.js:ROLLER`, saf; `takim` liman|kacakci|meczup|korsan|yolcu): liman takımı fener bekçisi (bak: kaçakçı mı), gemi hekimi (koru, kendini bir kez), liman muhafızı (nöbet: kapıya gelen saldırganı da kendini de öldürür), gümrük memuru (izle: hedefin gece kime gittiği), meyhaneci (oyala: hedef o gece eylem yapamaz), zıpkıncı (2. geceden, 2 atış; masum vurursa vicdanından ölür), kaptan (gündüz kimliğini açıklar, oyu 3 sayılır), telsizci (gece ölülerle adsız konuşur), liman halkı; kaçakçılar reis (oyu 2 sayılır, fenerde temiz görünür), kaçakçı, şantajcı (hedef ertesi gün konuşamaz ve oy veremez), kalpazan (damgaladığı kişi fenerde şüpheli görünür); tarafsızlar meczup (asılırsa kazanır), korsan (her gece öldürür, kötü kalmayınca ve en çok 2 kişi kalınca kazanır), kaçak yolcu (2 can yeleği, sona kadar yaşarsa kazanır). Dağılım `rolListesi(n, rnd)`'dedir; destek rolü (şantajcı ya da kalpazan) öldüren kalmayınca gece başında kaçakçıya terfi eder. Gece çözümü tek saf fonksiyondur (`geceCoz`: oyalama → damga/şantaj → koruma → saldırılar → bilgi notları); `test/liman.test.js` her rolü denetler.
+- **Fazlar:** gece 50 sn, gündüz 120 sn, savunma 25 sn, yargı 20 sn. Gündüz en çok oyu tek başına alan kürsüye çıkar; birinin oyu oy hakkının yarısını geçince herkes beklenmez (`cogunlukVar`). Savunmada yalnızca sanık konuşur, yargıda "asılsın" çoğunluksa asılır, eşitlikte bırakılır. Sanık kaçarsa ölü sayılır, gece başlar.
+- **Gizlilik (Faz 107'deki kurallar sürer):** sohbet satırı kimlik taşımaz (telsizci adsızdır, balonu çizilmez), gece seçimi yalnızca seçene ve takım arkadaşlarına çizilir, gündüz oy çizgileri herkese açıktır. Karakterin görünüşü `fnv1a(jid)`'den türer, rolden asla türemez.
+- **2.5D iskele (`panel/limanSayfalari.js`):** sunucuda SVG; geniş (800×470) ve dar (420×620) iki düzen çizilir, CSS 640 px'te birini gösterir. İzleyen hep en öndedir, masa feneri ve kürsü bu yüzden ortanın gerisindedir (`kursuY`). Telefonda kalabalık masada karakterler küçülür, öndeki direkler çizilmez. Konum ve ölçek SVG özniteliğidir, CSS yalnızca içteki özniteliksiz grupları (`.beden`, `.goz`, `.balon`, `.rozet`) canlandırır: CSS `transform` özniteliği ezerdi. Karaktere dokunmak (`.kisi[data-islem]`, klavyeyle Enter/Boşluk) gece eylemini ya da oyu gönderir; son 7 sn'deki mesaj karakterin üstünde balon olur. Sonsuz animasyonlar her yenilemede baştan başlamasın diye betik başlangıçlarını zaman çizelgesinin sıfırına çeker (`ritmiKoru`).
+- **Canlı akış:** `GET /oyun/liman/akis?grup=` Server-Sent Events'tir: masa değişince yalnızca sürüm numarası gider (görünüm kişiye özel olduğu için HTML gönderilmez), betik görünümünü `/oyun/liman/durum`'dan alır. 20 sn'de bir nabız yorumu, kişi başı en çok 4 akış (`LIMAN_AKIS_AZAMI`, fazlası en eskiyi kapatır). Akış kopunca betik 2 sn'lik sorguya döner. nginx tamponlamasın diye yanıt `X-Accel-Buffering: no` taşır, ek nginx ayarı gerekmez.
 
 ## Elle Doğrulama
 
@@ -2280,3 +2290,4 @@ Bot sahibinin isteği: piksel tarzında 20 NFT daha (`lib/nft.js:PIKSEL_SERI`, 1
 219. Telefonda (320 ve 375 px) Coin borsası, Coin Market, Hesabım, Emlak, SulyMarket ve Siber Savaş → yatay taşma yok; kentilyonluk tutar binlik ayırıcıdan bölünür, `XP` sayının yanında, okunuş altında; Emlak düğmesi `≈ 3 Sek XP` gibi kısa yazar
 220. `.nft` → galeri 145 kutu; `.nft 106` → Truva Atı (Destansı), `.nft 111` → CrowdStrike Şahini, altında CRWD; panelde SulyMarket'te 106-125 kendi görseliyle görünür
 221. `.nft 129` → 8-Bit Kral (İlahi), `.nft 142` → Intel Çip Böceği, altında INTC; panelde SulyMarket'te 126-145 kendi piksel görseliyle görünür
+222. Panelde Sisli Liman'ı bir bilgisayar ve bir telefondan, 5+ hesapla aç: iskelede karakterler nefes alır, kendi karakterin önde ve yıldızlı. Gece hedef karaktere dokun: halkası kırmızı olur, ikinci dokunuş geri alır, takım arkadaşı aynı çizgiyi görür, başkası görmez. Gündüz yazılan mesaj karakterin üstünde balon olur, öteki cihazda 1-2 sn içinde görünür. Çoğunluk birine oy verince kürsüye çıkar, yalnızca o konuşur; Asılsın/Bırakılsın oylaması sonucu duyurur. Kaptan açıklayınca rolü herkese görünür. Telefonda yatay taşma yok, hareketi azalt açıkken animasyon durur

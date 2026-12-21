@@ -1,25 +1,33 @@
-// Sisli Liman motoru (Faz 107): grup başına tek masa, durum yalnızca panel belleğindedir (panel yeniden
-// başlarsa masa düşer, para yatırılmadığı için kayıp yoktur). Kurallar lib/liman.js'tedir. Tarayıcı
-// /oyun/liman/durum'u 2 sn'de bir sorar, masa değişince (`surum`) yeni HTML gelir.
+// Sisli Liman motoru (Faz 107, Faz 134): grup başına tek masa, durum yalnızca panel belleğindedir (panel yeniden
+// başlarsa masa düşer, para yatırılmadığı için kayıp yoktur). Kurallar lib/liman.js'tedir. Masa değişince
+// `surum` artar ve dinleyenlere haber verilir: tarayıcı /oyun/liman/akis (SSE) ile anında, olmazsa
+// /oyun/liman/durum'u sorarak yeni HTML alır.
 import { randomInt } from 'node:crypto'
 import { getDb } from '../lib/db.js'
 import logger from '../lib/logger.js'
-import { geceSonucu, gunduzKarari, kazanan, MAX_OYUNCU, MIN_OYUNCU, ODUL, rolAdi, rolDagit, ROLLER, takimi } from '../lib/liman.js'
+import {
+  geceCoz, gunduzKarari, katilMi, kazanan, kotuMu, MAX_OYUNCU, MIN_OYUNCU, ODUL, oySay, rolAdi, rolDagit, ROLLER,
+  takimi, YELEK, yargiKarari, ZIPKIN,
+} from '../lib/liman.js'
 import { botGonderisi } from '../lib/sosyal.js'
 import { oyunOdulu } from '../lib/stats.js'
 import { t } from '../lib/dil.js'
 
-export const GECE_MS = 60_000
-export const GUNDUZ_MS = 150_000
+export const GECE_MS = 50_000
+export const GUNDUZ_MS = 120_000
+export const SAVUNMA_MS = 25_000
+export const YARGI_MS = 20_000
 // Lobide bu kadar hareket olmazsa masa kapanır; biten masa bu kadar görünür kalır.
 export const LOBI_MS = 15 * 60_000
 export const SONUC_MS = 10 * 60_000
 // Sonsuz oyun olmasın: bu kadar günden sonra kimse kazanmadan biter.
 export const AZAMI_GUN = 20
 export const MESAJ_AZAMI = 200
+// Karakterin başındaki konuşma balonu bu kadar görünür.
+export const BALON_MS = 7000
 const SOHBET_TUT = 150
 // Aynı kişinin iki yazması arası (sohbet spam'i ve çift form).
-const ARALIK_MS = 800
+const ARALIK_MS = 700
 
 function adBul(jid) {
   try {
@@ -30,16 +38,25 @@ function adBul(jid) {
   }
 }
 
-/** @param {{ saat?: () => number, zamanlayici?: Function, temizle?: Function, rnd?: Function, odulVer?: Function, bulten?: Function }} ayar */
+/** @param {{ saat?: () => number, zamanlayici?: Function, temizle?: Function, rnd?: Function, odulVer?: Function, bulten?: Function, ad?: Function }} ayar */
 export function limanMotoru({
   saat = Date.now, zamanlayici = setTimeout, temizle = clearTimeout, rnd = randomInt,
   odulVer = (chatJid, userJid, amount) => oyunOdulu({ chatJid, userJid, amount }), bulten = botGonderisi, ad = adBul,
 } = {}) {
   const masalar = new Map()
   const sonYazma = new Map()
+  const dinleyiciler = new Map()
 
   const oyuncuBul = (m, jid) => m.oyuncular.find((o) => o.jid === jid)
-  const degisti = (m) => { m.surum += 1 }
+  const haberVer = (chat) => {
+    for (const fn of dinleyiciler.get(chat) ?? []) {
+      try { fn() } catch (err) { logger.error({ err, chat }, t('Sisli Liman dinleyicisi hata verdi', 'Foggy Harbor listener failed')) }
+    }
+  }
+  const degisti = (m) => {
+    m.surum += 1
+    haberVer(m.chat)
+  }
   const sistem = (m, metin, kanal = 'genel') => {
     m.sohbet.push({ kim: '', metin, kanal, zaman: saat() })
     if (m.sohbet.length > SOHBET_TUT) m.sohbet.splice(0, m.sohbet.length - SOHBET_TUT)
@@ -52,31 +69,45 @@ export function limanMotoru({
     }, ms)
     m.zaman?.unref?.()
   }
+  const agirlik = (m) => (jid) => (oyuncuBul(m, jid)?.acik ? 3 : 1)
+  const susuk = (m, o) => o.sustu === m.gun
 
   function kapat(m) {
     if (m.zaman) temizle(m.zaman)
-    if (masalar.get(m.chat) === m) masalar.delete(m.chat)
+    if (masalar.get(m.chat) === m) {
+      masalar.delete(m.chat)
+      haberVer(m.chat)
+    }
+  }
+
+  const SONUC_BASLIK = {
+    liman: t('⚓ Liman kurtuldu: kötülerin hepsi yakalandı.', '⚓ The harbor is saved: every villain was caught.'),
+    kacakci: t('🗡️ Kaçakçılar limanı ele geçirdi.', '🗡️ The smugglers took over the harbor.'),
+    korsan: t('🏴‍☠️ Korsan limanı yağmaladı, son sözü o söyledi.', '🏴‍☠️ The pirate plundered the harbor and had the last word.'),
+    yok: t('🌊 Limanda kimse kalmadı.', '🌊 Nobody is left in the harbor.'),
   }
 
   function bitir(m, sonuc) {
     m.durum = 'bitti'
     m.sonuc = sonuc
+    m.sanik = null
     m.eylemler = new Map()
     m.oylar = new Map()
-    const kazananlar = m.oyuncular.filter((o) => (sonuc && takimi(o.rol) === sonuc) || (o.rol === 'meczup' && m.meczupKazandi))
-    for (const o of kazananlar) {
-      const taban = o.rol === 'meczup' ? ODUL.meczup : ODUL[takimi(o.rol)]
+    m.yargi = new Map()
+    const kazandi = (o) => (sonuc && takimi(o.rol) === sonuc) || (o.rol === 'meczup' && m.meczupKazandi)
+      || (o.rol === 'yolcu' && o.canli && sonuc && sonuc !== 'yok')
+    for (const o of m.oyuncular.filter(kazandi)) {
       try {
-        o.odul = odulVer(m.chat, o.jid, taban) || 0
+        o.odul = odulVer(m.chat, o.jid, ODUL[takimi(o.rol)]) || 0
       } catch (err) {
         logger.error({ err, chat: m.chat }, t('Sisli Liman ödülü yazılamadı', 'Could not write Foggy Harbor reward'))
       }
     }
-    const baslik = sonuc === 'liman' ? t('⚓ Liman kurtuldu: kaçakçıların hepsi yakalandı.', '⚓ The harbor is saved: every smuggler was caught.')
-      : sonuc === 'kacakci' ? t('🗡️ Kaçakçılar limanı ele geçirdi.', '🗡️ The smugglers took over the harbor.')
-        : t('🌫️ Sis hiç kalkmadı, kimse kazanamadı.', '🌫️ The fog never lifted, nobody won.')
+    const baslik = SONUC_BASLIK[sonuc] ?? t('🌫️ Sis hiç kalkmadı, kimse kazanamadı.', '🌫️ The fog never lifted, nobody won.')
     sistem(m, baslik)
     if (m.meczupKazandi) sistem(m, t('🎭 Meczup de kazandı: herkesi kandırıp ipe gitti.', '🎭 The Drifter also won: fooled everyone into a hanging.'))
+    const yolcu = m.oyuncular.find((o) => o.rol === 'yolcu' && o.canli)
+    if (yolcu && sonuc && sonuc !== 'yok') sistem(m, t(`🧳 Kaçak yolcu ${yolcu.ad} sonuna kadar dayandı, o da kazandı.`, `🧳 The stowaway ${yolcu.ad} made it to the end and wins too.`))
     try {
       bulten(m.chat, t(`🌫️ Sisli Liman bitti (${m.oyuncular.length} kişi, ${m.gun}. gün). ${baslik}`, `🌫️ Foggy Harbor is over (${m.oyuncular.length} players, day ${m.gun}). ${baslik}`))
     } catch (err) {
@@ -90,14 +121,43 @@ export function limanMotoru({
   function kazananVarMi(m) {
     const k = kazanan(m.oyuncular)
     if (k) bitir(m, k)
-    else if (m.gun >= AZAMI_GUN && m.durum === 'gunduz') bitir(m, null)
     return m.durum === 'bitti'
+  }
+
+  /** Bu gece eylemi var mı: zıpkın ikinci geceden, zıpkın ve yelek bitince yok. */
+  function eylemiVar(m, o) {
+    const tur = o.rol && ROLLER[o.rol].gece
+    if (!o.canli || !tur) return false
+    if (tur === 'zipkin') return m.gun >= 2 && o.mermi > 0
+    if (tur === 'yelek') return o.yelek > 0
+    return true
+  }
+
+  /** Gece eylemi bu hedefe yapılabilir mi. Tek yerde: hem işlem hem sayfa bunu kullanır. */
+  function hedefUygun(m, o, h) {
+    if (!h?.canli || !eylemiVar(m, o)) return false
+    const r = ROLLER[o.rol]
+    if (r.hedef === 'kendi') return h === o
+    if (r.hedef === 'baska' && h === o) return false
+    if (['oldur', 'sustur', 'damga'].includes(r.gece) && kotuMu(h.rol)) return false
+    if (r.gece === 'koru' && h === o && o.kendini) return false
+    return true
   }
 
   function geceBaslat(m) {
     m.durum = 'gece'
+    m.sanik = null
     m.eylemler = new Map()
     m.oylar = new Map()
+    m.yargi = new Map()
+    // Katil kalmadıysa destek rolü kaçakçıya terfi eder: yoksa kötüler gece hiçbir şey yapamazdı.
+    const kotuler = m.oyuncular.filter((o) => o.canli && kotuMu(o.rol))
+    if (kotuler.length && !kotuler.some((o) => katilMi(o.rol))) {
+      const terfi = kotuler[0]
+      terfi.notlar.push(t(`🗡️ ${m.gun}. gece: katil kalmadı, artık sen kaçakçısın. Gece hedef seç.`, `🗡️ Night ${m.gun}: no killer is left, you are a smuggler now. Pick a target at night.`))
+      terfi.rol = 'kacakci'
+      sistem(m, t(`🗡️ ${terfi.ad} artık kaçakçı.`, `🗡️ ${terfi.ad} is now a smuggler.`), 'kacakci')
+    }
     sistem(m, t(`🌙 ${m.gun}. gece. Sis çöktü, herkes evine çekildi.`, `🌙 Night ${m.gun}. The fog rolls in and everyone heads home.`))
     zamanla(m, GECE_MS, () => geceBitir(m))
     degisti(m)
@@ -105,70 +165,107 @@ export function limanMotoru({
 
   function geceBitir(m) {
     if (m.durum !== 'gece') return
-    const kacakciOylari = new Map()
-    let korunan = null
-    for (const [jid, e] of m.eylemler) {
+    const eylemler = new Map([...m.eylemler].filter(([, e]) => e.hedef !== 'pas'))
+    for (const [jid, e] of eylemler) {
+      const o = oyuncuBul(m, jid)
+      if (o?.rol === 'hekim' && e.hedef === jid) o.kendini = true
+    }
+    const cozum = geceCoz({ oyuncular: m.oyuncular, eylemler, gun: m.gun }, rnd)
+    for (const [jid, tur] of cozum.harcanan) {
+      const o = oyuncuBul(m, jid)
+      if (tur === 'zipkin') o.mermi -= 1
+      if (tur === 'yelek') o.yelek -= 1
+    }
+    for (const [jid, liste] of cozum.notlar) oyuncuBul(m, jid)?.notlar.push(...liste)
+    sistem(m, t(`☀️ ${m.gun}. gün. Sis dağıldı.`, `☀️ Day ${m.gun}. The fog lifts.`))
+    for (const { jid, sebep } of cozum.olenler) {
+      const o = oyuncuBul(m, jid)
+      o.canli = false
+      o.sebep = sebep
+      sistem(m, t(`💀 ${o.ad} ${sebep}. Rolü: ${rolAdi(o.rol)}`, `💀 ${o.ad} ${sebep}. Role: ${rolAdi(o.rol)}`))
+    }
+    for (const d of new Set(cozum.duyurular)) sistem(m, d)
+    if (!cozum.olenler.length && !cozum.duyurular.length) sistem(m, t('🌫️ Sakin bir gece geçti, kimse ölmedi.', '🌫️ A quiet night, nobody died.'))
+    for (const jid of cozum.susturulan) {
       const o = oyuncuBul(m, jid)
       if (!o?.canli) continue
-      if (o.rol === 'kacakci') kacakciOylari.set(jid, e.hedef)
-      if (o.rol === 'hekim') {
-        korunan = e.hedef
-        if (e.hedef === jid) o.kendini = true
-      }
-      if (o.rol === 'bekci') {
-        const h = oyuncuBul(m, e.hedef)
-        // Meczup temiz görünür: kaçakçı değildir.
-        if (h) o.notlar.push(h.rol === 'kacakci'
-          ? t(`🔦 ${m.gun}. gece: ${h.ad} bir KAÇAKÇI!`, `🔦 Night ${m.gun}: ${h.ad} is a SMUGGLER!`)
-          : t(`🔦 ${m.gun}. gece: ${h.ad} kaçakçı değil.`, `🔦 Night ${m.gun}: ${h.ad} is not a smuggler.`))
-      }
-    }
-    const { hedef, kurtuldu } = geceSonucu({ kacakciOylari, korunan }, rnd)
-    sistem(m, t(`☀️ ${m.gun}. gün. Sis dağıldı.`, `☀️ Day ${m.gun}. The fog lifts.`))
-    const kurban = hedef && oyuncuBul(m, hedef)
-    if (kurban && !kurtuldu) {
-      kurban.canli = false
-      kurban.sebep = t(`${m.gun}. gece sise karıştı`, `vanished in the fog on night ${m.gun}`)
-      sistem(m, t(`💀 ${kurban.ad} sabah bulunamadı. Rolü: ${rolAdi(kurban.rol)}`, `💀 ${kurban.ad} was gone by morning. Role: ${rolAdi(kurban.rol)}`))
-    } else if (kurban) {
-      sistem(m, t('⚕️ Gece birine saldırıldı ama hekim yetişti, kimse ölmedi.', '⚕️ Someone was attacked last night but the doctor got there in time, nobody died.'))
-    } else {
-      sistem(m, t('🌫️ Sakin bir gece geçti, kimse ölmedi.', '🌫️ A quiet night, nobody died.'))
+      o.sustu = m.gun
+      sistem(m, t(`🤐 ${o.ad} bugün ağzını açamıyor.`, `🤐 ${o.ad} cannot open their mouth today.`))
     }
     if (kazananVarMi(m)) return
     m.durum = 'gunduz'
     m.eylemler = new Map()
     m.oylar = new Map()
-    sistem(m, t('🗳️ Konuşun ve oy verin: en çok oyu tek başına alan asılır, eşitlikte kimse asılmaz.', '🗳️ Talk and vote: whoever alone gets the most votes is hanged; on a tie nobody is.'))
+    sistem(m, t('🗳️ Konuşun ve oy verin: en çok oyu tek başına alan yargılanır.', '🗳️ Talk and vote: whoever alone gets the most votes goes on trial.'))
     zamanla(m, GUNDUZ_MS, () => gunduzBitir(m))
     degisti(m)
   }
 
-  function gunduzBitir(m) {
-    if (m.durum !== 'gunduz') return
-    const asilan = gunduzKarari(m.oylar)
-    const o = asilan && oyuncuBul(m, asilan)
-    if (o?.canli) {
-      o.canli = false
-      o.sebep = t(`${m.gun}. gün asıldı`, `hanged on day ${m.gun}`)
-      sistem(m, t(`🪢 Liman ${o.ad} adlı kişiyi astı. Rolü: ${rolAdi(o.rol)}`, `🪢 The harbor hanged ${o.ad}. Role: ${rolAdi(o.rol)}`))
-      if (o.rol === 'meczup') {
-        m.meczupKazandi = true
-        sistem(m, t('🎭 Meczup tam da bunu istiyordu. O kazandı, oyun sürüyor.', '🎭 That is exactly what the Drifter wanted. They win; the game goes on.'))
-      }
-    } else {
-      sistem(m, t('🤷 Oylar birleşmedi, bugün kimse asılmadı.', '🤷 The votes did not agree, nobody was hanged today.'))
-    }
-    if (kazananVarMi(m)) return
+  function geceyeGec(m) {
+    if (m.gun >= AZAMI_GUN) return bitir(m, null)
     m.gun += 1
     geceBaslat(m)
   }
 
-  /** Gece herkes eylemini yaptıysa ya da gündüz herkes oy verdiyse faz erken biter. */
+  function gunduzBitir(m) {
+    if (m.durum !== 'gunduz') return
+    const sanik = gunduzKarari(m.oylar, agirlik(m))
+    const o = sanik && oyuncuBul(m, sanik)
+    if (!o?.canli) {
+      sistem(m, t('🤷 Oylar birleşmedi, bugün kimse yargılanmadı.', '🤷 The votes did not agree, nobody goes on trial today.'))
+      return geceyeGec(m)
+    }
+    m.durum = 'savunma'
+    m.sanik = o.jid
+    m.oylar = new Map()
+    sistem(m, t(`⚖️ ${o.ad} kürsüye çıktı. Savunmasını dinleyin.`, `⚖️ ${o.ad} takes the stand. Hear their defense.`))
+    zamanla(m, SAVUNMA_MS, () => yargiBaslat(m))
+    degisti(m)
+  }
+
+  function yargiBaslat(m) {
+    if (m.durum !== 'savunma') return
+    m.durum = 'yargi'
+    m.yargi = new Map()
+    sistem(m, t('⚖️ Karar zamanı: asılsın mı, bırakılsın mı?', '⚖️ Verdict time: hang or spare?'))
+    zamanla(m, YARGI_MS, () => yargiBitir(m))
+    degisti(m)
+  }
+
+  function yargiBitir(m) {
+    if (m.durum !== 'yargi') return
+    const o = oyuncuBul(m, m.sanik)
+    const s = oySay(m.yargi, agirlik(m))
+    const sayim = t(`(${s.suclu ?? 0} asılsın, ${s.masum ?? 0} bırakılsın)`, `(${s.suclu ?? 0} hang, ${s.masum ?? 0} spare)`)
+    if (o?.canli && yargiKarari(m.yargi, agirlik(m))) {
+      o.canli = false
+      o.sebep = t(`${m.gun}. gün asıldı`, `hanged on day ${m.gun}`)
+      sistem(m, t(`🪢 Liman ${o.ad} adlı kişiyi astı ${sayim}. Rolü: ${rolAdi(o.rol)}`, `🪢 The harbor hanged ${o.ad} ${sayim}. Role: ${rolAdi(o.rol)}`))
+      if (o.rol === 'meczup') {
+        m.meczupKazandi = true
+        sistem(m, t('🎭 Meczup tam da bunu istiyordu. O kazandı, oyun sürüyor.', '🎭 That is exactly what the Drifter wanted. They win; the game goes on.'))
+      }
+    } else if (o) {
+      sistem(m, t(`🕊️ ${o.ad} bırakıldı ${sayim}.`, `🕊️ ${o.ad} was spared ${sayim}.`))
+    }
+    m.sanik = null
+    if (kazananVarMi(m)) return
+    geceyeGec(m)
+  }
+
+  /** Gece herkes eylemini seçtiyse ya da oylar tamamlandıysa faz erken biter. */
+  /** Bir kişi oy hakkının yarısından fazlasını aldıysa kalan oylar sonucu değiştiremez: herkes beklenmez. */
+  function cogunlukVar(m, canlilar) {
+    const w = agirlik(m)
+    const toplam = canlilar.filter((o) => !susuk(m, o)).reduce((t_, o) => t_ + w(o.jid), 0)
+    return Object.entries(oySay(m.oylar, w)).some(([hedef, sayi]) => hedef !== 'pas' && sayi * 2 > toplam)
+  }
+
   function erkenBitir(m) {
     const canlilar = m.oyuncular.filter((o) => o.canli)
-    if (m.durum === 'gece' && canlilar.filter((o) => ROLLER[o.rol].gece).every((o) => m.eylemler.has(o.jid))) geceBitir(m)
-    else if (m.durum === 'gunduz' && canlilar.every((o) => m.oylar.has(o.jid))) gunduzBitir(m)
+    if (m.durum === 'gece' && canlilar.filter((o) => eylemiVar(m, o)).every((o) => m.eylemler.has(o.jid))) geceBitir(m)
+    else if (m.durum === 'gunduz' && (canlilar.filter((o) => !susuk(m, o)).every((o) => m.oylar.has(o.jid)) || cogunlukVar(m, canlilar))) gunduzBitir(m)
+    else if (m.durum === 'yargi' && canlilar.filter((o) => !susuk(m, o) && o.jid !== m.sanik).every((o) => m.yargi.has(o.jid))) yargiBitir(m)
   }
 
   const ISLEMLER = {
@@ -176,8 +273,8 @@ export function limanMotoru({
       if (m && m.durum !== 'bitti') return { hata: t('Bu grupta zaten bir masa var.', 'There is already a table in this group.') }
       if (m) kapat(m)
       const yeni = {
-        chat: kim.chat, kuran: kim.user, durum: 'lobi', gun: 1, surum: 1, bitis: 0, zaman: null,
-        oyuncular: [], eylemler: new Map(), oylar: new Map(), sohbet: [], sonuc: null, meczupKazandi: false,
+        chat: kim.chat, kuran: kim.user, durum: 'lobi', gun: 1, surum: 1, bitis: 0, zaman: null, sanik: null,
+        oyuncular: [], eylemler: new Map(), oylar: new Map(), yargi: new Map(), sohbet: [], sonuc: null, meczupKazandi: false,
       }
       masalar.set(kim.chat, yeni)
       ISLEMLER.katil(yeni, kim)
@@ -189,7 +286,10 @@ export function limanMotoru({
       if (!m || m.durum !== 'lobi') return { hata: t('Katılınacak bir lobi yok.', 'There is no lobby to join.') }
       if (oyuncuBul(m, kim.user)) return {}
       if (m.oyuncular.length >= MAX_OYUNCU) return { hata: t(`Masa dolu (${MAX_OYUNCU} kişi).`, `The table is full (${MAX_OYUNCU} players).`) }
-      m.oyuncular.push({ jid: kim.user, ad: ad(kim.user), rol: null, canli: true, notlar: [], kendini: false, sebep: '', odul: 0 })
+      m.oyuncular.push({
+        jid: kim.user, ad: ad(kim.user), rol: null, canli: true, notlar: [], kendini: false, sebep: '', odul: 0,
+        mermi: ZIPKIN, yelek: YELEK, acik: false, sustu: 0,
+      })
       if (m.oyuncular.length > 1) sistem(m, t(`➕ ${ad(kim.user)} masaya oturdu.`, `➕ ${ad(kim.user)} joined the table.`))
       if (m.zaman) zamanla(m, LOBI_MS, () => kapat(m))
       return {}
@@ -209,7 +309,13 @@ export function limanMotoru({
       o.canli = false
       o.sebep = t('limandan kaçtı', 'fled the harbor')
       sistem(m, t(`🏃 ${o.ad} limandan kaçtı. Rolü: ${rolAdi(o.rol)}`, `🏃 ${o.ad} fled the harbor. Role: ${rolAdi(o.rol)}`))
-      if (!kazananVarMi(m)) erkenBitir(m)
+      if (kazananVarMi(m)) return {}
+      if ((m.durum === 'savunma' || m.durum === 'yargi') && m.sanik === o.jid) {
+        m.sanik = null
+        geceyeGec(m)
+        return {}
+      }
+      erkenBitir(m)
       return {}
     },
     basla(m, kim) {
@@ -218,8 +324,9 @@ export function limanMotoru({
       if (m.oyuncular.length < MIN_OYUNCU) return { hata: t(`En az ${MIN_OYUNCU} kişi gerekiyor.`, `At least ${MIN_OYUNCU} players are needed.`) }
       const roller = rolDagit(m.oyuncular.length, rnd)
       m.oyuncular.forEach((o, i) => { o.rol = roller[i] })
-      const kacakci = roller.filter((r) => r === 'kacakci').length
-      sistem(m, t(`🎲 Roller dağıtıldı: ${m.oyuncular.length} kişi, ${kacakci} kaçakçı${roller.includes('meczup') ? ', 1 meczup' : ''}.`, `🎲 Roles dealt: ${m.oyuncular.length} players, ${kacakci} smuggler${kacakci > 1 ? 's' : ''}${roller.includes('meczup') ? ', 1 drifter' : ''}.`))
+      const kotu = roller.filter(kotuMu).length
+      const tarafsiz = roller.filter((r) => !kotuMu(r) && takimi(r) !== 'liman').length
+      sistem(m, t(`🎲 Roller dağıtıldı: ${m.oyuncular.length} kişi, ${kotu} kaçakçı, ${tarafsiz} tarafsız.`, `🎲 Roles dealt: ${m.oyuncular.length} players, ${kotu} smuggler${kotu > 1 ? 's' : ''}, ${tarafsiz} neutral.`))
       geceBaslat(m)
       return {}
     },
@@ -234,28 +341,63 @@ export function limanMotoru({
       if (!o || m.durum !== 'gece' || !o.canli) return { hata: t('Şu an gece eylemi yapamazsın.', 'You cannot act at night right now.') }
       const tur = ROLLER[o.rol].gece
       if (!tur) return { hata: t('Senin gece eylemin yok.', 'You have no night action.') }
+      if (!eylemiVar(m, o)) return { hata: tur === 'zipkin' && o.mermi > 0 ? t('Zıpkın ikinci geceden itibaren atılır.', 'You can throw harpoons from the second night on.') : t('Eylem hakkın kalmadı.', 'You have no uses left.') }
+      if (hedef === 'pas') {
+        m.eylemler.set(o.jid, { tur, hedef: 'pas' })
+        erkenBitir(m)
+        return {}
+      }
       const h = oyuncuBul(m, hedef)
-      if (!h?.canli) return { hata: t('Hedef hayatta değil.', 'That target is not alive.') }
-      if (tur === 'oldur' && h.rol === 'kacakci') return { hata: t('Kaçakçı kaçakçıyı hedef alamaz.', 'Smugglers cannot target each other.') }
-      if (tur === 'bak' && h.jid === o.jid) return { hata: t('Feneri kendine çeviremezsin.', 'You cannot shine the light on yourself.') }
-      if (tur === 'koru' && h.jid === o.jid && o.kendini) return { hata: t('Kendini yalnızca bir kez koruyabilirsin.', 'You can guard yourself only once.') }
+      if (!hedefUygun(m, o, h)) return { hata: t('Bu kişiyi seçemezsin.', 'You cannot pick that person.') }
+      // Aynı hedefe ikinci dokunuş seçimi geri alır.
+      if (m.eylemler.get(o.jid)?.hedef === h.jid) {
+        m.eylemler.delete(o.jid)
+        return {}
+      }
       m.eylemler.set(o.jid, { tur, hedef: h.jid })
-      if (tur === 'oldur') sistem(m, t(`🗡️ ${o.ad}: hedef ${h.ad}`, `🗡️ ${o.ad}: target ${h.ad}`), 'kacakci')
+      if (kotuMu(o.rol)) {
+        const ne = tur === 'oldur' ? t('hedef', 'target') : tur === 'sustur' ? t('şantaj', 'blackmail') : t('damga', 'frame')
+        sistem(m, `${ROLLER[o.rol].emoji} ${o.ad}: ${ne} ${h.ad}`, 'kacakci')
+      }
       erkenBitir(m)
       return {}
     },
     oy(m, kim, { hedef }) {
       const o = m && oyuncuBul(m, kim.user)
       if (!o || m.durum !== 'gunduz' || !o.canli) return { hata: t('Şu an oy veremezsin.', 'You cannot vote right now.') }
+      if (susuk(m, o)) return { hata: t('Bugün şantaj altındasın, oy veremezsin.', 'You are blackmailed today and cannot vote.') }
       if (hedef !== 'pas') {
         const h = oyuncuBul(m, hedef)
         if (!h?.canli || h.jid === o.jid) return { hata: t('Bu kişiye oy verilemez.', 'You cannot vote for that person.') }
-        sistem(m, t(`🗳️ ${o.ad} → ${h.ad}`, `🗳️ ${o.ad} → ${h.ad}`))
+        if (m.oylar.get(o.jid) === h.jid) {
+          m.oylar.delete(o.jid)
+          sistem(m, t(`🗳️ ${o.ad} oyunu geri aldı`, `🗳️ ${o.ad} took back their vote`))
+          return {}
+        }
+        sistem(m, `🗳️ ${o.ad} → ${h.ad}`)
       } else {
         sistem(m, t(`🗳️ ${o.ad} pas geçti`, `🗳️ ${o.ad} passed`))
       }
       m.oylar.set(o.jid, hedef)
       erkenBitir(m)
+      return {}
+    },
+    karar(m, kim, { hedef }) {
+      const o = m && oyuncuBul(m, kim.user)
+      if (!o || m.durum !== 'yargi' || !o.canli) return { hata: t('Şu an karar veremezsin.', 'You cannot give a verdict right now.') }
+      if (o.jid === m.sanik) return { hata: t('Kendi davanda oy veremezsin.', 'You cannot vote in your own trial.') }
+      if (susuk(m, o)) return { hata: t('Bugün şantaj altındasın, oy veremezsin.', 'You are blackmailed today and cannot vote.') }
+      if (hedef !== 'suclu' && hedef !== 'masum') return { hata: t('Asılsın ya da bırakılsın seç.', 'Pick hang or spare.') }
+      m.yargi.set(o.jid, hedef)
+      erkenBitir(m)
+      return {}
+    },
+    acikla(m, kim) {
+      const o = m && oyuncuBul(m, kim.user)
+      if (!o?.canli || o.rol !== 'kaptan' || o.acik) return { hata: t('Açıklayacak bir kimliğin yok.', 'You have nothing to reveal.') }
+      if (!['gunduz', 'savunma', 'yargi'].includes(m.durum)) return { hata: t('Kimliğini yalnızca gündüz açıklayabilirsin.', 'You can only reveal by day.') }
+      o.acik = true
+      sistem(m, t(`⚓ ${o.ad} kaptan şapkasını taktı: o KAPTAN! Oyu artık 3 sayılıyor.`, `⚓ ${o.ad} puts on the captain's hat: they are the CAPTAIN! Their vote now counts as 3.`))
       return {}
     },
     yaz(m, kim, { metin, kanal }) {
@@ -264,22 +406,27 @@ export function limanMotoru({
       const o = oyuncuBul(m, kim.user)
       const k = kanalSec(m, o, kanal)
       if (!k) return { hata: t('Şu an buraya yazamazsın.', 'You cannot write here right now.') }
-      m.sohbet.push({ kim: o ? o.jid : kim.user, ad: o ? o.ad : ad(kim.user), metin: temiz, kanal: k, zaman: saat() })
+      // Telsizci ölülere adsız yazar: adı ölüler kanalına düşmez.
+      const telsiz = k === 'olu' && o?.canli && o.rol === 'telsizci'
+      m.sohbet.push({ kim: o ? o.jid : kim.user, ad: telsiz ? t('📻 Telsiz', '📻 Radio') : o ? o.ad : ad(kim.user), metin: temiz, kanal: k, zaman: saat(), telsiz })
       if (m.sohbet.length > SOHBET_TUT) m.sohbet.splice(0, m.sohbet.length - SOHBET_TUT)
       return {}
     },
   }
 
   /**
-   * Yazılabilecek kanal. Lobide ve gündüz canlılar genele; gece genel kapalı. Kaçakçılar kendi kanalına
-   * her zaman, ölüler yalnızca ölülere. Biten masada herkes genele yazar.
+   * Yazılabilecek kanal. Lobide ve bitince herkes genele. Ölüler ölülere. Kaçakçılar kendi kanalına her zaman.
+   * Gece genel kapalı, telsizci ölülere yazar. Savunmada yalnızca sanık konuşur, şantajlı gündüz susar.
    */
   function kanalSec(m, o, istenen) {
     if (m.durum === 'lobi' || m.durum === 'bitti') return 'genel'
     if (!o) return null
     if (!o.canli) return 'olu'
-    if (istenen === 'kacakci' && o.rol === 'kacakci') return 'kacakci'
-    return m.durum === 'gunduz' ? 'genel' : o.rol === 'kacakci' ? 'kacakci' : null
+    if (istenen === 'kacakci' && kotuMu(o.rol)) return 'kacakci'
+    if (m.durum === 'gece') return kotuMu(o.rol) ? 'kacakci' : o.rol === 'telsizci' ? 'olu' : null
+    if (susuk(m, o)) return null
+    if (m.durum === 'savunma') return o.jid === m.sanik ? 'genel' : null
+    return 'genel'
   }
 
   function islem(kim, alanlar) {
@@ -297,37 +444,67 @@ export function limanMotoru({
     return s
   }
 
-  /** Masanın bu oyuncuya görünen hali. Roller yalnızca sahibine, kaçakçılara birbirine ve biten masada herkese açılır. */
+  /**
+   * Masanın bu oyuncuya görünen hali. Roller yalnızca sahibine, kaçakçılara birbirine, ölülere, açıklanan kaptana
+   * ve biten masada herkese açılır. Sohbet kayıtları kimlik taşımaz: telsizcinin kim olduğu sayfadan okunmasın.
+   */
   function gorunum(kim) {
     const m = masalar.get(kim.chat)
-    if (!m) return { masa: null }
+    const simdi = saat()
+    if (!m) return { masa: null, simdi }
     const ben = oyuncuBul(m, kim.user) ?? null
     const bitti = m.durum === 'bitti'
+    const takimdan = Boolean(ben?.rol && kotuMu(ben.rol))
     const kanallar = new Set(['genel'])
-    if (ben?.rol === 'kacakci' || bitti) kanallar.add('kacakci')
-    if ((ben && !ben.canli) || bitti) kanallar.add('olu')
-    const rolGorunur = (o) => bitti || o === ben || !o.canli || (ben?.rol === 'kacakci' && o.rol === 'kacakci')
-    const oySayim = {}
-    for (const h of m.oylar.values()) oySayim[h] = (oySayim[h] ?? 0) + 1
+    if (takimdan || bitti) kanallar.add('kacakci')
+    if ((ben && !ben.canli) || ben?.rol === 'telsizci' || bitti) kanallar.add('olu')
+    const rolGorunur = (o) => bitti || o === ben || !o.canli || o.acik || (takimdan && kotuMu(o.rol))
+    const oySayim = oySay(m.oylar, agirlik(m))
+    const gorunen = m.sohbet.filter((s) => kanallar.has(s.kanal))
+    const balon = new Map()
+    for (const s of gorunen) if (s.kim && !s.telsiz && simdi - s.zaman < BALON_MS) balon.set(s.kim, { metin: s.metin, kanal: s.kanal })
+    const benimEylem = ben ? m.eylemler.get(ben.jid)?.hedef ?? null : null
+    const eylemTuru = ben && m.durum === 'gece' && eylemiVar(m, ben) ? ROLLER[ben.rol].gece : null
+    const yargi = oySay(m.yargi, agirlik(m))
     return {
+      simdi,
       masa: {
         durum: m.durum, gun: m.gun, bitis: m.bitis, surum: m.surum, kuran: m.kuran, sonuc: m.sonuc, meczupKazandi: m.meczupKazandi,
+        sanik: m.sanik, yargi: { suclu: yargi.suclu ?? 0, masum: yargi.masum ?? 0 },
         oyuncular: m.oyuncular.map((o) => ({
           jid: o.jid, ad: o.ad, canli: o.canli, sebep: o.sebep, ben: o === ben, odul: bitti ? o.odul : 0,
-          rol: rolGorunur(o) ? o.rol : null, oy: oySayim[o.jid] ?? 0, oyVerdi: m.oylar.has(o.jid),
+          rol: rolGorunur(o) ? o.rol : null, oy: oySayim[o.jid] ?? 0, oyVerdi: m.oylar.has(o.jid), acik: o.acik,
+          sustu: o.canli && susuk(m, o) && m.durum !== 'gece', arkadas: Boolean(takimdan && o !== ben && kotuMu(o.rol)),
+          secilebilir: Boolean(eylemTuru && hedefUygun(m, ben, o)), secili: benimEylem === o.jid, oyum: Boolean(ben) && m.oylar.get(ben.jid) === o.jid,
+          balon: balon.get(o.jid) ?? null,
+          // Gündüz oylar herkese açıktır (sohbete de düşer); gece seçimi yalnızca takım arkadaşına görünür.
+          oyHedef: m.durum === 'gunduz' ? m.oylar.get(o.jid) ?? null : null,
+          geceHedef: takimdan && m.durum === 'gece' && o !== ben && kotuMu(o.rol) ? m.eylemler.get(o.jid)?.hedef ?? null : null,
         })),
         pas: oySayim.pas ?? 0,
-        sohbet: m.sohbet.filter((s) => kanallar.has(s.kanal)).slice(-80),
-        yazilabilir: kanalSec(m, ben, ben?.rol === 'kacakci' && m.durum === 'gece' ? 'kacakci' : 'genel'),
+        sohbet: gorunen.slice(-80).map((s) => ({ ad: s.ad, metin: s.metin, kanal: s.kanal, zaman: s.zaman, sistem: !s.kim, benim: Boolean(ben && s.kim === ben.jid) })),
+        yazilabilir: kanalSec(m, ben, takimdan && m.durum === 'gece' ? 'kacakci' : 'genel'),
       },
       ben: ben && {
-        jid: ben.jid, rol: ben.rol, canli: ben.canli, notlar: ben.notlar, kendini: ben.kendini,
-        eylem: m.eylemler.get(ben.jid)?.hedef ?? null, oy: m.oylar.get(ben.jid) ?? null,
+        jid: ben.jid, rol: ben.rol, canli: ben.canli, notlar: ben.notlar, kendini: ben.kendini, mermi: ben.mermi, yelek: ben.yelek,
+        acik: ben.acik, sustu: susuk(m, ben), eylemTuru, eylem: benimEylem, oy: m.oylar.get(ben.jid) ?? null,
+        karar: m.yargi.get(ben.jid) ?? null, takimdan,
       },
     }
   }
 
   const surum = (chat) => masalar.get(chat)?.surum ?? 0
 
-  return { islem, gorunum, surum, _masalar: masalar }
+  /** Masa değişince çağrılır (SSE). Dönen işlev dinlemeyi bırakır. */
+  function dinle(chat, fn) {
+    if (!dinleyiciler.has(chat)) dinleyiciler.set(chat, new Set())
+    dinleyiciler.get(chat).add(fn)
+    return () => {
+      const k = dinleyiciler.get(chat)
+      k?.delete(fn)
+      if (k && !k.size) dinleyiciler.delete(chat)
+    }
+  }
+
+  return { islem, gorunum, surum, dinle, _masalar: masalar }
 }

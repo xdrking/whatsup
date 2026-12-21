@@ -192,6 +192,9 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
 
   // Betiksiz Sisli Liman formunun hatası bir kez gösterilir.
   const limanHata = new Map()
+  // Sisli Liman canlı akışları (SSE), kişi başı en çok LIMAN_AKIS_AZAMI sekme; fazlasında en eskisi kapanır.
+  const limanAkislari = new Map()
+  const LIMAN_AKIS_AZAMI = 4
 
   const ortak = { gonder, yonlendir, govdeOku, grupAdlari: () => grupAdlari(), guvenlik: GUVENLIK_BASLIKLARI, vurgunAl: (kim) => kumar.vurgunAl(kim) }
 
@@ -261,7 +264,52 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       return gonder(res, 200, lobi({ chat, grupAdi: grupAdlari().get(chat) ?? '', cokGrup, durum, vurgunlar: buyukVurgunlar(chat) }))
     }
 
-    // Sisli Liman (Faz 107): masa bellektedir, betik durumu 2 sn'de bir sorar, değiştiyse yeni HTML alır.
+    // Sisli Liman canlı akışı (Faz 134): masa değişince yalnızca yeni sürüm numarası gider, tarayıcı kendi
+    // görünümünü /oyun/liman/durum'dan alır (rol gizliliği görünümdedir, akışta hiçbir masa verisi yoktur).
+    // nginx tamponlamasın diye X-Accel-Buffering: no; 20 sn'de bir nabız bağlantıyı açık tutar.
+    if (url.pathname === '/oyun/liman/akis') {
+      if (yontem !== 'GET') return gonder(res, 405, '')
+      const hesap = hesapBul(url.searchParams.get('grup') ?? '')
+      if (!hesap) return gonder(res, 403, '')
+      const chat = hesap.chat_jid
+      const anahtar = `${chat}|${hesap.user_jid}`
+      const akislar = limanAkislari.get(anahtar) ?? []
+      while (akislar.length >= LIMAN_AKIS_AZAMI) akislar.shift()()
+      res.writeHead(200, {
+        ...GUVENLIK_BASLIKLARI, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store',
+        'X-Accel-Buffering': 'no', Connection: 'keep-alive',
+      })
+      res.write(`retry: 3000\ndata: ${liman.surum(chat)}\n\n`)
+      let bekliyor = false
+      const birak = liman.dinle(chat, () => {
+        // Aynı anda gelen değişiklikler tek bildirime iner.
+        if (bekliyor) return
+        bekliyor = true
+        setImmediate(() => {
+          bekliyor = false
+          res.write(`data: ${liman.surum(chat)}\n\n`)
+        })
+      })
+      const nabiz = setInterval(() => res.write(': nabiz\n\n'), 20_000)
+      let kapandi = false
+      const kapat = () => {
+        if (kapandi) return
+        kapandi = true
+        clearInterval(nabiz)
+        birak()
+        const liste = limanAkislari.get(anahtar) ?? []
+        const i = liste.indexOf(kapat)
+        if (i >= 0) liste.splice(i, 1)
+        if (!liste.length) limanAkislari.delete(anahtar)
+        res.end()
+      }
+      akislar.push(kapat)
+      limanAkislari.set(anahtar, akislar)
+      req.on('close', kapat)
+      return
+    }
+
+    // Sisli Liman (Faz 107): masa bellektedir; betik akıştan haber alınca ya da sorarak yeni HTML alır.
     if (url.pathname === '/oyun/liman' || url.pathname === '/oyun/liman/durum') {
       const json = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
       if (yontem === 'POST' && url.pathname === '/oyun/liman') {
