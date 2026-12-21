@@ -436,7 +436,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 129 (tamam):** SulyMarket ve Siber Savaş. Ayrıntı aşağıda.
 - **Faz 130 (tamam):** Suly simgesi ve market kartları. Ayrıntı aşağıda.
 - **Faz 131 (tamam):** panelin mobil düzeni. Ayrıntı aşağıda.
-- **Faz 132+:** yeni komutlar, her biri ayrı adım
+- **Faz 132 (tamam):** siber NFT serisi. Ayrıntı aşağıda.
+- **Faz 133+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -2032,6 +2033,10 @@ Siber Savaş ve kilitli banka ekranları `islemFormu` kullanır. Envanterde KULL
 - **Kısa tutar** `lib/sayi.js:kisaTutar()`'dır (`3,2 Kat`, `20,1 Ken`): `Intl` trilyonda durduğu için Emlak "3.023.931.500 Tn" yazıyor, okunuşu da "3 milyar" diye yanlış çıkıyordu. Panelde `notation: 'compact'` doğrudan kullanılmaz.
 - Bakiye 1 trilyonu geçince küçülür (`.bakiye.uzun`). Envanter satırı `.esya` rozetleridir. Kurallar `kumarhane.css`'in sonundadır.
 
+### Faz 132 — Siber NFT serisi
+
+Bot sahibinin isteği: Siber Savaş güncellemesine gönderme yapan 20 NFT (`lib/nft.js:SIBER_SERI`, 106-125), nadirlikler karışık, mistik yok: 2 ilahi, 2 süper efsanevi, 3 destansı, 2 şirket (CRWD, PANW), 3 efsane, 4 nadir, 4 sıradan. Yalnızca koleksiyondur, Siber Savaş'a etkisi yoktur. Çizimler piksel mahluk değil, `lib/nftSiber.js`'te elle çizilmiş vektörlerdir (`siber` çizimin adı); şirket logosu çizilmez. Markette ve kasalarda kendi nadirliğiyle çıkar.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2252,7 +2257,7 @@ Siber Savaş ve kilitli banka ekranları `islemFormu` kullanır. Envanterde KULL
 202. 3 T1 kasa ve 5 T1 anahtarla `.kasa aç 1 hepsi` → tek mesajda "3 kasa açıldı", coin ve ödüller toplu; `.kasa` T1 kasası 0, anahtarı 2; `.kasa aç 1 2` → "açılacak T1 yok"; `.kasa aç hepsi` bütün tier'leri açar, `.kasa aç 1` tek açar
 203. Sahip grupta bir mesaj yazar; yönetici panelde sahibin üye kartını açınca 👑 "Bu kişi bot sahibi" şeridi çıkar, XP al, sustur, panel hesabını kapat → "Bu kişi bot sahibi"; herkese eksi XP toplu işlemi sahibi atlar; moderatör sahibin gönderisini silemez; sahip kendisi bunların hepsini yapabilir
 204. Yönetici sahibin üye kartında XP ver 1000 → `.profil` artar; coin ver 5 ve T1 kasa ver 2 → gelir; eksi tutar → "Bu kişi bot sahibi"; herkese +1000 XP toplu işlem sahibe de gider
-205. `.kasa` → 10 tier, T6 Elmas 10.000 coin; `.coinmarket` T10'u 30.000.000.000.000 coin yazar; `.coinmarket kasa 6` → coin düşer, `.kasa aç 6` → ödül, hiç kart çıkmaz; gecelik anahtar ve kumar düşmesi hiç T6+ vermez; `.nft` galerisi 105 kutu, `.nft 64` İlahi kartı; panelde Kasalar T6-T10'u kendi rengiyle gösterir
+205. `.kasa` → 10 tier, T6 Elmas 10.000 coin; `.coinmarket` T10'u 30.000.000.000.000 coin yazar; `.coinmarket kasa 6` → coin düşer, `.kasa aç 6` → ödül, hiç kart çıkmaz; gecelik anahtar ve kumar düşmesi hiç T6+ vermez; `.nft` galerisi 125 kutu, `.nft 64` İlahi kartı; panelde Kasalar T6-T10'u kendi rengiyle gösterir
 206. `.coinmarket` → `.hacizall` taban 4500 coin (katlı) yazar; 100 coini olan üyeye `.hacizall` → mesajda "+ 15 coin", üyenin coini 85, alıcının coini artar
 207. İki grupta olan üye bota özelden `.sulymarket kullan rüşvet` → grupların adı ve id'si listelenir; `.sulymarket kullan rüşvet <grup id>` → o gruptaki dosyalar silinir (ya da "açık dosya yok"); `.sulymarket <grup id>` o grubun vitrinini, `.sulymarket al 9 <grup id>` o grubun Suly'siyle alır
 208. İki grupta olan, yalnızca birinde hackerı olan üye özelden `.hack` → iki grup da id'siyle listelenir, hackersiz grupta "bu grupta hacker yok"; o gruptaki birinin numarasıyla `.hack <numara>` → "hedefin olduğu grupta hackerın yok"
@@ -2268,3 +2273,4 @@ Siber Savaş ve kilitli banka ekranları `islemFormu` kullanır. Envanterde KULL
 217. SulyMarket'te virüs, savunma ve istihbarat kartlarının SATIN AL butonlarını eski ürünlerle karşılaştır. Telefonda yatay taşma olmamalı. SATIN AL düğmesine tek tıklamayla onay penceresi açılmadan bir ürün gelmeli. Siber Savaş ve fidye ekranlarında Suly simgesi 🟠 olmalı.
 218. Siber Savaş envanterindeki KULLAN düğmelerini SulyMarket kartlarıyla, Tara ve fidye düğmelerini Hesabım ve Banka işlem düğmeleriyle karşılaştır. Telefonda uzun hedef isimleri kartı taşırmamalı. Antivirüs onayını iptal edince ürün kalmalı.
 219. Telefonda (320 ve 375 px) Coin borsası, Coin Market, Hesabım, Emlak, SulyMarket ve Siber Savaş → yatay taşma yok; kentilyonluk tutar binlik ayırıcıdan bölünür, `XP` sayının yanında, okunuş altında; Emlak düğmesi `≈ 3 Sek XP` gibi kısa yazar
+220. `.nft` → galeri 125 kutu; `.nft 106` → Truva Atı (Destansı), `.nft 111` → CrowdStrike Şahini, altında CRWD; panelde SulyMarket'te 106-125 kendi görseliyle görünür
