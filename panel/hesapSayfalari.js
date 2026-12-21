@@ -1,3 +1,4 @@
+import { sulyYaz } from '../lib/kripto.js'
 // Panelin hesap bölümünün HTML'i: servet dökümü, banka ve kredi, coin ve mülk.
 // Tutar alanının adı `tutar`'dır, `miktar` değil: oyun.js bahis alanlarını (`miktar`) birbirine eşitler.
 import { CEKIM_KESINTI_YUZDESI, oranYaz } from '../lib/banka.js'
@@ -13,11 +14,18 @@ const dakika = (ms) => {
   return dk >= 60 ? t(`${Math.floor(dk / 60)} sa ${dk % 60} dk`, `${Math.floor(dk / 60)} h ${dk % 60} min`) : t(`${dk} dk`, `${dk} min`)
 }
 
-export const HESAP_SAYFALARI = ['hesap', 'banka', 'coin', 'suly', 'sulymarket', 'emlak', 'kasa', 'cark', 'coinmarket', 'kacak']
+export const HESAP_SAYFALARI = ['siber', 'hesap', 'banka', 'coin', 'suly', 'sulymarket', 'emlak', 'kasa', 'cark', 'coinmarket', 'kacak']
 
 const bildirim = (b) => (b
   ? h`<p id="bildirim" class="bildirim ${b.hata ? 'olmadi' : 'oldu'}" role="status">${b.hata ? '⚠️' : '✅'} ${b.hata ?? b.tamam}</p>`
   : '')
+
+export function siberFormu(chat, token, kod, etiket, alan = '', islem = 'siber-kullan') {
+  return h`<form class="islem siber-form" method="post" action="/oyun/islem">
+    <input type="hidden" name="grup" value="${chat}"><input type="hidden" name="sayfa" value="siber">
+    <input type="hidden" name="islem" value="${islem}"><input type="hidden" name="urun" value="${kod}">
+    <input type="hidden" name="token" value="${token}">${alan}<button>${etiket}</button></form>`
+}
 
 /** `alan` verilirse tutar kutusu çıkar; `hepsi` hızlı düğmesi oyun.js ile açılır. */
 export function islemFormu(chat, sayfa, islem, etiket, { alan = '', yer = '', sinif = '', urun = '', deger = '' } = {}) {
@@ -77,6 +85,13 @@ export function hesapSayfasi(veri) {
 export function bankaSayfasi(veri) {
   const { chat, durum } = veri
   const { banka, kredi, faiz, simdi } = durum
+  if (banka?.kripto) return sayfa(t('Banka','Bank'),t('🔒 Hesabınız kilitlendi','🔒 Account locked'),'banka',veri,h`
+    <section class="kart hesap-kart"><h2>${t('Kripto-Fidye Virüsü','Crypto Ransom')}</h2>
+    ${satir('💎',t('Fidye','Ransom'),sulyYaz(banka.kripto)+' Suly')}
+    ${satir('⏳',t('Kalan süre','Time left'),dakika(banka.bitis-simdi))}
+    ${siberFormu(chat,veri.token,'',t('Fidye öde','Pay ransom'),'','siber-ode')}
+    <details><summary>${t('Antivirüs kullan','Use antivirus')}</summary>${siberFormu(chat,veri.token,'antivirus',t('Onayla','Confirm'))}</details>
+    <a href="${hesapLink(chat,'suly')}">${t('Suly al','Buy Suly')}</a></section>`)
   if (!banka) return sayfa(t('Banka', 'Bank'), t('🏦 Banka ve kredi', '🏦 Bank and loans'), 'banka', veri, h`<section class="kart"><p class="not">${t('Banka şu an kapalı.', 'The bank is closed right now.')}</p></section>`)
 
   return sayfa(t('Banka', 'Bank'), t('🏦 Banka ve kredi', '🏦 Bank and loans'), 'banka', veri, h`

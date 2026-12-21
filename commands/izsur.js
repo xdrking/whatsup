@@ -1,9 +1,10 @@
+import { siberUrun } from '../lib/siber.js'
 import { sureYaz } from './cark.js'
 import { requireGroup } from '../lib/group.js'
 import { BAKAN_GUNLUK } from '../lib/devlet.js'
 import { HAPIS_SAATI } from '../lib/hapis.js'
 import { binlik } from '../lib/sayi.js'
-import { izListesi, izSur } from '../lib/stats.js'
+import { oyuncuAdi, izListesi, izSur } from '../lib/stats.js'
 import { displayName, mentionOf } from '../lib/target.js'
 import { IZ_SANSI, IZ_SURESI_MS } from '../lib/yeralti.js'
 import logger from '../lib/logger.js'
@@ -15,7 +16,7 @@ function listeMetni(liste) {
   return [
     t('🕵️ *Siber suç dosyaları*', '🕵️ *Cyber crime cases*'),
     '',
-    ...liste.map((r) => `*${r.id}.* ${displayName(r.kurban)} — ${r.tur === 'fidye' ? t('fidye yazılımı', 'ransomware') : t(`${binlik(r.para)} XP çalındı`, `${binlik(r.para)} XP stolen`)}, ${t(`${sureYaz(Date.now() - r.zaman)} önce`, `${sureYaz(Date.now() - r.zaman)} ago`)}`),
+    ...liste.map((r) => `*${r.id}.* ${displayName(r.kurban)} — ${siberUrun(r.tur)?.tur === 'virus' ? siberUrun(r.tur).ad : r.tur === 'fidye' ? t('fidye yazılımı', 'ransomware') : t(`${binlik(r.para)} XP çalındı`, `${binlik(r.para)} XP stolen`)}, ${t(`${sureYaz(Date.now() - r.zaman)} önce`, `${sureYaz(Date.now() - r.zaman)} ago`)}`),
     '',
     t('İz sürmek (İçişleri Bakanı): `.izsür <dosya no>`', 'To trace (Interior Minister): `.trace <case no>`'),
   ].join('\n')
@@ -59,6 +60,7 @@ export default {
       if (s.yok) return await yaz(t('🕵️ Böyle açık bir dosya yok. `.izsür`', '🕵️ No such open case. `.trace`'))
 
       const hak = t(`\n(Bugün kalan hakkın: ${s.kalan})`, `\n(Rights left today: ${s.kalan})`)
+      if (s.siber) return await sock.sendMessage(parsed.senderPn || sender, { text: t('🚔 Fail bulundu', '🚔 Culprit identified') + ' · ' + oyuncuAdi(from,s.saldiran) + hak })
       if (s.izKayip) return await yaz(t(`🛰️ İz VPN'de kayboldu, dosya kapandı.${hak}`, `🛰️ The trail was lost in a VPN, the case is closed.${hak}`))
       if (s.bulunamadi) return await yaz(t(`🕵️ Bu sefer ipucu çıkmadı, dosya açık.${hak}`, `🕵️ No leads this time, the case stays open.${hak}`))
       await yaz(

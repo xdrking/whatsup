@@ -30,6 +30,7 @@ function engelMetni({ engel, bitis }) {
     hapis: t(`🚔 Hapishanede internet yok, ${kalan} kaldı.`, `🚔 No internet in jail, ${kalan} left.`),
     hak: t(`💻 Bugünlük ${ayarDeger('hackGunluk')} hack hakkın bitti.`, `💻 You used your ${ayarDeger('hackGunluk')} hacks for today.`),
     duvar: t(`🧱 Hedefin güvenlik duvarı var (${kalan}). Bir şey harcanmadı. Duvarı elit ya da zero-day hacker deler.`, `🧱 The target has a firewall (${kalan}). Nothing was used. Elite or zero-day hackers can break it.`),
+    kilit: t('Hedefin bankası kilitli.', 'Target bank is locked.'),
     korunma: t(`🚨 Hedef yeni hacklendi, ${kalan} izleniyor. Bir şey harcanmadı.`, `🚨 The target was just hacked and is watched for ${kalan}. Nothing was used.`),
     bos: t('💻 Hedefte çalacak bir şey yok, bir şey harcanmadı.', '💻 The target has nothing to steal, nothing was used.'),
   }[engel]

@@ -1,3 +1,5 @@
+import { sakaAdi, siberDurum } from '../lib/stats.js'
+import { korumaAdi, kalan } from '../lib/siberMetin.js'
 import { bankaBakiyesi, botHesabiMi, coinDurumu, getStats, mulkDurumu, marketDurumu, nftListesi, rebornYildizi, rozetOku, sampiyonlukSayisi, seviyeIlerlemesi, sosyalDurum } from '../lib/stats.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { t, YEREL } from '../lib/dil.js'
@@ -38,7 +40,7 @@ export default {
     const { level, kazanilan, gereken, sonraki } = seviyeIlerlemesi(veri.xp)
 
     // Hedef komutu yazan kişiyse pushName en taze addır; başkasıysa bilinen ad.
-    const ad = jid === parsed.sender && parsed.pushName ? parsed.pushName : displayName(jid)
+    const ad = sakaAdi(from,jid) || (jid === parsed.sender && parsed.pushName ? parsed.pushName : displayName(jid))
 
     const { unvan } = marketDurumu(from, jid)
 
@@ -52,6 +54,7 @@ export default {
 
     const lines = [
       `👤 *${ad}*${rozetOku(from, jid) ? ` ${rozetOku(from, jid)}` : ''}  ${mentionOf(jid)}`,
+      ...siberDurum({chatJid:from,userJid:jid}).koruma.filter(x=>x.kod!=='tuzakrapor').map(x=>korumaAdi(x.kod)+' · '+kalan(x.bitis)),
       ...(unvan ? [unvan] : []),
       ...(sampiyonluk ? [t(`🏆 Sezon şampiyonu (${sampiyonluk} kez)`, `🏆 Season champion (${sampiyonluk}x)`)] : []),
       ...(yildiz ? [`${t('⭐ Devir zengini', '⭐ Era tycoon')}${yildiz > 1 ? ` (${yildiz}${t(' kez', 'x')})` : ''}`] : []),

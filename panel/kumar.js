@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 // Panelde oynanan kumar. XP yazımı WhatsApp'takiyle aynı yoldan geçer (`bahisOyna`, `xpCek`,
 // `kumarOde`): 500 XP şartı, karne ve hazine ortaktır. Panelde kumar yasağı yoktur (bot sahibinin
 // kararı): iflas, hapis ve günlük tavan yalnızca WhatsApp komutlarını kapatır, panel kazancı tavana yazılmaz.
@@ -238,7 +239,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     // Sahibin gizli şansı (`.şans`), WhatsApp'takiyle aynı; şekerde daha güçlü. Sayfada görünmez.
     if (sahipMi(h)) cevir = oyun === 'şeker' || oyun === 'yıldırım' ? sahipSekerSansi(cevir) : sahipSansi(cevir)
     const bahis = g.miktar * (hazir.kat ?? 1)
-    const s = bahisOyna({ chatJid: h.chat, userJid: h.user, miktar: bahis, cevir, oyun, tavansiz: true })
+    const s = bahisOyna({ at: saat(), chatJid: h.chat, userJid: h.user, miktar: bahis, cevir, oyun, tavansiz: true })
     if (!s) return sonucYaz(k, { oyun, hata: t('Kumarhane şu an kapalı, sonra dene.', 'The casino is closed right now, try later.') })
     if (s.yetersiz) return sonucYaz(k, { oyun, hata: hazir.kat ? t(`Bonus ${binlik.format(bahis)} XP tutar (bahsin ${hazir.kat} katı).`, `The bonus costs ${binlik.format(bahis)} XP (${hazir.kat}x the bet).`) : t('O kadar XP\'n yok.', "You don't have that much XP.") })
     sonucYaz(k, { oyun, bahis, taban: g.miktar, sonuc: s.sonuc, once: s.once, xp: s.xp, fark: s.fark, kesilen: s.kesilen })
@@ -261,7 +262,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     }
     let cevir = oyun === 'crash' && rebornSansiVar(h.chat, saat()) ? sansliCevir(hazir.cevir, REBORN_CRASH_SANSI) : hazir.cevir
     if (sahipMi(h)) cevir = oyun === 'şeker' || oyun === 'yıldırım' ? sahipSekerSansi(cevir) : sahipSansi(cevir)
-    const s = varlikBahsi({ chatJid: h.chat, userJid: h.user, tur: mulk ? 'mulk' : 'coin', adet, mulk, cevir, oyun })
+    const s = varlikBahsi({ at: saat(), chatJid: h.chat, userJid: h.user, tur: mulk ? 'mulk' : 'coin', adet, mulk, cevir, oyun })
     if (!s) return sonucYaz(k, { oyun, hata: t('Kumarhane şu an kapalı, sonra dene.', 'The casino is closed right now, try later.') })
     if (s.yetersiz) return sonucYaz(k, { oyun, hata: hazir.kat ? t(`Bonus ${binlik.format(adet)} coin tutar.`, `The bonus costs ${binlik.format(adet)} coins.`) : t('O kadar coinin yok.', "You don't have that many coins.") })
     if (s.yok) return sonucYaz(k, { oyun, hata: t('O mülk sende yok.', "You don't own that property.") })
@@ -280,14 +281,14 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if ((sonReborn(el.chat)?.no ?? 0) !== el.reborn) return sonucYaz(k, { oyun: el.oyun, hata: t('Reborn geldi, açık elin kapandı.', 'Reborn happened, your open hand was closed.') })
     if (el.coin) {
       // Coin eli: karşı taraf botun coinidir, karne ve tavan XP üzerinden olduğu için işlemez (Faz 106 gibi).
-      const c = coinOde({ chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme })
+      const c = coinOde({ sonucId: el.sonucId, now: saat(), chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme })
       if (!c) {
         logger.error({ chat: el.chat, oyun: el.oyun }, t('Panel coin ödemesi yazılamadı', 'Could not write panel coin payout'))
         return sonucYaz(k, { oyun: el.oyun, hata: t('Sonuç yazılamadı.', 'The result could not be saved.'), el: gorunum(el, true) })
       }
       return sonucYaz(k, { oyun: el.oyun, bahis: el.bahis, taban: el.taban, para: 'coin', birim: 'coin', sebep, el: gorunum(el, true), once: c.once, xp: c.bakiye, fark: c.fark })
     }
-    const s = kumarOde({ oyun: el.oyun, chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme, tavansiz: true })
+    const s = kumarOde({ sonucId: el.sonucId, now: saat(), giris: el.giris, oyun: el.oyun, chatJid: el.chat, userJid: el.user, bahis: el.bahis, odeme, tavansiz: true })
     if (!s) {
       logger.error({ chat: el.chat, oyun: el.oyun }, t('Panel kumar ödemesi yazılamadı', 'Could not write panel gambling payout'))
       return sonucYaz(k, { oyun: el.oyun, hata: t('Sonuç yazılamadı.', 'The result could not be saved.'), el: gorunum(el, true) })
@@ -438,7 +439,7 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       return sonucYaz(k, { oyun, hata: paket ? t(`${paket.hamle} hamle ${binlik.format(bahis)} XP, giriş ${binlik.format(girisXp)} XP: toplam ${binlik.format(bahis + girisXp)} XP gerekiyor.`, `${paket.hamle} moves ${binlik.format(bahis)} XP, entry ${binlik.format(girisXp)} XP: you need ${binlik.format(bahis + girisXp)} XP in total.`) : coinle ? t('O kadar coinin yok.', "You don't have that many coins.") : t('O kadar XP\'n yok.', "You don't have that much XP.") })
     }
 
-    const el = { oyun, chat: h.chat, user: h.user, bahis, coin: coinle, bitti: false, uyari: '', reborn: sonReborn(h.chat)?.no ?? 0, sansli: sahipMi(h) }
+    const el = { sonucId: randomUUID(), oyun, chat: h.chat, user: h.user, bahis, coin: coinle, bitti: false, uyari: '', reborn: sonReborn(h.chat)?.no ?? 0, sansli: sahipMi(h) }
     if (oyun === 'zincir') {
       el.taban = g.miktar
       el.giris = girisXp

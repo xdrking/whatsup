@@ -2,7 +2,7 @@ import { binlik } from '../lib/sayi.js'
 import { randomInt } from 'node:crypto'
 import logger from '../lib/logger.js'
 import { kumarOde, xpCek } from '../lib/stats.js'
-import { mentionOf } from '../lib/target.js'
+import { oyunEtiketi } from '../lib/target.js'
 import { getGame, startGame } from './gameManager.js'
 import { t } from '../lib/dil.js'
 
@@ -46,7 +46,7 @@ export function atListesi() {
 
 function bahisOzeti(state) {
   if (!state.bahisler.size) return t('Henüz bahis yok.', 'No bets yet.')
-  return [...state.bahisler].map(([jid, b]) => `${mentionOf(jid)}: ${binlik(b.miktar)} XP → ${ATLAR[b.at].ad}`).join('\n')
+  return [...state.bahisler].map(([jid, b]) => `${oyunEtiketi(jid)}: ${binlik(b.miktar)} XP → ${ATLAR[b.at].ad}`).join('\n')
 }
 
 /** Yarışı koşturur ve ödemeleri yapar. Zaman aşımı da .oyunbitir de buraya düşer: iade yoktur. */
@@ -58,10 +58,10 @@ function kostur(state) {
   const satirlar = []
   for (const [jid, b] of state.bahisler) {
     const odeme = b.at === kazanan ? Math.floor(b.miktar * oran) : 0
-    const s = kumarOde({ oyun: 'yarış', chatJid: state.chatJid, userJid: jid, bahis: b.miktar, odeme })
-    if (!s) satirlar.push(t(`${mentionOf(jid)}: ❌ sonuç yazılamadı`, `${mentionOf(jid)}: ❌ could not record the result`))
-    else if (s.fark > 0) satirlar.push(`✅ ${mentionOf(jid)}: *+${binlik(s.fark)} XP*${s.kesilen ? t(` (günlük tavan, ${binlik(s.kesilen)} XP kasada kaldı)`, ` (daily cap, ${binlik(s.kesilen)} XP stayed with the house)`) : ''}${s.kasa ? t(` 🎁 ${s.kasa.ad} düştü!`, ` 🎁 ${s.kasa.ad} dropped!`) : ''}`)
-    else satirlar.push(`❌ ${mentionOf(jid)}: ${binlik(s.fark)} XP`)
+    const s = kumarOde({ oyun: 'yarış', sonucId: state.sonucId, chatJid: state.chatJid, userJid: jid, bahis: b.miktar, odeme })
+    if (!s) satirlar.push(t(`${oyunEtiketi(jid)}: ❌ sonuç yazılamadı`, `${oyunEtiketi(jid)}: ❌ could not record the result`))
+    else if (s.fark > 0) satirlar.push(`✅ ${oyunEtiketi(jid)}: *+${binlik(s.fark)} XP*${s.kesilen ? t(` (günlük tavan, ${binlik(s.kesilen)} XP kasada kaldı)`, ` (daily cap, ${binlik(s.kesilen)} XP stayed with the house)`) : ''}${s.kasa ? t(` 🎁 ${s.kasa.ad} düştü!`, ` 🎁 ${s.kasa.ad} dropped!`) : ''}`)
+    else satirlar.push(`❌ ${oyunEtiketi(jid)}: ${binlik(s.fark)} XP`)
   }
 
   return {
@@ -127,7 +127,7 @@ export async function bahisYap({ sock, msg, from, sender, miktar, at }) {
     text: [
       yeni ? t('🏇 *AT YARIŞI AÇILDI*', '🏇 *HORSE RACE OPEN*') : t('🏇 *Bahis alındı*', '🏇 *Bet placed*'),
       '',
-      `${mentionOf(sender)}: ${binlik(miktar)} XP → *${ATLAR[at].ad}* (${atOrani(ATLAR[at])}x)`,
+      `${oyunEtiketi(sender)}: ${binlik(miktar)} XP → *${ATLAR[at].ad}* (${atOrani(ATLAR[at])}x)`,
       '',
       yeni ? atListesi() : bahisOzeti(state),
       '',

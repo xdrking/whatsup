@@ -1990,6 +1990,27 @@ Suly ile mal alınır, kamyonla şehre yollanır (Bursa 1, Ankara 3, Berlin 6 sa
 - Kişi başı tek kamyon. Hapisteyken yollanmaz. Yoldaki mal `.servet`'te ve SulyMarket katında sayılmaz, kamyon yoldayken `.iflas` reddedilir. Donmuş ekonomide sefer kapanmaz. Reborn tabloyu siler.
 - **Panel** (`/oyun/kacak`, `panel/kacakSayfasi.js`, menüde Borsa altında): harita sunucuda SVG'dir, kamyon SMIL (`animateTransform`) ile gerçek sürede ilerler: betik gerekmez, CSP'ye takılmaz.
 
+### Faz 129 — SulyMarket ve Siber Savaş
+
+Bütün etkiler grup içindeki oyun hesaplarıyla sınırlı. Katalog, süre, oran ve sınırlar `lib/siber.js` içinde. Eski ürün numaraları sabit. Aşağıdaki Suly tutarları deneme tabanları, satışta grubun SulyMarket katı uygulanır. Karşılaştırma için çaylak hacker 50, usta 160, duvar 40 ve VPN 15 Suly. Gelir garantisi yok. Faiz ve yeni hareket yoksa Hayalet 12 saatte başlangıç bakiyesinin yaklaşık %46'sını alabilir.
+
+| Ürün | Suly | Etki | Duvar, antivirüs, ilgili aşı | Tuzak | Ayna |
+| --- | ---: | --- | --- | --- | --- |
+| Hayalet | 160 | 12 saat, saat başına kalan bankanın %5'i | Evet | Evet | Evet |
+| Kripto-Fidye | 35 | 48 saat, saldırı anındaki Suly alış kuruyla %10 | Evet | Evet | Evet |
+| Solucan | 50 | Hedef başına %3, birer saat arayla 3 sıçrama | Evet | Evet | İlk hedef |
+| Kumar Truva Atı | 180 | 24 saat, 5 pozitif net kârdan %50 | Evet | Hayır | Evet |
+| Kripto Madenci | 45 | 12 saat, yeni pozitif faiz | Evet | Evet | Evet |
+| Tapu | 220 | 24 saat, yeni kira | Evet | Hayır | Evet |
+| Şaka | 8 | 6 saat, geçici oyun adı | Evet | Hayır | Evet |
+
+- Antivirüs 60 Suly. Aktif virüsleri temizler veya 24 saat korur. Önceki transferler kalır. Klasik hacker ve XP fidyesi kendi kurallarını korur. Aşı 35 Suly, tek türe 72 saat, en çok iki tür. Dedektif 12 Suly, son 24 saat, iz başına %70, VPN kimliği kapatır.
+- Hedef, hapis, ortak günlük hak, envanter ve çakışmalar denetlenir. Duvar, antivirüs ve aşı sırasıyla kesin engeller, ürün ve hak kalır. Geçerli denemede ürün, bir günlük hak ve varsa VPN harcanır. Tuzak Banka (30 Suly) ve Ayna (25 Suly) 24 saat içinde ilk uygun denemede tüketilir. Tuzak ek ceza kesmez. Ayna %40 ihtimalle rolleri değiştirir. Geri dönüşte uygunluk, duvar, antivirüs ve aşı yeniden kontrol edilir, ikinci ayna veya tuzak çalışmaz. Başka engel yoksa bulaşma kesindir.
+- Aynı tür tekrarlanmaz. En çok iki ekonomik virüs ve bir Şaka olabilir. Tuzak sütunundaki dört banka virüsü birbirleriyle ve XP fidyesiyle çakışır. Aynı saldırgan ve hedef için ekonomik virüs beklemesi yönetim ayarı `siberBeklemeSaat` ile değişir, başlangıçta 6 saat. Temizlik beklemeyi kaldırmaz. Mülksüz hedefte Tapu, kur yoksa veya 1 Suly altında Kripto-Fidye reddedilir. Üst sınır 125 Suly. Ödeme onayı oyuncu, grup ve etkiyle eşleşir, iki dakika geçerlidir.
+- `lib/stats.js` hem komutların hem panelin işlem katmanı. `siber_etki` hedef, kaynak, zincir, vade ve `hack_kayit` bağlantısını tutar. `siber_islem` benzersiz olay anahtarıyla XP, coin ve tam Suly birimini kaydeder. `siber_onay` ödeme ve form onaylarını tutar. Üçü Reborn'da temizlenir. Üyelik önbelleği `siber_uye` kalır. Oyuncu silinirse bağlı zincirler kapanır. Envanter `karaborsa`, savunmalar `sureli` kullanır.
+- Zamanlayıcı ve hesap işlemleri vadesi gelen olayları aynı SQLite dosyasında sıra ile işler. Solucan üyeleri botun son eşitlediği listeden seçer. Başlangıçta ve üyelik değişiminde liste yenilenir. Mülk ve faiz için oyunun saat başı kuralı geçerlidir. Kullanıcıya gösterilen servet ve banka değerleri sunucuda maskelenir. Gerçek tutarlar ekonomi hesaplarında korunur.
+- `.virüsler`, `.virüs <kod> #kimlik`, `.tarama`, `.koruma`, `.saldırılarım`, `.fidyeöde` ve ürün komutları `lib/siberKomut.js` üzerinden özelden yanıt verir. Grupta yazılan komutun kendisini üyeler görebilir. Gizli kullanım için özel sohbet veya `/oyun/siber` seçilir. Tarama temizlemez. İz sürme listesine taranmış saldırılar girer. Bot zamanlayıcıdan mesaj göndermez.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2221,3 +2242,5 @@ Suly ile mal alınır, kamyonla şehre yollanır (Bursa 1, Ankara 3, Berlin 6 sa
 213. `.banka`, `.hazine`, `.servet top` → 1 milyarı geçen her tutarın altında `↳ 16,5 kentilyon` gibi okunuş; küçük tutarlarda ek satır yok; `.açıkartırma` sonundaki `.devret` örneği okunuşsuz kalır
 214. Panelde Hesabım, Banka, sıralama ve yönetim sayfalarında 1 milyarı geçen tutarın yanında küçük `≈ 16,5 kentilyon`, tablolarda altında; kumarhanede oyun oynayınca bakiye sayılır, bitince okunuşu yeniden çıkar; form alanlarındaki değerler okunuşsuz
 215. `.kaçak` → 4 mal, üç şehrin kâr ve riski; `.kaçak yolla 1 bursa 2` → Suly düşer, ikinci kez → "kamyonun zaten yolda"; 1 saat sonra `.kaçak` → vardı ya da çevirmeye takıldı, Suly bir kez gelir; sığmayacak adet → "en çok N tane"; VPN'siz `vpn` → "VPN'in yok". Panelde Kaçak mal → haritada kamyon ilerler, WhatsApp'takiyle aynı sefer görünür; telefonda yatay taşma yok
+
+216. İki test oyuncusuyla panelden Hayalet ve Antivirüs al. Özelden `.virüs` ile hedefi seç, `.hayalet #kimlik` kullan. Grupta duyuru olmamalı. Hedefin banka ve servet ekranlarını, HTML kaynağını, para çekme engelini ve taramadan önce gizliliği kontrol et. İlk saatte yalnız bir kesinti olmalı. `.tarama` ardından panelden temizle, kalan bakiye görünmeli. Başka bir oyuncudan Kripto-Fidye uygula, Suly al, ödemeyi onayla ve aynı formu tekrar gönder. Yalnız bir ödeme olmalı. Telefon genişliğinde envanter, koruma, aşı seçimi ve operasyon raporunu iki dilde kontrol et.

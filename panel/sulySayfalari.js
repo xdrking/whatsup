@@ -1,3 +1,4 @@
+import { siberUrun } from '../lib/siber.js'
 // Suly ve coin borsası (canlı fiyat, grafikler, alım satım) ve SulyMarket'in HTML'i. Grafikler sunucuda SVG çizilir:
 // betik yoksa da görünür, oyun.js yalnızca canlı yeniler ve üstüne gelinen noktayı okur.
 import { BOZDURMA_YUZDESI, bozdurmaDegeri } from '../lib/coin.js'
@@ -244,16 +245,25 @@ const BOLUMLER = [
   ['silah', 'silahlar', t('Cephanelik', 'Armoury'), t('Çetenin cephaneliğine girer', "Goes to your gang's armoury")],
   ['hacker', 'hackerlar', t('Hackerlar', 'Hackers'), t(`Tek kullanımlık, WhatsApp'ta bota özelden .hack`, 'Single use, message the bot .hack privately on WhatsApp')],
   ['arac', 'araclar', t('Araçlar', 'Tools'), t('Envanterine girer', 'Goes to your inventory')],
+  ['virus','virus',t('☣️ Virüsler','☣️ Viruses'),t('Tek kullanımlık','Single use')],
+  ['savunma','savunma',t('🛡️ Savunma','🛡️ Defense'), ''],
+  ['istihbarat','istihbarat',t('🕵️ İstihbarat','🕵️ Intelligence'), ''],
 ]
 
-function urunKutusu(chat, u, elde, kat) {
+function urunKutusu(chat, u, elde, kat, token) {
   const [emoji, ...ad] = u.ad.split(' ')
   return h`<li class="mal">
   <span class="mal-simge" aria-hidden="true">${emoji}</span>
   <strong>${ad.join(' ')}</strong>
   <small>${urunNotu(u)}</small>
   <span class="mal-alt"><b>${sayi.format(katliFiyat(u.fiyat, kat))} Ⓢ</b>${elde ? h`${t(h`<i>sende ${sayi.format(elde)}</i>`, h`<i>you have ${sayi.format(elde)}</i>`)}` : ''}</span>
-  ${islemFormu(chat, 'sulymarket', 'market-al', t('SATIN AL', 'BUY'), { urun: u.kod, ...(['kutu', 'duvar', 'zar', 'sure'].includes(u.tur) ? {} : { alan: t('Adet', 'Quantity'), deger: '1' }) })}
+  ${siberUrun(u.kod) ? h`<details><summary>${t('Satın al','Buy')}</summary>
+    <form class="islem duz" action="/oyun/islem" method="post">
+    <input type="hidden" name="grup" value="${chat}"><input type="hidden" name="sayfa" value="sulymarket">
+    <input type="hidden" name="token" value="${token}"><input type="hidden" name="islem" value="market-al">
+    <input type="hidden" name="urun" value="${u.kod}"><input type="hidden" name="onay" value="${katliFiyat(u.fiyat,kat)}">
+    <button>${t('Onayla','Confirm')} · ${katliFiyat(u.fiyat,kat)} Suly</button></form></details>
+    ${elde ? h`<a href="${hesapLink(chat,'siber')}">${t('Kullan','Use')}</a>` : ''}` : islemFormu(chat, 'sulymarket', 'market-al', t('SATIN AL', 'BUY'), { urun: u.kod, ...(['kutu', 'duvar', 'zar', 'sure'].includes(u.tur) ? {} : { alan: t('Adet', 'Quantity'), deger: '1' }) })}
 </li>`
 }
 
@@ -309,7 +319,7 @@ export function sulyMarketSayfasi(veri) {
 </section>
 <nav class="km-sekme" aria-label="${t('Bölümler', 'Sections')}">${[...BOLUMLER, ['', 'nft', 'NFT']].map(([, yer, ad]) => h`<a href="#${yer}">${ad}</a>`)}</nav>
 ${BOLUMLER.map(([tur, yer, ad, not]) => h`<h2 class="km-baslik" id="${yer}">${ad} <small>${not}</small></h2>
-<ul class="mallar">${URUNLER.filter((u) => u.tur === tur || (tur === 'arac' && ['duvar', 'zar', 'sure', 'kutu'].includes(u.tur))).map((u) => urunKutusu(chat, u, eldeki.get(u.kod), d.kat))}</ul>`)}
+<ul class="mallar">${URUNLER.filter((u) => (u.kod === 'dedektif' ? tur === 'istihbarat' : u.tur === tur) || (tur === 'arac' && ['duvar', 'zar', 'sure', 'kutu'].includes(u.tur))).map((u) => urunKutusu(chat, u, eldeki.get(u.kod), d.kat, veri.token))}</ul>`)}
 <h2 class="km-baslik" id="nft">${t('NFT galerisi ', 'NFT gallery ')}${t(h`<small>Her mahluktan grupta bir tane</small>`, h`<small>One of each creature per group</small>`)}</h2>
 <ul class="mallar nftler">${NFTLER.map((n) => nftKutusu(chat, n, sahipler.get(n.no), ben, d.kat))}</ul>
 </div>`)

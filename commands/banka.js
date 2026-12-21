@@ -1,3 +1,4 @@
+import { sulyYaz } from '../lib/kripto.js'
 import {
   CEKIM_KESINTI_YUZDESI, oranYaz, VERGI_DILIMLERI,
 } from '../lib/banka.js'
@@ -42,6 +43,7 @@ export default {
       const durum = bankaDurumu({ chatJid: from, userJid: sender })
       if (!durum) return await yaz(t('🏦 Banka şu an kapalı, sonra dene.', '🏦 The bank is closed right now, try later.'))
 
+      if (durum.kripto) return await sock.sendMessage(parsed.senderPn || sender,{text:t('🔒 Hesabınız kilitlendi · Kripto-Fidye','🔒 Account locked · Crypto Ransom')+'\n💎 '+sulyYaz(durum.kripto)+' Suly · '+sureYaz(durum.bitis-Date.now())+'\n'+t('.fidyeöde veya .antivirüs','.payransom or .antivirus')})
       const islem = trLower(args[0] || '')
 
       if (['yatır', 'yatir', 'koy', 'deposit', 'dep', 'put'].includes(islem)) {
@@ -50,6 +52,7 @@ export default {
 
         const s = bankaYatir({ chatJid: from, userJid: sender, miktar: c.miktar })
         if (!s) return await yaz(t('🏦 Banka şu an kapalı, sonra dene.', '🏦 The bank is closed right now, try later.'))
+        if (s.kripto) return await yaz(t('Hesap kilitli.', 'Account locked.'))
         if (s.yetersiz) return await yaz(t(`🏦 O kadar XP'n yok. Senin XP'n: ${sayi.format(s.xp)}`, `🏦 You don\'t have that much XP. You have: ${sayi.format(s.xp)}`))
 
         return await yaz([
@@ -62,12 +65,15 @@ export default {
       }
 
       if (['çek', 'cek', 'al', 'withdraw', 'with', 'take'].includes(islem)) {
+        if (durum.hayalet) return await yaz(t('Hesap bulunamadı.','Account not found.'))
         const c = miktarCoz(args[1], durum.bakiye)
         if (c.hata) return await yaz(`🏦 ${c.hata.replace('Senin XP\'n', 'Hesabın').replace('You have', 'Your account')}`)
 
         const s = bankaCek({ chatJid: from, userJid: sender, miktar: c.miktar })
         if (!s) return await yaz(t('🏦 Banka şu an kapalı, sonra dene.', '🏦 The bank is closed right now, try later.'))
+        if (s.hayalet) return await yaz(t('Hesap bulunamadı.', 'Account not found.'))
         if (s.kilitli) return await yaz(t(`🔒 Bankan fidye yazılımıyla kilitli. ${sayi.format(s.fidye)} XP öde: \`.fidye öde\` ya da ${sureYaz(s.kilitli - Date.now())} bekle.`, `🔒 Your bank is locked by ransomware. Pay ${sayi.format(s.fidye)} XP: \`.ransom pay\` or wait ${sureYaz(s.kilitli - Date.now())}.`))
+        if (s.kripto) return await yaz(t('Hesap kilitli.', 'Account locked.'))
         if (s.yetersiz) return await yaz(t(`🏦 Hesabında o kadar yok: ${sayi.format(s.bakiye)} XP`, `🏦 You don\'t have that much in your account: ${sayi.format(s.bakiye)} XP`))
 
         return await yaz([

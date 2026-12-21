@@ -1,7 +1,7 @@
 import { binlik } from '../lib/sayi.js'
 import logger from '../lib/logger.js'
 import { oyunOdulu } from '../lib/stats.js'
-import { mentionOf } from '../lib/target.js'
+import { oyunEtiketi } from '../lib/target.js'
 import { endGame, setLastMessage, startGame } from './gameManager.js'
 import { t } from '../lib/dil.js'
 
@@ -52,7 +52,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   const ham = body.trim().replace(/\s+/g, '')
   if (!/^-?\d+$/.test(ham)) {
     const result = await cevapla(sock, msg, from, {
-      text: t(`🔢 ${mentionOf(parsed.sender)} yalnızca sayı yaz.`, `🔢 ${mentionOf(parsed.sender)} type a number only.`),
+      text: t(`🔢 ${oyunEtiketi(parsed.sender)} yalnızca sayı yaz.`, `🔢 ${oyunEtiketi(parsed.sender)} type a number only.`),
       mentions: [parsed.sender],
     })
     setLastMessage(from, result?.key?.id)
@@ -61,7 +61,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
 
   if (state.yananlar.has(parsed.sender)) {
     const result = await cevapla(sock, msg, from, {
-      text: t(`🚫 ${mentionOf(parsed.sender)} hakkını kullandın.`, `🚫 ${mentionOf(parsed.sender)} you already used your try.`),
+      text: t(`🚫 ${oyunEtiketi(parsed.sender)} hakkını kullandın.`, `🚫 ${oyunEtiketi(parsed.sender)} you already used your try.`),
       mentions: [parsed.sender],
     })
     setLastMessage(from, result?.key?.id)
@@ -79,8 +79,8 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
       text: [
         t('⚔️ *DÜELLO BİTTİ*', '⚔️ *DUEL OVER*'),
         '',
-        t(`🏆 ${mentionOf(parsed.sender)} kazandı!`, `🏆 ${mentionOf(parsed.sender)} wins!`),
-        t(`😵 ${mentionOf(rakip)} kaybetti.`, `😵 ${mentionOf(rakip)} loses.`),
+        t(`🏆 ${oyunEtiketi(parsed.sender)} kazandı!`, `🏆 ${oyunEtiketi(parsed.sender)} wins!`),
+        t(`😵 ${oyunEtiketi(rakip)} kaybetti.`, `😵 ${oyunEtiketi(rakip)} loses.`),
         `✅ ${state.soru.metin} = ${state.soru.cevap}`,
         `⭐ +${binlik(kazanc)} XP`,
       ].join('\n'),
@@ -108,7 +108,7 @@ async function cevapAl({ sock, msg, parsed, state, body }) {
   }
 
   const result = await cevapla(sock, msg, from, {
-    text: t(`❌ ${mentionOf(parsed.sender)} yanlış! Sıra rakibinde.`, `❌ ${mentionOf(parsed.sender)} wrong! Your opponent\'s turn.`),
+    text: t(`❌ ${oyunEtiketi(parsed.sender)} yanlış! Sıra rakibinde.`, `❌ ${oyunEtiketi(parsed.sender)} wrong! Your opponent\'s turn.`),
     mentions: [parsed.sender],
   })
   setLastMessage(from, result?.key?.id)
@@ -146,7 +146,7 @@ export async function start({ sock, msg, from, sender, rakip }) {
     text: [
       t('⚔️ *DÜELLO*', '⚔️ *DUEL*'),
       '',
-      `${mentionOf(sender)}  🆚  ${mentionOf(rakip)}`,
+      `${oyunEtiketi(sender)}  🆚  ${oyunEtiketi(rakip)}`,
       '',
       `🧮 *${state.soru.metin} = ?*`,
       '',

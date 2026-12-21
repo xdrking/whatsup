@@ -68,7 +68,7 @@ function secenekler(state) {
 
 function sonuclandir(state, odeme, sebep) {
   state.finished = true
-  const s = kumarOde({ oyun: 'hilo', chatJid: state.chatJid, userJid: state.starterJid, bahis: state.bahis, odeme })
+  const s = kumarOde({ oyun: 'hilo', sonucId: state.sonucId, chatJid: state.chatJid, userJid: state.starterJid, bahis: state.bahis, odeme })
   const lines = ['🃏 *HI-LO*', '', `${t('Kartlar', 'Cards')}: ${state.gecmis.join(' ')}`, '', sebep]
   if (s) lines.push(...sonucSatirlari({ once: s.xp - s.fark, xp: s.xp, fark: s.fark, kesilen: s.kesilen, kasa: s.kasa }))
   else lines.push(t('❌ Sonuç yazılamadı.', '❌ Could not record the result.'))

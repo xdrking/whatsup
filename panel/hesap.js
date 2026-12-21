@@ -1,3 +1,7 @@
+import { katliFiyat } from '../lib/sulymarket.js'
+import { siberUrun } from '../lib/siber.js'
+import { siberMetin } from '../lib/siberMetin.js'
+import { siberHedefler, siberKimlik, siberDurum, virusKullan, savunmaKullan, siberOdeme } from '../lib/stats.js'
 import { tutarGecerli } from '../lib/sayi.js'
 // Panelin hesap bölümü: WhatsApp'ta komutla yapılan para işleri (banka, kredi, coin, günlük,
 // çalış, kira) buradan da yapılır. Kurallar kopyalanmaz, komutların çağırdığı `lib/stats.js`
@@ -60,6 +64,19 @@ function kasaSatinAl({ chat, user }, { urun, miktar }, tur) {
 
 /** Her işlem `(kim, form alanları, şimdi)` alır, `{ tamam }` ya da `{ hata }` döner. */
 const ISLEMLER = {
+  'siber-kullan': ({chat,user},{urun,hedef,usd},now) => {
+    const kim = {chatJid:chat,userJid:user,kod:urun,now}
+    const sonuc = siberUrun(urun)?.tur==='virus' ? virusKullan({...kim,hedef:siberHedefler(chat).find(j=>siberKimlik(chat,j)===hedef),usd}) : savunmaKullan({...kim,tur:hedef})
+    return (sonuc.engel ? hata : tamam)(siberMetin(sonuc))
+  },
+  'siber-tara': ({chat,user},_,now) => {
+    const d=siberDurum({chatJid:chat,userJid:user,tara:true,now})
+    return tamam(t('Bulunan virüs sayısı','Viruses found')+' · '+d.gelen.length)
+  },
+  'siber-ode': ({chat,user},{onay},now) => {
+    const r=siberOdeme({chatJid:chat,userJid:user,onay,now})
+    return r.engel ? hata(siberMetin(r)) : {...tamam(siberMetin(r)),onay:r.token}
+  },
   'banka-yatir': ({ chat, user }, { miktar }) => {
     const durum = bankaDurumu({ chatJid: chat, userJid: user })
     if (!durum) return hata(KAPALI)
@@ -67,6 +84,7 @@ const ISLEMLER = {
     if (c.hata) return hata(c.hata)
     const s = bankaYatir({ chatJid: chat, userJid: user, miktar: c.miktar })
     if (!s) return hata(KAPALI)
+    if (s.kripto) return hata(t('Hesap kilitli.', 'Account locked.'))
     if (s.yetersiz) return hata(t(`O kadar XP'n yok. Cüzdanın: ${sayi.format(s.xp)} XP`, `You don't have that much XP. Wallet: ${sayi.format(s.xp)} XP`))
     return tamam([
       ...(s.krediOdeme ? [t(`${sayi.format(s.krediOdeme)} XP kredi borcuna kesildi.`, `${sayi.format(s.krediOdeme)} XP went to your loan.`)] : []),
@@ -77,10 +95,13 @@ const ISLEMLER = {
   'banka-cek': ({ chat, user }, { miktar }) => {
     const durum = bankaDurumu({ chatJid: chat, userJid: user })
     if (!durum) return hata(KAPALI)
+    if (durum.hayalet) return hata(t('Hesap bulunamadı.','Account not found.'))
+    if (durum.kripto) return hata(t('Hesap kilitli.', 'Account locked.'))
     const c = miktarCoz(miktarMetni(miktar), durum.bakiye)
     if (c.hata) return hata(c.hata.replace('Senin XP\'n', 'Hesabın'))
     const s = bankaCek({ chatJid: chat, userJid: user, miktar: c.miktar })
     if (!s) return hata(KAPALI)
+    if (s.hayalet || s.kripto) return hata(KAPALI)
     if (s.kilitli) return hata(t(`Bankan fidye yazılımıyla kilitli, ${dakika(s.kilitli - Date.now())} kaldı. SulyMarket sayfasından fidyeyi ödeyebilirsin.`, `Your bank is locked by ransomware, ${dakika(s.kilitli - Date.now())} left. You can pay the ransom on the SulyMarket page.`))
     if (s.yetersiz) return hata(t(`Hesabında o kadar yok: ${sayi.format(s.bakiye)} XP`, `Your account doesn't have that much: ${sayi.format(s.bakiye)} XP`))
     return tamam(t(`${sayi.format(c.miktar)} XP çekildi, kesinti ${sayi.format(s.kesinti)} XP.${s.mantik ? ` 💣 Mantık bombası patladı: ${sayi.format(s.mantik)} XP bilinmeyen bir hesaba aktı.` : ''}`, `Withdrew ${sayi.format(c.miktar)} XP, fee ${sayi.format(s.kesinti)} XP.${s.mantik ? ` 💣 A logic bomb went off: ${sayi.format(s.mantik)} XP flowed to an unknown account.` : ''}`))
@@ -377,9 +398,10 @@ const ISLEMLER = {
     return tamam(t(`${sulyYaz(s.satilan)} Suly sattın: +${sayi.format(s.kazanc)} XP (kesinti ${sayi.format(s.kesinti)} XP)`, `You sold ${sulyYaz(s.satilan)} Suly: +${sayi.format(s.kazanc)} XP (fee ${sayi.format(s.kesinti)} XP)`))
   },
 
-  'market-al': ({ chat, user }, { miktar, urun: kod }) => {
+  'market-al': ({ chat, user }, { miktar, urun: kod, onay }) => {
     const urun = urunKoduyla(kod)
     if (!urun) return hata(t('Böyle bir ürün yok.', 'No such item.'))
+    if (siberUrun(kod) && ((miktar && miktar !== '1') || onay!==String(katliFiyat(urun.fiyat,karaborsaDurumu({chatJid:chat,userJid:user}).kat)))) return hata(t('Fiyatı tekrar onayla.', 'Confirm the current price.'))
     const adet = miktar ? tamSayi(miktar) : 1
     if (!adet || adet > AZAMI_ADET) return hata(t(`Adet 1 ile ${AZAMI_ADET} arası olmalı.`, `Quantity must be between 1 and ${AZAMI_ADET}.`))
     if (urun.tur === 'kutu' && adet > 1) return hata(t('Kutular tek tek açılır.', 'Boxes are opened one at a time.'))

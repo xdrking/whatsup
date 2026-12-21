@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import logger from '../lib/logger.js'
 import { t } from '../lib/dil.js'
 
@@ -43,7 +44,7 @@ function zamanlayiciKur(state) {
 export function startGame(chatJid, state) {
   if (activeGames.has(chatJid)) return null
 
-  const oyun = { ...state, chatJid, startedAt: Date.now(), timer: null, expiresAt: 0 }
+  const oyun = { ...state, chatJid, sonucId: randomUUID(), startedAt: Date.now(), timer: null, expiresAt: 0 }
   activeGames.set(chatJid, oyun)
   zamanlayiciKur(oyun)
 

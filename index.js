@@ -13,6 +13,8 @@ import makeWASocket, {
 import qrcode from 'qrcode-terminal'
 import logger, { baileysLogger } from './lib/logger.js'
 import { t } from './lib/dil.js'
+import { siberUyeCikar, siberUyeler, siberTur, botHesabiniTani } from './lib/stats.js'
+import { SIBER } from './lib/siber.js'
 import { handleMessage } from './lib/handler.js'
 import { gonderilenMesaj, trackOutgoing } from './lib/outgoing.js'
 import { grupOnbellekSil, soketGrupBilgisi } from './lib/group.js'
@@ -64,6 +66,19 @@ async function waSurumu() {
   return (await fetchLatestBaileysVersion()).version
 }
 
+async function uyeleriYenile(sock) {
+  try {
+    const gruplar = await sock.groupFetchAllParticipating()
+    if (acikSoket !== sock) return
+    for (const [chat,g] of Object.entries(gruplar)) {
+      siberUyeler(chat,(g.participants ?? []).map(p=>jidNormalizedUser(p.id)))
+    }
+    siberTur()
+  } catch(err) {
+    logger.error({err},t('Üyeler yenilenemedi','Member refresh failed'))
+  }
+}
+
 async function connect() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
   const version = await waSurumu()
@@ -105,6 +120,8 @@ async function connect() {
     if (connection === 'open') {
       reconnectAttempts = 0
       acikSoket = sock
+      botHesabiniTani(sock.user)
+      void uyeleriYenile(sock)
       logger.info(t('Bağlantı kuruldu. Bot hazır.', 'Connected. Bot ready.'))
     }
 
@@ -134,11 +151,17 @@ async function connect() {
   // Gruptan çıkan ya da atılan web panelinde oynayamaz; bot çıkarılırsa grubun bütün hesapları kapanır.
   sock.ev.on('group-participants.update', ({ id, participants, action }) => {
     grupOnbellekSil(id)
+    void uyeleriYenile(sock)
     if (action !== 'remove') return
     const cikanlar = (participants || []).map((p) => jidNormalizedUser(typeof p === 'string' ? p : p?.id ?? ''))
     const bot = [sock.user?.id, sock.user?.lid].filter(Boolean).map((j) => jidNormalizedUser(j))
-    if (cikanlar.some((j) => bot.includes(j))) panelGrupKapat(id)
-    else panelUyeCikar(id, cikanlar.filter(Boolean))
+    if (cikanlar.some((j) => bot.includes(j))) {
+      siberUyeler(id,[])
+      panelGrupKapat(id)
+    } else {
+      siberUyeCikar(id,cikanlar)
+      panelUyeCikar(id, cikanlar.filter(Boolean))
+    }
   })
 
   sock.ev.on('messages.upsert', async (event) => {
@@ -168,6 +191,10 @@ async function connect() {
 }
 
 async function main() {
+  setInterval(() => {
+    try { if (acikSoket) siberTur() }
+    catch (err) { logger.error({err},t('Siber zamanlayıcı hatası','Cyber timer error')) }
+  },SIBER.kontrol).unref()
   commands = await loadCommands()
   logger.info(t(`${new Set(commands.values()).size} komut yüklendi`, `${new Set(commands.values()).size} commands loaded`))
   yonetimDongusu(() => acikSoket)

@@ -1,3 +1,6 @@
+import { siberSayfasi } from './siberSayfasi.js'
+import { siberUrun } from '../lib/siber.js'
+import { siberZaman, siberKimlik, siberForm, siberFormIsle, siberDurum, siberHedefler, oyuncuAdi } from '../lib/stats.js'
 // Panelin HTTP tarafı. Yalnızca 127.0.0.1'i dinler, dışarıya nginx açar.
 import { okunusHtml } from './okunus.js'
 import { grupBaglaminda, grupBaglaminiAyarla } from '../lib/ayarlar.js'
@@ -202,7 +205,10 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     // Bulunan hesabın grubu ayar bağlamına girer (Faz 115): sayfa ve işlem o grubun fiyat ve haklarını kullanır.
     const hesapBul = (chat) => {
       const hesap = hesaplar.find((r) => r.chat_jid === chat)
-      if (hesap) grupBaglaminiAyarla(hesap.chat_jid)
+      if (hesap) {
+        grupBaglaminiAyarla(hesap.chat_jid)
+        siberZaman(chat)
+      }
       return hesap
     }
 
@@ -218,7 +224,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       return gonder(res, 200, coinCanli({ chat: hesap.chat_jid, ...hesapIsleri.coinBorsa({ chat: hesap.chat_jid, user: hesap.user_jid }) }).metin)
     }
 
-    const HESAP_CIZIMI = { hesap: hesapSayfasi, banka: bankaSayfasi, coin: coinSayfasi, suly: sulySayfasi, sulymarket: sulyMarketSayfasi, emlak: emlakSayfasi, kasa: kasaSayfasi, cark: carkSayfasi, coinmarket: coinMarketSayfasi, kacak: kacakSayfasi }
+    const HESAP_CIZIMI = { siber:siberSayfasi, hesap: hesapSayfasi, banka: bankaSayfasi, coin: coinSayfasi, suly: sulySayfasi, sulymarket: sulyMarketSayfasi, emlak: emlakSayfasi, kasa: kasaSayfasi, cark: carkSayfasi, coinmarket: coinMarketSayfasi, kacak: kacakSayfasi }
     const hesapSayfa = yontem === 'GET' ? HESAP_SAYFALARI.find((ad) => url.pathname === `/oyun/${ad}`) : null
 
     if (yol === 'GET /oyun' || hesapSayfa) {
@@ -234,7 +240,11 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       const kim = { chat, user: hesap.user_jid, numara: hesap.numara, lid: hesap.lid }
       const cokGrup = hesaplar.length > 1
       if (hesapSayfa) {
-        const ek = hesapSayfa === 'suly' ? { suly: await sulyVerisi(kim, url) }
+        const token = ['siber','sulymarket','banka'].includes(hesapSayfa) ? siberForm(chat,kim.user) : ''
+        const ek = hesapSayfa === 'siber' ? { market:hesapIsleri.market(kim), siber:{
+          ...siberDurum({chatJid:chat,userJid:kim.user}),
+          hedefler:siberHedefler(chat).filter(j=>j!==kim.user).map(j=>({id:siberKimlik(chat,j),ad:oyuncuAdi(chat,j)+' #'+siberKimlik(chat,j)})),
+        }} : hesapSayfa === 'suly' ? { suly: await sulyVerisi(kim, url) }
           : hesapSayfa === 'coin' ? { borsa: { chat, ...hesapIsleri.coinBorsa(kim) } }
           : hesapSayfa === 'sulymarket' ? { market: hesapIsleri.market(kim), ben: hesap.user_jid }
           : hesapSayfa === 'emlak' ? { emlak: hesapIsleri.emlak(kim) }
@@ -242,7 +252,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
           : hesapSayfa === 'cark' ? { cark: hesapIsleri.cark(kim) }
           : hesapSayfa === 'coinmarket' ? { cm: hesapIsleri.coinmarket(kim) }
           : hesapSayfa === 'kacak' ? { kacak: hesapIsleri.kacak(kim) } : {}
-        return gonder(res, 200, HESAP_CIZIMI[hesapSayfa]({ chat, cokGrup, durum: hesapIsleri.durum(kim), ...ek }))
+        return gonder(res, 200, HESAP_CIZIMI[hesapSayfa]({ token, chat, cokGrup, durum: hesapIsleri.durum(kim), ...ek }))
       }
 
       const oyun = url.searchParams.get('oyun') ?? ''
@@ -304,8 +314,12 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
 
       if (yol === 'POST /oyun/islem') {
         const islem = form.get('islem') ?? ''
-        const usd = islem.startsWith('suly-') ? (await fiyat())?.usd : null
-        hesapIsleri.islem(kim, { islem, miktar: form.get('tutar') ?? '', urun: form.get('urun') ?? '', vade: form.get('vade') ?? '', hedef: form.get('hedef') ?? '', vpn: form.get('vpn') === '1', rusvet: form.get('rusvet') === '1', usd })
+        const siber = islem.startsWith('siber-') || (islem==='market-al' && siberUrun(form.get('urun')))
+        const usd = islem.startsWith('suly-') || (islem==='siber-kullan' && form.get('urun')==='kriptofidye') ? (await fiyat())?.usd : null
+        const uygula = () => hesapIsleri.islem(kim, { islem, onay:form.get('onay') ?? '', miktar: form.get('tutar') ?? '', urun: form.get('urun') ?? '', vade: form.get('vade') ?? '', hedef: form.get('hedef') ?? '', vpn: form.get('vpn') === '1', rusvet: form.get('rusvet') === '1', usd })
+        if (siber) {
+          if (!siberFormIsle(chat,kim.user,form.get('token') ?? '',uygula)) return gonder(res,403,hataSayfasi(t('Formu yenile.', 'Refresh the form.')))
+        } else uygula()
         const donus = HESAP_SAYFALARI.find((ad) => ad === form.get('sayfa')) ?? 'hesap'
         return yonlendir(res, hesapLink(chat, donus))
       }

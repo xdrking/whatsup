@@ -1510,3 +1510,10 @@ td > .okunus:last-child, th > .okunus:last-child { display: block; margin-left: 
 .kacak-ek { display: flex; align-items: center; gap: .5rem; font-size: .85rem; min-height: 40px; }
 .kacak-ek input { flex: none; width: 1.2rem; height: 1.2rem; min-height: 0; accent-color: var(--km); }
 @media (prefers-reduced-motion: reduce) { .kacak-yol.acik { animation: none; } }
+
+.siber .kart { margin-block: 1rem; overflow-wrap: anywhere }
+.siber .mallar { grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
+.siber .mal details, .siber-form select { width:100%; min-width:0 }
+.siber .mal summary { cursor:pointer; padding:.7rem; color:#63e3be }
+.siber-form { display:flex; flex-wrap:wrap; gap:.6rem; margin-block:.5rem }
+.siber-form select { padding:.65rem; border-radius:.6rem; background:#192135; color:inherit }

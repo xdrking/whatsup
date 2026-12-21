@@ -144,3 +144,60 @@ test('Kaçak mal: panelden sefer yola çıkar, harita kamyonu gösterir', async 
   assert.ok(!yolda.includes('YOLA ÇIKAR'))
   assert.ok(!yolda.includes(' style='))
 })
+
+test('Siber Savaş: CSRF, tek gönderim, envanter ve gizli banka', async () => {
+  const stats = await import('../lib/stats.js')
+  const kim = { chatJid: GRUP, userJid: UYE }
+  const diger = '222@lid'
+  db.prepare('INSERT INTO stats(chat_jid,user_jid,xp) VALUES (?,?,1)').run(GRUP, diger)
+  stats.siberUyeler(GRUP, [UYE, diger])
+  db.prepare('INSERT OR REPLACE INTO kripto VALUES (?,?,?)').run(GRUP, UYE, 1000 * BIRIM)
+  const sayfa = await al('/oyun/sulymarket?grup=' + g)
+  const token = sayfa.match(/name="token" value="([^"]+)"/)[1]
+  const form = { grup: GRUP, sayfa: 'siber', islem: 'market-al', urun: 'antivirus', onay: katliFiyat(60, karaborsaDurumu(kim).kat) }
+  assert.equal((await post('/oyun/islem', form, Cookie)).status, 403)
+  const html = await islem('siber', 'market-al', { ...form, token })
+  assert.match(html, /Antivirüs ×1/)
+  assert.doesNotMatch(html, / style="|<script(?![^>]*src=)/)
+  assert.equal((await post('/oyun/islem', { ...form, token }, Cookie)).status, 403)
+  db.prepare("INSERT INTO karaborsa VALUES (?,?,'hayalet',1)").run(GRUP, diger)
+  db.prepare('INSERT OR REPLACE INTO banka(chat_jid,user_jid,bakiye,faiz_saat) VALUES (?,?,9876543,?)').run(
+    GRUP,
+    UYE,
+    Math.floor(Date.now() / 3600000),
+  )
+  assert.ok(stats.virusKullan({ ...kim, userJid: diger, hedef: UYE, kod: 'hayalet' }).id)
+  for (const ad of ['banka', 'hesap', 'siber']) {
+    const body = await al('/oyun/' + ad + '?grup=' + g)
+    assert.doesNotMatch(body, /9[.,]?876[.,]?543|Hayalet Virüs/)
+    assert.match(body, /Siber Savaş/)
+  }
+  // Aynı oturumda tarama, temizleme, saldırı ve onaylı fidye.
+  const formToken = (html) => html.match(/name="token" value="([^"]+)"/)[1]
+  const siberGorunum = () => al('/oyun/siber?grup=' + g)
+  const tara = await islem('siber', 'siber-tara', { token: formToken(await siberGorunum()) })
+  assert.match(tara, /Hayalet Virüs/)
+  const temiz = await islem('siber', 'siber-kullan', { token: formToken(tara), urun: 'antivirus' })
+  assert.match(temiz, /Sistem temizlendi/)
+  db.prepare("INSERT INTO karaborsa VALUES (?,?,'sakavirusu',1)").run(GRUP, UYE)
+  const liste = await siberGorunum()
+  assert.doesNotMatch(liste, /222@lid/)
+  const hedef = stats.siberKimlik(GRUP, diger)
+  assert.ok(liste.includes(hedef))
+  await islem('siber', 'siber-kullan', { token: formToken(liste), urun: 'sakavirusu', hedef })
+  assert.ok(stats.sakaAdi(GRUP, diger))
+  db.prepare("INSERT INTO karaborsa VALUES (?,?,'kriptofidye',1)").run(GRUP, diger)
+  db.prepare('UPDATE siber_etki SET bas=bas-86400000 WHERE chat_jid=? AND kod=?').run(GRUP, 'hayalet')
+  const r = stats.virusKullan({ ...kim, userJid: diger, hedef: UYE, kod: 'kriptofidye', usd: 0.01 })
+  assert.ok(r.fidye)
+  const kilit = await al('/oyun/banka?grup=' + g)
+  assert.match(kilit, /Hesabınız kilitlendi/)
+  assert.doesNotMatch(kilit, /9[.,]?876[.,]?543|banka-yatir|banka-cek/)
+  const once = birim()
+  const ozet = await islem('siber', 'siber-ode', { token: formToken(kilit) })
+  const onay = ozet.match(/name="onay" value="([^"]+)"/)[1]
+  assert.equal(birim(), once)
+  await islem('siber', 'siber-ode', { token: formToken(ozet), onay })
+  assert.equal(birim(), once - r.fidye)
+  assert.equal(stats.kriptoDurumu({ ...kim, userJid: diger }).birim, r.fidye)
+})

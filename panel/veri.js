@@ -128,6 +128,7 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
       FROM portfoy p JOIN borsa b ON b.chat_jid = p.chat_jid AND b.hisse = p.hisse
       WHERE p.chat_jid = ? GROUP BY p.user_jid
     `).all(chatJid).map((r) => [r.user_jid, Math.floor(r.deger)]))
+    const aktif = tum('siber_etki', "SELECT hedef,kod FROM siber_etki WHERE chat_jid=? AND son='' AND bitis>?",chatJid,now)
     const diger = varliklar(chatJid)
     const bot = botJid()
 
@@ -144,6 +145,8 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
       LEFT JOIN daily d ON d.chat_jid = s.chat_jid AND d.user_jid = s.user_jid
       WHERE s.chat_jid = @chat
     `).all({ chat: chatJid, dun: istanbulDay(new Date(now - GUN_MS)) }).map((u) => {
+      if (aktif.some(e=>e.hedef===u.user_jid && ['hayalet','kriptofidye'].includes(e.kod))) u.bakiye=0
+      if (aktif.some(e=>e.hedef===u.user_jid && e.kod==='sakavirusu')) u.ad=t('🤡 Virüslü','🤡 Infected')
       const portfoy = portfoyler.get(u.user_jid) ?? 0
       const v = diger.get(u.user_jid) ?? { coin: 0, coinDeger: 0, suly: 0, sulyDeger: 0, nftDeger: 0, mulkDeger: 0, yatirim: 0 }
       return {

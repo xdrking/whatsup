@@ -32,7 +32,9 @@ test('yeni ayarlar varsayılanda eski sabitlerle aynı, sınır dışı reddedil
   assert.ok(ayarYaz('mulkFiyatKati', '99').hata, 'mülk %100 altına inmez')
   assert.ok(ayarYaz('sulymarketFiyatKati', '49').hata)
   assert.equal(ayarListesi('hak').length, 7)
-  assert.equal(ayarListesi('sure').length, 4)
+  assert.equal(ayarListesi('sure').length, 5)
+  assert.equal(ayarDeger('siberBeklemeSaat'), 6)
+  assert.ok(ayarYaz('siberBeklemeSaat', '169').hata)
 })
 
 test('coin market ve mülk fiyat katı ödenen coini değiştirir', () => {

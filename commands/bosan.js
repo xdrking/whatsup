@@ -31,6 +31,7 @@ export default {
 
       const s = bosan({ chatJid: from, userJid: sender, onay: ['onay', 'confirm', 'yes'].includes(trLower(args[0] || '')) })
       if (!s) return await yaz(t('⚖️ Mahkeme şu an kapalı, sonra dene.', '⚖️ The court is closed right now, try later.'))
+      if (s.kilitli) return await yaz(t('Banka hesabına erişilemiyor.', 'Bank account unavailable.'))
       if (s.bekar) return await yaz(t('💍 Zaten bekârsın.', '💍 You are already single.'))
       if (s.borclu) return await yaz(t('⚖️ Borçluyken boşanamazsın, önce borcunu kapat.', '⚖️ You can\'t divorce while in debt, pay it off first.'))
       if (s.onayGerek) {

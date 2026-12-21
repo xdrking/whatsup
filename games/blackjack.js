@@ -70,7 +70,7 @@ function sonuclandir(state, sebep) {
   }
 
   const odeme = Math.floor(state.bahis * odemeCarpani(state.oyuncu, state.krupiye))
-  const s = kumarOde({ oyun: 'blackjack', chatJid: state.chatJid, userJid: state.starterJid, bahis: state.bahis, odeme })
+  const s = kumarOde({ oyun: 'blackjack', sonucId: state.sonucId, chatJid: state.chatJid, userJid: state.starterJid, bahis: state.bahis, odeme })
 
   const lines = ['🃏 *BLACKJACK*', '', ...masa(state, false), '']
   if (sebep) lines.push(sebep)
