@@ -144,7 +144,7 @@ export function yanMenu({ chat, cokGrup, secili = '' }) {
 export function kasa({ xp, grupAdi, dar = false }) {
   return h`<section class="kasa${dar ? ' dar' : ''}">
   ${dar ? '' : h`<div class="neon">KUMARHANE</div><small>${t(grupAdi || 'Grup', grupAdi || 'Group')}</small>`}
-  <div class="bakiye"><span class="jeton" aria-hidden="true">🪙</span><span class="bakiye-sayi" data-xp="${xp}">${sayi.format(xp)}</span> <small>XP</small></div>
+  <div class="bakiye${Math.abs(xp) >= 1e12 ? ' uzun' : ''}"><span class="jeton" aria-hidden="true">🪙</span><span class="bakiye-sayi" data-xp="${xp}">${sayi.format(xp)}</span> <small>XP</small></div>
   ${dar ? '' : h`<span class="durum-cip">${xp < 500 ? t('⚠️ Kumar için en az 500 XP', '⚠️ Gambling needs at least 500 XP') : t('🟢 Masalar açık', '🟢 Tables open')}</span>`}
   <button type="button" class="ses-dugme" hidden aria-label="${t('Sesi aç ya da kapat', 'Toggle sound')}">🔊</button>
 </section>`

@@ -1,5 +1,6 @@
 // Yönetim panelinin HTML'i (Faz 90). Değerler `h` ile kaçırılır; satır içi stil ve betik yoktur (CSP).
 // Kurallar ve yazma lib/ ve panel/yonetim.js'tedir, burada yalnızca çizilir.
+import { kisaTutar } from '../lib/sayi.js'
 import { readFileSync } from 'node:fs'
 import { oranYaz } from '../lib/banka.js'
 import { fnv1a } from '../lib/hash.js'
@@ -16,8 +17,7 @@ import { DIL, EN, t, YEREL } from '../lib/dil.js'
 const STIL_SURUMU = fnv1a(readFileSync(new URL('./yonetim.css', import.meta.url), 'utf8'))
 const BETIK_SURUMU = fnv1a(readFileSync(new URL('./yonetim-istemci.js', import.meta.url), 'utf8'))
 const sayi = new Intl.NumberFormat(YEREL)
-const kompakt = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
-const kisa = (n) => (EN ? kompakt.format(n) : kompakt.format(n).replace(/B$/, 'bin'))
+const kisa = (n) => (EN ? kisaTutar(n) : kisaTutar(n).replace(/B$/, 'bin'))
 const tarih = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 const saat = new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' })
 const zaman = (ms) => (ms ? tarih.format(new Date(ms)) : '—')

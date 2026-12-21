@@ -6,7 +6,7 @@ import { COIN_URUNLERI, katliCoin } from '../lib/coin.js'
 import { KASALAR, RENKLER } from '../lib/sandik.js'
 import { RENKLER as ISIM_RENKLERI, ROZETLER } from '../lib/prestij.js'
 import { anahtarFiyati, ayarDeger, coinMarketTaban, kasaFiyati } from '../lib/ayarlar.js'
-import { binlik } from '../lib/sayi.js'
+import { binlik, kisaTutar } from '../lib/sayi.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
@@ -135,10 +135,9 @@ ${sahip.length ? h`<section class="kart hesap-kart">
 const DILIM = 360 / CARK_ODULLERI.length
 const RENK = ['#7c3aed', '#1d4ed8', '#0f766e', '#b45309', '#be123c', '#4338ca', '#047857', '#a21caf', '#c2410c']
 
-const KISA = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
 
 // Dilim yazısı dar: XP ödülü kısa sayıyla yazılır (`+1,2 Mn`), tutar kurla değiştiği için durumdan gelir.
-const dilimYazisi = (o, dilim) => (dilim?.xp ? `+${KISA.format(dilim.xp)}` : o.bonus ? `${(100 + o.bonus) / 100}${t(' kat XP', 'x XP')}` : o.etiket.split(' ').slice(1).join(' ').slice(0, 12))
+const dilimYazisi = (o, dilim) => (dilim?.xp ? `+${kisaTutar(dilim.xp)}` : o.bonus ? `${(100 + o.bonus) / 100}${t(' kat XP', 'x XP')}` : o.etiket.split(' ').slice(1).join(' ').slice(0, 12))
 
 function carkSvg(donus, dilimler) {
   const r = 140

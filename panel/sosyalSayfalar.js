@@ -1,6 +1,7 @@
 // Sosyal bölümün HTML'i (Faz 66). Değerler `h` ile kaçırılır: gönderi, yorum ve DM
 // metnini üyeler yazar, hiçbiri ham HTML olarak sayfaya düşmemeli. Betik yalnızca
 // /sosyal.js dosyasıdır; o yoksa da her form normal gönderilir.
+import { kisaTutar } from '../lib/sayi.js'
 import { readFileSync } from 'node:fs'
 import { fnv1a } from '../lib/hash.js'
 import { ANKET_AZAMI, ANKET_GUNLERI, cevrimiciMi, DURUM_AZAMI, DUZENLEME_MS, duzenlenebilir, ETKINLIK_METIN_AZAMI, METIN_AZAMI, SOHBET_AD_AZAMI, TEPKILER, yorumSayisi } from '../lib/sosyal.js'
@@ -329,9 +330,8 @@ function alintiKarti(chat, a, uyeler, now) {
 }
 
 /** Tepki özeti, tepki seçici, paylaş, alıntıla. Betik bu bölümü olduğu gibi yeniler. */
-const KISA = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
 // "1 B" okunmuyordu: milyonun altı tam yazılır, üstü kısaltılır ("2,5 Mn").
-const BAHSIS_YAZ = { format: (n) => (n < 1_000_000 ? sayi.format(n) : KISA.format(n)) }
+const BAHSIS_YAZ = { format: (n) => (n < 1_000_000 ? sayi.format(n) : kisaTutar(n)) }
 
 /** Bahşiş seçici: kendi gönderisine ve bülten gönderisine çıkmaz. Tutarlar kurla ölçeklidir (`ben.tutarlar`). */
 function bahsisSecici(chat, g, ben) {

@@ -63,7 +63,11 @@ test('okunuş: 1 milyar ve üstü tutar satırın altına okunuşla yazılır (F
 test('panelde okunuş HTML metnine eklenir, öznitelik ve betik dokunulmaz (Faz 127)', async () => {
   const { okunusHtml } = await import('../panel/okunus.js')
   const html = '<td data-xp="16523112000000000000">16.523.112.000.000.000.000</td><b>2.500.000.000</b> XP'
-  assert.equal(okunusHtml(html), '<td data-xp="16523112000000000000">16.523.112.000.000.000.000<span class="okunus">16,5 kentilyon</span></td><b>2.500.000.000<span class="okunus">2,5 milyar</span></b> XP')
+  assert.equal(okunusHtml(html), '<td data-xp="16523112000000000000">16.<wbr>523.<wbr>112.<wbr>000.<wbr>000.<wbr>000.<wbr>000<span class="okunus">16,5 kentilyon</span></td><b>2.<wbr>500.<wbr>000.<wbr>000<span class="okunus">2,5 milyar</span></b> XP')
   const sabit = '<script>x="2.500.000.000"</script><option>2.500.000.000</option><textarea>2.500.000.000</textarea><svg><text>2.500.000.000</text></svg><p>1.234.567</p><input value="2.500.000.000">'
   assert.equal(okunusHtml(sabit), sabit)
+  assert.equal(okunusHtml('<b>1.000.000.000 XP</b>'), '<b>1.<wbr>000.<wbr>000.<wbr>000 XP<span class="okunus">1 milyar</span></b>')
+  const { kisaTutar } = await import('../lib/sayi.js')
+  assert.equal(kisaTutar(3_023_931_500_000_000_000_000), '3 Sek')
+  assert.equal(kisaTutar(2_500_000_000_000_000), '2,5 Kat')
 })

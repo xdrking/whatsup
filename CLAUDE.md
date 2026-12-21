@@ -433,7 +433,10 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 126 (tamam):** büyük tutarların okunuşu (16,5 kentilyon). Ayrıntı aşağıda.
 - **Faz 127 (tamam):** panelde tutarların okunuşu. Faz 126 bölümüne işlendi.
 - **Faz 128 (tamam):** `.kaçak` (kaçak mal). Ayrıntı aşağıda.
-- **Faz 129+:** yeni komutlar, her biri ayrı adım
+- **Faz 129 (tamam):** SulyMarket ve Siber Savaş. Ayrıntı aşağıda.
+- **Faz 130 (tamam):** Suly simgesi ve market kartları. Ayrıntı aşağıda.
+- **Faz 131 (tamam):** panelin mobil düzeni. Ayrıntı aşağıda.
+- **Faz 132+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -2023,6 +2026,12 @@ Suly simgesi 🟠. Siber Savaş ürünleri de diğer market kartlarıyla aynı `
 
 Siber Savaş ve kilitli banka ekranları `islemFormu` kullanır. Envanterde KULLAN doğrudan görünür. Savunma kullanımında onay, fidyede iki aşamalı ödeme korunur. Market alışverişi tek tıklamadır.
 
+### Faz 131 — Panelin mobil düzeni
+
+- **Uzun tutar binlik ayırıcıdan bölünür:** `okunusHtml` 1 milyar ve üstü sayıya `<wbr>` ekler, `overflow-wrap: anywhere` artık rakamı ortadan kesmez. Birim (`XP`, `coin`, `Suly`) okunuştan önce kalır.
+- **Kısa tutar** `lib/sayi.js:kisaTutar()`'dır (`3,2 Kat`, `20,1 Ken`): `Intl` trilyonda durduğu için Emlak "3.023.931.500 Tn" yazıyor, okunuşu da "3 milyar" diye yanlış çıkıyordu. Panelde `notation: 'compact'` doğrudan kullanılmaz.
+- Bakiye 1 trilyonu geçince küçülür (`.bakiye.uzun`). Envanter satırı `.esya` rozetleridir. Kurallar `kumarhane.css`'in sonundadır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2258,3 +2267,4 @@ Siber Savaş ve kilitli banka ekranları `islemFormu` kullanır. Envanterde KULL
 216. İki test oyuncusuyla panelden Hayalet ve Antivirüs al. Özelden `.virüs` ile hedefi seç, `.hayalet #kimlik` kullan. Grupta duyuru olmamalı. Hedefin banka ve servet ekranlarını, HTML kaynağını, para çekme engelini ve taramadan önce gizliliği kontrol et. İlk saatte yalnız bir kesinti olmalı. `.tarama` ardından panelden temizle, kalan bakiye görünmeli. Başka bir oyuncudan Kripto-Fidye uygula, Suly al, ödemeyi onayla ve aynı formu tekrar gönder. Yalnız bir ödeme olmalı. Telefon genişliğinde envanter, koruma, aşı seçimi ve operasyon raporunu iki dilde kontrol et.
 217. SulyMarket'te virüs, savunma ve istihbarat kartlarının SATIN AL butonlarını eski ürünlerle karşılaştır. Telefonda yatay taşma olmamalı. SATIN AL düğmesine tek tıklamayla onay penceresi açılmadan bir ürün gelmeli. Siber Savaş ve fidye ekranlarında Suly simgesi 🟠 olmalı.
 218. Siber Savaş envanterindeki KULLAN düğmelerini SulyMarket kartlarıyla, Tara ve fidye düğmelerini Hesabım ve Banka işlem düğmeleriyle karşılaştır. Telefonda uzun hedef isimleri kartı taşırmamalı. Antivirüs onayını iptal edince ürün kalmalı.
+219. Telefonda (320 ve 375 px) Coin borsası, Coin Market, Hesabım, Emlak, SulyMarket ve Siber Savaş → yatay taşma yok; kentilyonluk tutar binlik ayırıcıdan bölünür, `XP` sayının yanında, okunuş altında; Emlak düğmesi `≈ 3 Sek XP` gibi kısa yazar

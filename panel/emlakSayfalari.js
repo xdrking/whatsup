@@ -1,6 +1,7 @@
 // Panelin Emlak sayfası: mülk alma, satma, devretme ve efsaneviye yükseltme. Kurallar `lib/stats.js`'tedir
 // (mulkAl, mulkSat, mulkDevret, mulkYukselt), burada yalnızca HTML çizilir. Yükseltmenin sonucu işlem anında
 // belli olur; sayfa onu sandık kartı olarak çizer, panel/emlak.js açılışı oynatır. Betik yoksa sonuç düz görünür.
+import { kisaTutar } from '../lib/sayi.js'
 import { bozdurmaDegeri, katliCoin } from '../lib/coin.js'
 import { MULKLER, YUKSELTME_ADEDI, yukseltmeSansi } from '../lib/mulk.js'
 import { BAKIM_AZAMI_GUN, BAKIM_ESIK, BAKIM_YUZDE, bakimUcreti } from '../lib/prestij.js'
@@ -11,9 +12,8 @@ import { t, YEREL } from '../lib/dil.js'
 import { mulkAnlik, mulkTaban } from '../lib/ayarlar.js'
 
 const sayi = new Intl.NumberFormat(YEREL)
-const kompakt = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
 // Intl binleri "B" yazar, milyar sanılıyor.
-const kisa = (n) => kompakt.format(n).replace(/B$/, 'bin')
+const kisa = (n) => kisaTutar(n).replace(/B$/, 'bin')
 const xp = (n) => `${sayi.format(Math.round(n))} XP`
 const yuzde = (n) => `%${String(n).replace('.', ',')}`
 const emoji = (ad) => ad.split(' ')[0].replace('✨', '')

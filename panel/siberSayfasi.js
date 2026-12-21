@@ -41,21 +41,23 @@ export function siberSayfasi(veri) {
       ${satir('🟠', 'Suly', sulyYaz(m.birim))}
       ${satir('📈', t('Toplam kazanç', 'Total earnings'), tutarlar(d.toplam))}
       <p class="hizli"><a href="${hesapLink(chat, 'sulymarket')}">🕶️ SulyMarket ›</a></p>
-      ${durum.banka?.kripto ? h`<p>🔒 🟠 ${sulyYaz(durum.banka.kripto)} Suly · ${kalan(durum.banka.bitis)}</p>
+      ${durum.banka?.kripto ? h`${satir('🔒', t('Bankan kilitli', 'Bank locked'), h`🟠 ${sulyYaz(durum.banka.kripto)} Suly<small>${kalan(durum.banka.bitis)}</small>`, 'eksi')}
         <div class="islemler">${islemFormu(chat, 'siber', 'siber-ode',
           onay ? t('Ödemeyi onayla', 'Confirm payment') : t('Fidyeyi incele', 'Review ransom'), { token, onay })}</div>` : ''}
     </section>
     <section class="kart hesap-kart"><h2>${t('Savunmalar', 'Defenses')}</h2>
       ${m.duvar ? satir('🧱', t('Duvar', 'Firewall'), kalan(m.duvar)) : ''}
-      ${d.koruma.map((x) => satir('', korumaAdi(x.kod), kalan(x.bitis)))}
+      ${d.koruma.map((x) => satir('🛡️', korumaAdi(x.kod), kalan(x.bitis)))}
+      ${m.duvar || d.koruma.length ? '' : h`<p class="not">${t('Aktif savunman yok.', 'No active defenses.')}</p>`}
       <h2>${t('Tespit edilen virüsler', 'Detected viruses')}</h2>
-      ${d.gelen.map((x) => satir('', siberUrun(x.kod).ad, kalan(x.bitis)))}
+      ${d.gelen.length ? d.gelen.map((x) => { const [ik, ...ad] = siberUrun(x.kod).ad.split(' '); return satir(ik, ad.join(' '), kalan(x.bitis)) }) : h`<p class="not">${t('Bilinen yok.', 'None known.')}</p>`}
       <div class="islemler">${islemFormu(chat, 'siber', 'siber-tara', t('🔎 Tara', '🔎 Scan'), { token })}</div>
     </section>
     <h2 class="km-baslik">${t('Envanter', 'Inventory')}</h2>
-    ${envanter.length ? h`<div class="karanlik"><ul class="mallar">${envanter.map(kullan)}</ul></div>` : h`<p>${t('Envanter boş.', 'Inventory empty.')}</p>`}
+    ${envanter.length ? h`<div class="karanlik"><ul class="mallar">${envanter.map(kullan)}</ul></div>` : h`<p class="not">${t('Envanter boş.', 'Inventory empty.')}</p>`}
     <section class="kart hesap-kart"><h2>${t('Saldırılarım · son 24 saat ve aktif', 'My attacks · last 24 hours and active')}</h2>
-    ${d.giden.map((x) => h`<p><strong>${siberUrun(x.kod).ad} · ${x.ad}</strong><br>${new Date(x.bas).toLocaleString(YEREL, { timeZone: 'Europe/Istanbul' })} · ${x.son ? t('Bitti', 'Ended') : kalan(x.bitis)}<br>${tutarlar(x)}</p>`)}
+    ${d.giden.length ? '' : h`<p class="not">${t('Henüz yok.', 'None yet.')}</p>`}
+    ${d.giden.map((x) => h`<p class="siber-kayit"><strong>${siberUrun(x.kod).ad} · ${x.ad}</strong><br>${new Date(x.bas).toLocaleString(YEREL, { timeZone: 'Europe/Istanbul' })} · ${x.son ? t('Bitti', 'Ended') : kalan(x.bitis)}<br>${tutarlar(x)}</p>`)}
     </section></div>`,
   )
 }

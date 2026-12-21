@@ -4,7 +4,7 @@
 import { EN } from '../lib/dil.js'
 import { okunus } from '../lib/sayi.js'
 
-const AYRILMIS_SAYI = EN ? /(?<![\d.,])-?\d{1,3}(?:,\d{3})+(?![\d]|[.,]\d)/g : /(?<![\d.,])-?\d{1,3}(?:\.\d{3})+(?![\d]|[.,]\d)/g
+const AYRILMIS_SAYI = EN ? /(?<![\d.,])-?\d{1,3}(?:,\d{3})+(?![\d]|[.,]\d)( (?:XP|coins?|Suly)\b)?/g : /(?<![\d.,])-?\d{1,3}(?:\.\d{3})+(?![\d]|[.,]\d)( (?:XP|coin|Suly)\b)?/g
 // İçinde HTML öğesi yazılamayan ya da metni betiğin okuduğu yerler atlanır.
 const ATLANAN = new Set(['script', 'style', 'textarea', 'title', 'option', 'svg', 'head'])
 
@@ -27,9 +27,11 @@ export function okunusHtml(html) {
       continue
     }
     if (yigin.length || !p) continue
-    parcalar[i] = p.replace(AYRILMIS_SAYI, (sayi) => {
+    parcalar[i] = p.replace(AYRILMIS_SAYI, (tum, birim = '') => {
+      const sayi = tum.slice(0, tum.length - birim.length)
       const o = okunus(Number(sayi.replace(/[.,]/g, '')))
-      return o ? `${sayi}<span class="okunus">${o}</span>` : sayi
+      // <wbr>: dar ekranda uzun tutar rakamın ortasından değil, binlik ayırıcıdan bölünsün. Birim okunuştan önce kalır.
+      return o ? `${sayi.replace(/[.,]/g, '$&<wbr>')}${birim}<span class="okunus">${o}</span>` : tum
     })
   }
   return parcalar.join('')

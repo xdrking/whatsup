@@ -1516,3 +1516,35 @@ td > .okunus:last-child, th > .okunus:last-child { display: block; margin-left: 
 .siber .mallar { grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
 .siber .karanlik .mal { grid-template-rows: auto 1fr auto; }
 .siber .mal .alan select { min-width: 0; }
+
+/* Mobil düzen: uzun tutarlar, etiketler ve dar kutular */
+.bakiye > small { flex: none; white-space: nowrap; }
+.bakiye .okunus { font-size: .6em; }
+.bakiye.uzun { font-size: clamp(1.15rem, 5.4vw, 2.4rem); }
+.kasa.dar .bakiye.uzun { font-size: clamp(1rem, 4.8vw, 1.8rem); }
+.bakiye .okunus, .satir .deger .okunus, .kutucuk .okunus, .suly-fiyat .okunus, .kumarhane button .okunus { display: block; margin-left: 0; }
+.kutucuk .okunus, .suly-fiyat .okunus { font-size: .5em; line-height: 1.5; }
+.kutucuk .okunus { font-size: .76em; }
+.suly-bas > div { min-width: 0; }
+.suly-fiyat { overflow-wrap: anywhere; }
+.hesap-kart .satir .ad { flex: 0 0 auto; max-width: 55%; }
+.hesap-kart .satir .deger { flex: 1 1 0; min-width: 0; }
+.satir .deger small { display: block; font-size: .8em; font-weight: 400; color: var(--soluk); }
+.km-durum .satir:has(.esyali) { flex-wrap: wrap; gap: .5rem; padding-block: .6rem; }
+.km-durum .satir:has(.esyali) .ad { flex: 1 0 100%; max-width: none; }
+.km-durum .satir .deger.esyali { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: .35rem; flex-basis: 100%; text-align: left; }
+.esya { padding: .25rem .55rem; border: 1px solid rgb(57 255 136 / .22); border-radius: 999px; background: rgb(57 255 136 / .06); font-size: .78rem; }
+.kumarhane .market-urun button { flex: none; white-space: nowrap; }
+.kasa-urun { flex-wrap: wrap; }
+.kasa-urun > span { flex: 1 1 100%; }
+.kasa-urun form { flex: 1 1 8rem; min-width: 0; }
+.kumarhane .kasa-urun button { width: 100%; min-width: 0; white-space: normal; }
+@media (min-width: 640px) { .kasa-urun > span { flex: 1 1 12rem; } .kasa-urun form { flex: 0 1 12rem; } }
+.kumarhane .cark-kart form { margin-bottom: 1.1rem; }
+.siber { max-width: 60rem; margin-inline: auto; }
+.siber .hesap-kart { max-width: none; }
+.siber .hesap-kart .islem.duz { max-width: 24rem; }
+.siber .hesap-kart h2 ~ h2 { margin-top: 1.2rem; }
+.siber .hesap-kart .not { margin: .3rem 0 0; }
+.siber-kayit { margin: 0; padding: .6rem 0; border-top: 1px solid rgb(255 255 255 / .06); font-size: .9rem; line-height: 1.5; }
+@media (max-width: 639px) { .siber .hesap-kart .islem.duz { max-width: none; } }

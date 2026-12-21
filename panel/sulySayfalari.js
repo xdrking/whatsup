@@ -1,3 +1,4 @@
+import { kisaTutar } from '../lib/sayi.js'
 import { siberUrun } from '../lib/siber.js'
 // Suly ve coin borsası (canlı fiyat, grafikler, alım satım) ve SulyMarket'in HTML'i. Grafikler sunucuda SVG çizilir:
 // betik yoksa da görünür, oyun.js yalnızca canlı yeniler ve üstüne gelinen noktayı okur.
@@ -15,9 +16,8 @@ import { ayarDeger } from '../lib/ayarlar.js'
 const sayi = new Intl.NumberFormat(YEREL)
 const xp = (n) => `${sayi.format(Math.round(n))} XP`
 const dolar = (n) => `$${new Intl.NumberFormat(YEREL, { maximumFractionDigits: n < 100 ? 2 : 0 }).format(n)}`
-const kompakt = new Intl.NumberFormat(YEREL, { notation: 'compact', maximumFractionDigits: 1 })
 // Intl binleri "B" yazar, milyar sanılıyor.
-const kisa = (n) => (EN ? kompakt.format(n) : kompakt.format(n).replace(/B$/, 'bin'))
+const kisa = (n) => (EN ? kisaTutar(n) : kisaTutar(n).replace(/B$/, 'bin'))
 const yuzde = new Intl.NumberFormat(YEREL, { maximumFractionDigits: 2 })
 const bicim = (secenek) => new Intl.DateTimeFormat(YEREL, { timeZone: 'Europe/Istanbul', ...secenek })
 const saatBicimi = bicim({ hour: '2-digit', minute: '2-digit' })
@@ -250,6 +250,9 @@ const BOLUMLER = [
   ['istihbarat','istihbarat',t('🕵️ İstihbarat','🕵️ Intelligence'), ''],
 ]
 
+const esyalar = (liste) => h`${liste.map((e) => h`<span class="esya">${urunKoduyla(e.kod)?.ad ?? e.kod} ×${sayi.format(e.adet)}</span>`)}`
+const esyaSatiri = (ikon, ad, liste) => satir(ikon, ad, esyalar(liste), 'esyali')
+
 function urunKutusu(chat, u, elde, kat, token) {
   const [emoji, ...ad] = u.ad.split(' ')
   const fiyat = katliFiyat(u.fiyat, kat)
@@ -304,8 +307,8 @@ export function sulyMarketSayfasi(veri) {
 </section>
 <section class="kart km-durum">
   <h2>${t('Sende ne var', 'What you have')}</h2>
-  ${d.envanter.length ? satir('🎒', t('Envanter', 'Inventory'), d.envanter.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ')) : satir('🎒', t('Envanter', 'Inventory'), t('boş', 'empty'))}
-  ${d.cete ? satir('🏴', d.cete.ad, d.silahlar.length ? d.silahlar.map((e) => `${urunKoduyla(e.kod)?.ad ?? e.kod} x${sayi.format(e.adet)}`).join(', ') : t('cephanelik boş', 'armoury empty')) : satir('🏴', t('Çete', 'Gang'), t('yok, silah alamazsın', 'none, you cannot buy weapons'))}
+  ${d.envanter.length ? esyaSatiri('🎒', t('Envanter', 'Inventory'), d.envanter) : satir('🎒', t('Envanter', 'Inventory'), t('boş', 'empty'))}
+  ${d.cete ? satir('🏴', d.cete.ad, d.silahlar.length ? esyalar(d.silahlar) : t('cephanelik boş', 'armoury empty'), d.silahlar.length ? 'esyali' : '') : satir('🏴', t('Çete', 'Gang'), t('yok, silah alamazsın', 'none, you cannot buy weapons'))}
   ${satir('💻', t('Bugünkü hack hakkın', "Today's hacks"), `${d.hackHakki}/${ayarDeger('hackGunluk')}`)}
   ${d.duvar ? satir('🧱', t('Güvenlik duvarı', 'Firewall'), t(`${dakika(d.duvar - simdi)} kaldı`, `${dakika(d.duvar - simdi)} left`)) : ''}
   ${d.zar ? satir('🎲', t('Hileli zar', 'Loaded dice'), t(`${dakika(d.zar - simdi)} kaldı`, `${dakika(d.zar - simdi)} left`)) : ''}
