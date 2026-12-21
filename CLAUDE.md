@@ -426,7 +426,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 123 (tamam):** mülk anlık fiyattan sayılır, para tavanı 999 desilyon. Ayrıntı aşağıda.
 - **Faz 124 (tamam):** `.hacizall delici`: sigorta delici. Faz 36 bölümüne işlendi.
 - **Faz 125 (tamam):** `.hacizall` kişi başı 12 saatte bir. Faz 36 bölümüne işlendi.
-- **Faz 126+:** yeni komutlar, her biri ayrı adım
+- **Faz 126 (tamam):** büyük tutarların okunuşu (16,5 kentilyon). Ayrıntı aşağıda.
+- **Faz 127+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1965,6 +1966,15 @@ Bot sahibinin şikâyeti: kat x1,17 milyondayken 17 milyon coine alınan ev sat�
 - **Kat taban fiyatla hesaplanır** (`coinFiyatKati`): anlık değer katı, kat da değeri büyütüp kendini beslerdi. Bakım ücreti zaten katlıydı, değişmedi. Hack ve darbe mülkü yine adetle taşır, sıralama tabandandır.
 - **Tavan:** `PARA_TAVANI` 999 desilyon (9,99e35). `miktarlariCoz` `septilyon`, `oktilyon`, `nonilyon`, `desilyon` (İngilizce `septillion`…`decillion`) okur. Birimle çarpım rakam kaydırılarak yapılır (`carp`): 3 × 1e30 kayan noktada 3,0000000000000003e30 çıkıyordu. Bu büyüklükte son haneler yuvarlanır (Faz 96'daki gibi kabul edildi).
 
+### Faz 126 — Tutarların okunuşu
+
+Bot sahibinin isteği: kentilyonlu tutarlar rakamla okunmuyordu. Botun gönderdiği her metinde (ve medya açıklamasında) 1 milyar ve üstü binlik ayırıcılı sayı bulunan satırın altına okunuşu yazılır: `   ↳ 16,5 kentilyon`. Satırda birden çok büyük tutar varsa okunuşlar ` • ` ile yan yana gelir.
+
+- Kurallar `lib/sayi.js`'tedir (`okunus`, `okunusEkle`), uygulama `lib/outgoing.js:trackOutgoing`'in `sendMessage` sarmalayıcısındadır: komutlar bir şey çağırmaz, yeni komut kendiliğinden kapsanır.
+- En büyük birim seçilir, tek ondalık kalır, küsurat **atılır, yuvarlanmaz** (16,59 → 16,5). İngilizcede `16.5 quintillion`.
+- Yalnızca binlik ayırıcılı sayı okunur (`binlik()` çıktısı): kopyalanacak komut örneklerindeki ham sayı (`.devret @kişi 1000`), tarih, yüzde ve ondalık dokunulmadan kalır.
+- Panel kendi sayfalarını üretir, bu satırı almaz.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2193,3 +2203,4 @@ Bot sahibinin şikâyeti: kat x1,17 milyondayken 17 milyon coine alınan ev sat�
 210. Sigortalı bir üye varken `.hacizall delici` → sigortalı üye 🗡️ "sigortası delindi" ile listelenir, parası düşer, `.hacizall` fiyatı ve sigortalı başına delici ücreti kesilir; üç sigortalıda ücret üç kat; sigortalı kimse yokken → "delici ücreti alınmadı", yalnızca `.hacizall` fiyatı düşer; bütün sigortalılara yetecek coin yoksa "N sigortalı × … coin delici dahil" yazar, hiçbir şey olmaz; `.coinmarket al <delici no>` → "satın alınmaz"
 211. `.hacizall` başarılı olunca hemen yine `.hacizall` → "hakkın N sa M dk sonra dolacak", coin düşmez; 12 saat sonra yine çalışır; coini yetmeyen ya da haczedilecek kimse yokken yazılan `.hacizall` hak yakmaz
 212. Üyelerin toplam parası 9,2 kentilyonu geçen grupta `.coinmarket` → kur ve ürünler gelir, "şu an kapalı" demez; `.coinmarket coin 1` çalışır
+213. `.banka`, `.hazine`, `.servet top` → 1 milyarı geçen her tutarın altında `↳ 16,5 kentilyon` gibi okunuş; küçük tutarlarda ek satır yok; `.açıkartırma` sonundaki `.devret` örneği okunuşsuz kalır

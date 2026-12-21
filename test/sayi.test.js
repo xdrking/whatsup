@@ -46,3 +46,16 @@ test('9 katrilyonun üstü de yazılır, sınır 999 desilyon ve rakamla yazıl�
   assert.equal(Number(coz('5 decillion')[0]), 5e33)
   assert.ok(/^\d+$/.test(coz('999 desilyon')[0]))
 })
+
+test('okunuş: 1 milyar ve üstü tutar satırın altına okunuşla yazılır (Faz 126)', async () => {
+  const { okunus, okunusEkle } = await import('../lib/sayi.js')
+  assert.equal(okunus(16_599_000_000_000_000_000), '16,5 kentilyon')
+  assert.equal(okunus(2_000_000_000), '2 milyar')
+  assert.equal(okunus(999e33), '999 desilyon')
+  assert.equal(okunus(999_999_999), null)
+  assert.equal(okunusEkle('💰 Kasa: 16.523.112.000.000.000.000 XP'), '💰 Kasa: 16.523.112.000.000.000.000 XP\n   ↳ 16,5 kentilyon')
+  assert.equal(okunusEkle('1. Ali — 2.300.000.000.000 XP • 5.000.000.000'), '1. Ali — 2.300.000.000.000 XP • 5.000.000.000\n   ↳ 2,3 trilyon  •  5 milyar')
+  // Küçük tutar, tarih, ondalık ve kopyalanacak ham sayı dokunulmadan kalır.
+  const sabit = '1.234.567 XP • 20.12.2026 • %0,5\n.devret @kişi 16523112000000000000'
+  assert.equal(okunusEkle(sabit), sabit)
+})
