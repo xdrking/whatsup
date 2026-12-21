@@ -10,6 +10,10 @@ Kişisel, eğlence amaçlı bir WhatsApp botu. Tek bir arkadaş grubunda kullan�
 - **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz), bir de grupta yaratıcının adı geçince bırakılan ❤️ ve kısa yanıttır (Faz 100, grup başına 10 dakikada en çok bir yanıt); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
 - Kod kalitesi hedefi: bir kişinin altı ay sonra okuyup anlayabileceği sadelik. Üretim ölçekli soyutlama, DI container, mikroservis vb. **istenmiyor**.
 
+## Panel tasarım kuralı
+
+Kullanıcı açıkça istemedikçe mevcut sayfa düzeni, renkler, şekiller, yazı biçimi ve görsel tarz kesinlikle değiştirilmez. Yeni bir düğme veya ekran eklemeden önce aynı işlevi gören eski örnekleri incele. Aynı HTML yardımcılarını ve CSS sınıflarını kullan. Suly simgesi her zaman 🟠.
+
 ## Stack
 
 | Katman | Seçim |
@@ -2015,6 +2019,10 @@ Bütün etkiler grup içindeki oyun hesaplarıyla sınırlı. Katalog, süre, or
 
 Suly simgesi 🟠. Siber Savaş ürünleri de diğer market kartlarıyla aynı `islemFormu` ve doğrudan görünen **SATIN AL** butonunu kullanır. Tek tıklamayla satın alınır, ek onay sorulmaz. Sunucu tek kullanımlık form anahtarını ve fiyatı kontrol eder. Ürün kullanma bağlantısı envanterdedir.
 
+### Faz 131 — Ortak panel düğmeleri
+
+Siber Savaş ve kilitli banka ekranları `islemFormu` kullanır. Envanterde KULLAN doğrudan görünür. Savunma kullanımında onay, fidyede iki aşamalı ödeme korunur. Market alışverişi tek tıklamadır.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2249,3 +2257,4 @@ Suly simgesi 🟠. Siber Savaş ürünleri de diğer market kartlarıyla aynı `
 
 216. İki test oyuncusuyla panelden Hayalet ve Antivirüs al. Özelden `.virüs` ile hedefi seç, `.hayalet #kimlik` kullan. Grupta duyuru olmamalı. Hedefin banka ve servet ekranlarını, HTML kaynağını, para çekme engelini ve taramadan önce gizliliği kontrol et. İlk saatte yalnız bir kesinti olmalı. `.tarama` ardından panelden temizle, kalan bakiye görünmeli. Başka bir oyuncudan Kripto-Fidye uygula, Suly al, ödemeyi onayla ve aynı formu tekrar gönder. Yalnız bir ödeme olmalı. Telefon genişliğinde envanter, koruma, aşı seçimi ve operasyon raporunu iki dilde kontrol et.
 217. SulyMarket'te virüs, savunma ve istihbarat kartlarının SATIN AL butonlarını eski ürünlerle karşılaştır. Telefonda yatay taşma olmamalı. SATIN AL düğmesine tek tıklamayla onay penceresi açılmadan bir ürün gelmeli. Siber Savaş ve fidye ekranlarında Suly simgesi 🟠 olmalı.
+218. Siber Savaş envanterindeki KULLAN düğmelerini SulyMarket kartlarıyla, Tara ve fidye düğmelerini Hesabım ve Banka işlem düğmeleriyle karşılaştır. Telefonda uzun hedef isimleri kartı taşırmamalı. Antivirüs onayını iptal edince ürün kalmalı.

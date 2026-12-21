@@ -1,5 +1,5 @@
 import { h } from './sayfalar.js'
-import { sayfa, satir, siberFormu } from './hesapSayfalari.js'
+import { sayfa, satir, islemFormu } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
 import { t, YEREL } from '../lib/dil.js'
 import { SIBER_URUNLER, siberUrun } from '../lib/siber.js'
@@ -9,7 +9,7 @@ import { sulyYaz } from '../lib/kripto.js'
 export function siberSayfasi(veri) {
   const { chat, token, siber: d, durum, market } = veri
   const m = market.durum
-  const sec = (ad, items) => h`<label class="alan">${ad}<select required name="hedef">
+  const sec = (ad, items) => h`<label class="alan"><small>${ad}</small><select required name="hedef">
     <option value="">—</option>${items.map((x) => h`<option value="${x.id}">${x.ad}</option>`)}</select></label>`
   const kullan = (x) => {
     const u = siberUrun(x.kod)
@@ -22,10 +22,12 @@ export function siberSayfasi(veri) {
               SIBER_URUNLER.filter((v) => v.tur === 'virus').map((v) => ({ id: v.kod, ad: v.ad })),
             )
           : ''
+    const soru = u.tur === 'savunma' ? t(`${u.ad} kullanılsın mı?`, `Use ${u.ad}?`) : ''
     return h`<li class="mal"><strong>${u.ad} ×${x.adet}</strong><small>${u.not}</small>
-      <details><summary>${t('Kullan', 'Use')}</summary>
-      ${siberFormu(chat, token, x.kod, t('Onayla', 'Confirm'), alan)}</details></li>`
+      ${islemFormu(chat, 'siber', 'siber-kullan', t('KULLAN', 'USE'), { token, urun: x.kod, ek: alan, soru })}
+    </li>`
   }
+  const onay = durum.bildirim?.onay
   const baslik = t('Siber Savaş', 'Cyber War')
   const envanter = m.envanter.filter((x) => x.adet > 0 && siberUrun(x.kod))
   return sayfa(
@@ -38,34 +40,20 @@ export function siberSayfasi(veri) {
       ${satir('💻', t('Kalan hack hakkı', 'Hacks left'), m.hackHakki)}
       ${satir('🟠', 'Suly', sulyYaz(m.birim))}
       ${satir('📈', t('Toplam kazanç', 'Total earnings'), tutarlar(d.toplam))}
-      <a href="${hesapLink(chat, 'sulymarket')}">🕶️ SulyMarket ›</a>
-      ${
-        durum.banka?.kripto
-          ? h`<p>🔒 🟠 ${sulyYaz(durum.banka.kripto)} Suly · ${kalan(durum.banka.bitis)}</p>
-      ${
-        durum.bildirim?.onay
-          ? siberFormu(
-              chat,
-              token,
-              '',
-              t('Ödemeyi onayla', 'Confirm payment'),
-              h`<input type="hidden" name="onay" value="${durum.bildirim.onay}">`,
-              'siber-ode',
-            )
-          : siberFormu(chat, token, '', t('Fidyeyi incele', 'Review ransom'), '', 'siber-ode')
-      }`
-          : ''
-      }
+      <p class="hizli"><a href="${hesapLink(chat, 'sulymarket')}">🕶️ SulyMarket ›</a></p>
+      ${durum.banka?.kripto ? h`<p>🔒 🟠 ${sulyYaz(durum.banka.kripto)} Suly · ${kalan(durum.banka.bitis)}</p>
+        <div class="islemler">${islemFormu(chat, 'siber', 'siber-ode',
+          onay ? t('Ödemeyi onayla', 'Confirm payment') : t('Fidyeyi incele', 'Review ransom'), { token, onay })}</div>` : ''}
     </section>
     <section class="kart hesap-kart"><h2>${t('Savunmalar', 'Defenses')}</h2>
       ${m.duvar ? satir('🧱', t('Duvar', 'Firewall'), kalan(m.duvar)) : ''}
       ${d.koruma.map((x) => satir('', korumaAdi(x.kod), kalan(x.bitis)))}
       <h2>${t('Tespit edilen virüsler', 'Detected viruses')}</h2>
       ${d.gelen.map((x) => satir('', siberUrun(x.kod).ad, kalan(x.bitis)))}
-      ${siberFormu(chat, token, '', t('🔎 Tara', '🔎 Scan'), '', 'siber-tara')}
+      <div class="islemler">${islemFormu(chat, 'siber', 'siber-tara', t('🔎 Tara', '🔎 Scan'), { token })}</div>
     </section>
     <h2 class="km-baslik">${t('Envanter', 'Inventory')}</h2>
-    ${envanter.length ? h`<ul class="mallar">${envanter.map(kullan)}</ul>` : h`<p>${t('Envanter boş.', 'Inventory empty.')}</p>`}
+    ${envanter.length ? h`<div class="karanlik"><ul class="mallar">${envanter.map(kullan)}</ul></div>` : h`<p>${t('Envanter boş.', 'Inventory empty.')}</p>`}
     <section class="kart hesap-kart"><h2>${t('Saldırılarım · son 24 saat ve aktif', 'My attacks · last 24 hours and active')}</h2>
     ${d.giden.map((x) => h`<p><strong>${siberUrun(x.kod).ad} · ${x.ad}</strong><br>${new Date(x.bas).toLocaleString(YEREL, { timeZone: 'Europe/Istanbul' })} · ${x.son ? t('Bitti', 'Ended') : kalan(x.bitis)}<br>${tutarlar(x)}</p>`)}
     </section></div>`,

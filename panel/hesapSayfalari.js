@@ -20,20 +20,15 @@ const bildirim = (b) => (b
   ? h`<p id="bildirim" class="bildirim ${b.hata ? 'olmadi' : 'oldu'}" role="status">${b.hata ? '⚠️' : '✅'} ${b.hata ?? b.tamam}</p>`
   : '')
 
-export function siberFormu(chat, token, kod, etiket, alan = '', islem = 'siber-kullan') {
-  return h`<form class="islem siber-form" method="post" action="/oyun/islem">
-    <input type="hidden" name="grup" value="${chat}"><input type="hidden" name="sayfa" value="siber">
-    <input type="hidden" name="islem" value="${islem}"><input type="hidden" name="urun" value="${kod}">
-    <input type="hidden" name="token" value="${token}">${alan}<button>${etiket}</button></form>`
-}
-
 /** `alan` verilirse tutar kutusu çıkar; `hepsi` hızlı düğmesi oyun.js ile açılır. */
-export function islemFormu(chat, sayfa, islem, etiket, { alan = '', yer = '', sinif = '', urun = '', deger = '', token = '', onay = '' } = {}) {
+export function islemFormu(chat, sayfa, islem, etiket, { alan = '', yer = '', sinif = '', urun = '', deger = '', token = '', onay = '', ek = '', soru = '' } = {}) {
   return h`<form class="islem${alan ? '' : ' duz'}" method="post" action="/oyun/islem">
   <input type="hidden" name="grup" value="${chat}"><input type="hidden" name="sayfa" value="${sayfa}"><input type="hidden" name="islem" value="${islem}">${urun ? h`<input type="hidden" name="urun" value="${urun}">` : ''}
-  ${token ? h`<input type="hidden" name="token" value="${token}"><input type="hidden" name="onay" value="${onay}">` : ''}
+  ${token ? h`<input type="hidden" name="token" value="${token}">` : ''}
+  ${onay ? h`<input type="hidden" name="onay" value="${onay}">` : ''}
+  ${ek}
   ${alan ? h`<label class="alan"><small>${alan}</small><input name="tutar" placeholder="${yer}" value="${deger}" autocomplete="off" required></label>` : ''}
-  <button class="${sinif}">${etiket}</button>
+  <button class="${sinif}"${soru ? h` data-soru="${soru}"` : ''}>${etiket}</button>
 </form>`
 }
 
@@ -90,9 +85,13 @@ export function bankaSayfasi(veri) {
     <section class="kart hesap-kart"><h2>${t('Kripto-Fidye Virüsü','Crypto Ransom')}</h2>
     ${satir('🟠',t('Fidye','Ransom'),sulyYaz(banka.kripto)+' Suly')}
     ${satir('⏳',t('Kalan süre','Time left'),dakika(banka.bitis-simdi))}
-    ${siberFormu(chat,veri.token,'',t('Fidye öde','Pay ransom'),'','siber-ode')}
-    <details><summary>${t('Antivirüs kullan','Use antivirus')}</summary>${siberFormu(chat,veri.token,'antivirus',t('Onayla','Confirm'))}</details>
-    <a href="${hesapLink(chat,'suly')}">${t('Suly al','Buy Suly')}</a></section>`)
+    <div class="islemler">
+      ${islemFormu(chat, 'siber', 'siber-ode', t('Fidye öde', 'Pay ransom'), { token: veri.token })}
+      ${islemFormu(chat, 'siber', 'siber-kullan', t('Antivirüs kullan', 'Use antivirus'), {
+        token: veri.token, urun: 'antivirus', sinif: 'ikincil', soru: t('Antivirüs kullanılsın mı?', 'Use antivirus?'),
+      })}
+    </div>
+    <p class="hizli"><a href="${hesapLink(chat, 'suly')}">${t('🟠 Suly al ›', '🟠 Buy Suly ›')}</a></p></section>`)
   if (!banka) return sayfa(t('Banka', 'Bank'), t('🏦 Banka ve kredi', '🏦 Bank and loans'), 'banka', veri, h`<section class="kart"><p class="not">${t('Banka şu an kapalı.', 'The bank is closed right now.')}</p></section>`)
 
   return sayfa(t('Banka', 'Bank'), t('🏦 Banka ve kredi', '🏦 Bank and loans'), 'banka', veri, h`

@@ -287,7 +287,6 @@ export function sulyMarketSayfasi(veri) {
   const eldeki = new Map([...d.envanter, ...d.silahlar].map((e) => [e.kod, e.adet]))
   const sahipler = new Map(m.nftler.map((r) => [r.no, r]))
   const ozel = [
-    d.envanter.some((e) => e.adet && siberUrun(e.kod)) ? h`<a href="${hesapLink(chat, 'siber')}">${t('Siber Savaş ürünlerini kullan', 'Use Cyber War items')}</a>` : '',
     eldeki.get('firar') && m.hapis > simdi ? islemFormu(chat, 'sulymarket', 'market-firar', t('🪪 Hapisten kaç', '🪪 Escape from jail')) : '',
     eldeki.get('kimlik') ? islemFormu(chat, 'sulymarket', 'market-kimlik', t('🎭 Sahte kimliği tak', '🎭 Put on the fake ID')) : '',
     eldeki.get('rusvet') ? islemFormu(chat, 'sulymarket', 'market-rusvet', t('💼 Rüşveti ver', '💼 Pay the bribe')) : '',
@@ -314,6 +313,7 @@ export function sulyMarketSayfasi(veri) {
   ${m.maske ? satir('🎭', t('Maske', 'Mask'), t(`${dakika(m.maske - simdi)} kaldı`, `${dakika(m.maske - simdi)} left`)) : ''}
   ${m.hapis > simdi ? satir('🚔', t('Hapis', 'Jail'), t(`${dakika(m.hapis - simdi)} kaldı`, `${dakika(m.hapis - simdi)} left`), 'eksi') : ''}
   ${m.fidye ? satir('🔒', t('Bankan kilitli', 'Bank locked'), t(`${dakika(m.fidye.bitis - simdi)} kaldı`, `${dakika(m.fidye.bitis - simdi)} left`), 'eksi') : ''}
+  ${d.envanter.some((e) => e.adet && siberUrun(e.kod)) ? h`<p class="hizli"><a href="${hesapLink(chat, 'siber')}">${t('☣️ Siber Savaş ürünlerini kullan ›', '☣️ Use Cyber War items ›')}</a></p>` : ''}
   ${ozel.length ? h`<div class="isler">${ozel}</div>` : ''}
 </section>
 <nav class="km-sekme" aria-label="${t('Bölümler', 'Sections')}">${[...BOLUMLER, ['', 'nft', 'NFT']].map(([, yer, ad]) => h`<a href="#${yer}">${ad}</a>`)}</nav>

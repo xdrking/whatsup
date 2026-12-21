@@ -462,6 +462,8 @@
     olay.preventDefault()
     if (document.body.classList.contains('bekliyor')) return
 
+    const soru = olay.submitter?.dataset?.soru
+    if (soru && !window.confirm(soru)) return
     ses()
     const veri = new FormData(form)
     if (olay.submitter?.name) veri.set(olay.submitter.name, olay.submitter.value)
