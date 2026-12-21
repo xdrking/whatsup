@@ -427,7 +427,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 124 (tamam):** `.hacizall delici`: sigorta delici. Faz 36 bölümüne işlendi.
 - **Faz 125 (tamam):** `.hacizall` kişi başı 12 saatte bir. Faz 36 bölümüne işlendi.
 - **Faz 126 (tamam):** büyük tutarların okunuşu (16,5 kentilyon). Ayrıntı aşağıda.
-- **Faz 127+:** yeni komutlar, her biri ayrı adım
+- **Faz 127 (tamam):** panelde tutarların okunuşu. Faz 126 bölümüne işlendi.
+- **Faz 128+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1973,7 +1974,7 @@ Bot sahibinin isteği: kentilyonlu tutarlar rakamla okunmuyordu. Botun gönderdi
 - Kurallar `lib/sayi.js`'tedir (`okunus`, `okunusEkle`), uygulama `lib/outgoing.js:trackOutgoing`'in `sendMessage` sarmalayıcısındadır: komutlar bir şey çağırmaz, yeni komut kendiliğinden kapsanır.
 - En büyük birim seçilir, tek ondalık kalır, küsurat **atılır, yuvarlanmaz** (16,59 → 16,5). İngilizcede `16.5 quintillion`.
 - Yalnızca binlik ayırıcılı sayı okunur (`binlik()` çıktısı): kopyalanacak komut örneklerindeki ham sayı (`.devret @kişi 1000`), tarih, yüzde ve ondalık dokunulmadan kalır.
-- Panel kendi sayfalarını üretir, bu satırı almaz.
+- **Panel (Faz 127):** gönderilen her HTML sayfası `panel/sunucu.js:gonder`'de `panel/okunus.js:okunusHtml`'den geçer: görünen metindeki büyük tutarın arkasına `<span class="okunus">16,5 kentilyon</span>` eklenir (satır içinde küçük ve `≈` ile, tabloda tek başına duran sayının altında; kural dört CSS dosyasında da var). `script`, `style`, `textarea`, `title`, `option`, `svg` içi ve öznitelikler dokunulmaz; JSON yanıtları işlenmez. Kumarhane bakiyesi sayılırken `textContent` okunuşu sildiği için `oyun.js:okunusYaz` sayım bitince yeniden yazar. Tarayıcının kendi ürettiği tutarlar (kasa ve sandık animasyonu) okunuş almaz.
 
 ## Elle Doğrulama
 
@@ -2204,3 +2205,4 @@ Bot sahibinin isteği: kentilyonlu tutarlar rakamla okunmuyordu. Botun gönderdi
 211. `.hacizall` başarılı olunca hemen yine `.hacizall` → "hakkın N sa M dk sonra dolacak", coin düşmez; 12 saat sonra yine çalışır; coini yetmeyen ya da haczedilecek kimse yokken yazılan `.hacizall` hak yakmaz
 212. Üyelerin toplam parası 9,2 kentilyonu geçen grupta `.coinmarket` → kur ve ürünler gelir, "şu an kapalı" demez; `.coinmarket coin 1` çalışır
 213. `.banka`, `.hazine`, `.servet top` → 1 milyarı geçen her tutarın altında `↳ 16,5 kentilyon` gibi okunuş; küçük tutarlarda ek satır yok; `.açıkartırma` sonundaki `.devret` örneği okunuşsuz kalır
+214. Panelde Hesabım, Banka, sıralama ve yönetim sayfalarında 1 milyarı geçen tutarın yanında küçük `≈ 16,5 kentilyon`, tablolarda altında; kumarhanede oyun oynayınca bakiye sayılır, bitince okunuşu yeniden çıkar; form alanlarındaki değerler okunuşsuz

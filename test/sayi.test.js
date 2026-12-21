@@ -59,3 +59,11 @@ test('okunuş: 1 milyar ve üstü tutar satırın altına okunuşla yazılır (F
   const sabit = '1.234.567 XP • 20.12.2026 • %0,5\n.devret @kişi 16523112000000000000'
   assert.equal(okunusEkle(sabit), sabit)
 })
+
+test('panelde okunuş HTML metnine eklenir, öznitelik ve betik dokunulmaz (Faz 127)', async () => {
+  const { okunusHtml } = await import('../panel/okunus.js')
+  const html = '<td data-xp="16523112000000000000">16.523.112.000.000.000.000</td><b>2.500.000.000</b> XP'
+  assert.equal(okunusHtml(html), '<td data-xp="16523112000000000000">16.523.112.000.000.000.000<span class="okunus">16,5 kentilyon</span></td><b>2.500.000.000<span class="okunus">2,5 milyar</span></b> XP')
+  const sabit = '<script>x="2.500.000.000"</script><option>2.500.000.000</option><textarea>2.500.000.000</textarea><svg><text>2.500.000.000</text></svg><p>1.234.567</p><input value="2.500.000.000">'
+  assert.equal(okunusHtml(sabit), sabit)
+})

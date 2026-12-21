@@ -261,6 +261,20 @@
    * Bakiye eski değerde bekler, animasyon bitince yeni değere sayar: yeni bakiye
    * hemen yazılsaydı makaralar durmadan sonuç belli olurdu.
    */
+  // Sayaç textContent yazınca sunucunun eklediği okunuş (Faz 127) silinir; sayım bitince yeniden yazılır.
+  const OKUNUS_BIRIMLERI = [[1e33, 'desilyon', 'decillion'], [1e30, 'nonilyon', 'nonillion'], [1e27, 'oktilyon', 'octillion'],
+    [1e24, 'septilyon', 'septillion'], [1e21, 'sekstilyon', 'sextillion'], [1e18, 'kentilyon', 'quintillion'],
+    [1e15, 'katrilyon', 'quadrillion'], [1e12, 'trilyon', 'trillion'], [1e9, 'milyar', 'billion']]
+  function okunusYaz(yazi, n) {
+    const birim = Math.abs(n) >= 1e9 && OKUNUS_BIRIMLERI.find(([b]) => Math.abs(n) >= b)
+    if (!birim) return
+    const deger = Math.trunc((n / birim[0]) * 10) / 10
+    const s = document.createElement('span')
+    s.className = 'okunus'
+    s.textContent = `${new Intl.NumberFormat(self.PANEL_EN ? 'en-US' : 'tr-TR', { maximumFractionDigits: 1 }).format(deger)} ${L(birim[1], birim[2])}`
+    yazi.append(s)
+  }
+
   function bakiyeSay(eski, gecikmeSn) {
     const yazi = document.querySelector('.bakiye-sayi')
     const yeniXp = Number(yazi?.dataset.xp)
@@ -277,7 +291,10 @@
         const yumusak = 1 - (1 - oran) ** 3
         yazi.textContent = binlik.format(Math.round(eski + (yeniXp - eski) * yumusak))
         if (oran < 1) requestAnimationFrame(adim)
-        else setTimeout(() => kutu?.classList.remove(sinif), 700)
+        else {
+          okunusYaz(yazi, yeniXp)
+          setTimeout(() => kutu?.classList.remove(sinif), 700)
+        }
       }
       requestAnimationFrame(adim)
     }, gecikmeSn * 1000)

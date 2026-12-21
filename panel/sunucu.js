@@ -1,4 +1,5 @@
 // Panelin HTTP tarafı. Yalnızca 127.0.0.1'i dinler, dışarıya nginx açar.
+import { okunusHtml } from './okunus.js'
 import { grupBaglaminda, grupBaglaminiAyarla } from '../lib/ayarlar.js'
 import { createReadStream, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -108,13 +109,14 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
   const sahteHash = sifreHashle('panel-sahte-sifre')
 
   const gonder = (res, kod, govde, basliklar = {}) => {
+    const tur = basliklar['Content-Type'] ?? 'text/html; charset=utf-8'
     res.writeHead(kod, {
       ...GUVENLIK_BASLIKLARI,
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       ...basliklar,
     })
-    res.end(govde)
+    res.end(tur.startsWith('text/html') ? okunusHtml(govde) : govde)
   }
   const yonlendir = (res, yer, basliklar = {}) => {
     res.writeHead(303, { ...GUVENLIK_BASLIKLARI, Location: yer, 'Cache-Control': 'no-store', ...basliklar })
