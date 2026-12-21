@@ -163,6 +163,7 @@ Aşağıdaki liste `.help` çıktısının özetidir; her komutun alias'ları da
 | `.efekt <ad>` | Yanıtlanan sese efekt: ters, hızlı, yavaş, incelt, kalın, yankı, robot, telefon, bas |
 | `.foto <efekt>` | Yanıtlanan fotoğrafa efekt: sb, sepya, bulanık, keskin, ayna, ters, negatif, piksel |
 | `.yaz <metin>` | Metinden kenarlıklı yazı sticker'ı |
+| `.seslisticker` | Yanıtlanan sesli videoyu dokununca sesi çalan sticker yapar (video en çok 30 sn, ilk 10 sn alınır) |
 
 ### Eğlence
 
@@ -209,6 +210,8 @@ Aşağıdaki liste `.help` çıktısının özetidir; her komutun alias'ları da
 | `.id` | JID bilgisi |
 | `.ping` | Botun ayakta olduğunu ve gecikmeyi gösterir |
 | `.sus` / `.konuş` | Botu bu grupta susturur / açar (yalnızca admin veya owner) |
+| `.sustur @kişi [dakika]` | Üyenin mesajlarını bot siler, `.sustur kaldır @kişi` açar, `.sustur liste` gösterir. Yalnızca admin; bot da admin olmalı |
+| `.paylaş [not]` | Yanıtlanan fotoğrafı, sticker'ı ya da metni paneldeki grup akışına gönderir |
 
 Grup komutları özel sohbette çalışmaz, kısa bir uyarıyla döner.
 
@@ -233,8 +236,8 @@ Grup komutları özel sohbette çalışmaz, kısa bir uyarıyla döner.
 | `.reborn <grup id>` → `.reborn onay <grup id>` | **Yalnızca owner, yalnızca özelden.** İlki önizler, ikincisi grupta herkesi etiketleyip ekonomiyi sıfırlama oylaması açar (10 dk, evet fazlaysa uygulanır). `.reborn iptal <grup id>` oylamayı kapatır. Ayrıntı: özelden `.help reborn` |
 
 Sayaçlar sohbet başına ayrı tutulur ve `data/stats.db` içinde kalıcıdır.
-XP: mesaj +1, sticker +2, ses +2 (spam'e karşı cooldown'lu), `.günlük` 20-50 (seri 7. günde
-tavana ulaşır). Oyun ve görev ödülleri kendi başlıklarındadır. Level = `floor(sqrt(xp / 50))`.
+XP: mesaj +1, sticker +2, ses +2 (spam'e karşı cooldown'lu), `.günlük` taban 100-250 (seri 7. günde
+tavana ulaşır, oyun ödülleri gibi kurla büyür: kur 2.300.000 iken 460.000-1.150.000 XP). Oyun ve görev ödülleri kendi başlıklarındadır. Level = `floor(sqrt(xp / 50))`.
 
 **Mesaj içeriği hiçbir yerde saklanmaz** — yalnızca sayaçlar.
 
@@ -244,7 +247,7 @@ Oyun ödülleri coin kuruyla büyür ama yavaş: tablodaki sayı tabandır, kur 
 
 | Komut | Yapar | XP | Süre |
 |---|---|---|---|
-| `.kelime` | Türkçe kelime zinciri. Kelimeler TDK'de doğrulanır, aynı kişi art arda en çok 10 kelime söyler | kelime başına +30 | son kelimeden 1 saat |
+| `.kelime` | Türkçe kelime zinciri. Kelimeler TDK'de doğrulanır | kelime başına +30 | son kelimeden 1 saat |
 | `.kimim` | Karakter tahmini; her 3 yanlışta yeni ipucu | +100 | 1 saat |
 | `.quiz` | 4 şıklı bilgi sorusu; herkesin tek hakkı var, ilk bilen kazanır | +50 | 10 dk |
 | `.düello @kişi` | İki kişilik hızlı matematik düellosu; ilk doğru cevap kazanır | +50 | 2 dk |
@@ -255,12 +258,13 @@ Oyun ödülleri coin kuruyla büyür ama yavaş: tablodaki sayı tabandır, kur 
 | `.sayıoyunu` | 5 sayıyla hedefe ulaşan işlemi yaz | +100 | 5 dk |
 | `.tabu` | Yazan kişi anlatıcı olur, kelime ve yasaklı sözcükler ona özelden gelir. İpucu ve tahminler tabu mesajına yanıt olarak yazılır, yasaklı sözcük oyunu bitirir | bilen +40, anlatan +20 | 3 dk |
 | `.wordle kelime` | Günün 5 harfli kelimesini grupça bul: tek ortak tahta, 🟩🟨⬛ ile ipucu, ilk bilen kazanır ve kelime o gün kapanır. Kişi başı 3 hak | grup 1 tahminde bulursa +100 … 6+ tahminde +30 | gün boyu |
+| `.vampir` | Vampir köylü, 4-16 kişi: roller özelden gelir, gece eylemleri bota özelden yazılır, gündüz grupta oylanır | kazanan takıma | gece 2 dk, gündüz 3 dk |
 
 `.oyunbitir` aktif oyunu kapatır (başlatan kişi, grup admini veya owner).
 
 `.wordle` yanıtla değil komutla oynanır ve oyun yuvasını tutmaz: başka oyun açıkken de oynanır. Sözlükte olmayan kelime hak yakmaz.
 
-Çark ve market bonusları bu ödüllerin üstüne işler: 10 kat bonusu olan kişi `.quiz`'den 500 XP, `.kimim`'den 1.000 XP alır.
+Çark ve market bonusları bu ödüllerin üstüne işler: 10 kat bonusu olan kişi ödülün 10 katını alır.
 
 Oyun cevapları prefix taşımaz: botun **en son** oyun mesajını **yanıtlayarak**
 yazılır. Başka bir mesaja verilen yanıtlar ya da yanıtsız mesajlar yok sayılır.
@@ -349,15 +353,15 @@ Bota karşı oyunlarda bir günde kazanılabilecek net XP, piyasanın yarısıyl
 | `.soygun @kişi` | %40 şansla kurbanın XP'sinin %10'unu çalar; yakalanan kendi %10'unu kurbana öder |
 | `.soygun herkes` | Coinle alınan hakla gruptaki herkesi tek tek soymayı dener |
 
-Her gün aşağıdaki görevlerden 3'ü çıkar, gruptaki herkese aynıdır. Günde 1.200-1.850 XP eder:
+Her gün aşağıdaki görevlerden 3'ü çıkar, gruptaki herkese aynıdır. Ödüller oyun ödülleri gibi kurla büyür, tablo kur 2.300.000 iken geçerlidir. Günde 1.104.000-1.702.000 XP eder:
 
 | Görev | Ödül |
 |---|---|
-| 20 mesaj yaz | 400 XP |
-| Oyunlardan 3 kez XP kazan | 750 XP |
-| 5 kez kumar oyna | 600 XP |
-| Çarkı çevir | 300 XP |
-| 1 soygun dene | 500 XP |
+| 20 mesaj yaz | 368.000 XP |
+| Oyunlardan 3 kez XP kazan | 690.000 XP |
+| 5 kez kumar oyna | 552.000 XP |
+| Çarkı çevir | 276.000 XP |
+| 1 soygun dene | 460.000 XP |
 
 **Market fiyatları coin kuruna bağlıdır:** aşağıdaki fiyatlar kur 2.300.000 XP iken geçerlidir, kur artınca aynı oranda artar, düşünce düşer. Key'lerin XP ödülleri ve vitrin de aynı orandadır. `.market` güncel fiyatı yazar.
 
@@ -538,8 +542,8 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 
 | Komut | Yapar |
 |---|---|
-| `.coinmarket` | Ürünleri, coinini ve XP'ni gösterir (kısa yol `.cm`); `kasa <1-5>` ve `anahtar <1-5>` kasa satar |
-| `.kasa` | Kasaların ve anahtarların; `aç <1-5>`, `al`, `anahtar`, `devret @kişi kasa\|anahtar <1-5> [adet]` |
+| `.coinmarket` | Ürünleri, coinini ve XP'ni gösterir (kısa yol `.cm`); `kasa <1-10>` ve `anahtar <1-10>` kasa satar |
+| `.kasa` | Kasaların ve anahtarların; ayrıntı aşağıda, **Kasalar** |
 | `.coinmarket coin 2` | Cüzdandaki XP ile 2 coin alır |
 | `.coinmarket coin 1 milyar xp` / `coin hepsi` | O XP'nin aldığı kadar tam coin alır, artan XP cüzdanda kalır |
 | `.coinmarket sat 2` | 2 coini kurun %90'ına bozdurur |
@@ -563,9 +567,22 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 | 7 | Unvan: Merkez Bankası Başkanı | 75 coin |
 | 8 | Toplu haciz (`.hacizall` yazınca coin düşer ve işler) | 4500 coin |
 | 9 | Unvan: Ekonominin Efendisi | 150 coin |
+| 10 | 10 fazladan soygun hakkı | 9 coin |
+| 11 | 3 toplu soygun hakkı | 16 coin |
+| 12 | 30 günlük soygun kalkanı | 32 coin |
+| 13 | 14 günlük haciz sigortası | 120 coin |
+| 14 | 1 saat oyunlardan 50 kat XP | 60 coin |
+| 15 | 5 ücretsiz çark hakkı | 12 coin |
+| 16 | Hapisten anında çıkış | 20 coin |
+| 17 | Günlük kumar tavanını sıfırlama | 40 coin |
+| 18 | Anahtar seti: T1-T5 kasadan birer anahtar | 80 coin |
+| 19-24 | Unvanlar: Coin Kralı, Balina, Sultan, Uzay Baronu, Darphane Sahibi, Sonsuz Servet | 250 / 500 / 1.000 / 2.500 / 5.000 / 10.000 coin |
+| 25 | Sigorta delici (`.hacizall delici` yazınca düşer) | sigortalı başına 25.000 coin |
+
+**Bu fiyatlar tabandır.** En zengin 10 üyenin ortalama coin serveti büyüdükçe market, mülk, süs, çete üssü ve müzayede fiyatları birlikte artar; kat `.coinmarket`'te yazar. Kasa ve anahtar fiyatları bu kata girmez.
 
 - Ödenen XP yanar. Coin kurun %90'ına geri bozdurulur.
-- Coin `.coindevret` ile gönderilir ama soyulmaz, hacizle alınmaz. Borçlu gönderemez.
+- Coin `.coindevret` ile gönderilir, soyulmaz; hacizde yalnızca `.hacizall` %15'ini alır. Borçlu gönderemez.
 - Coin ya da mülk varken `.iflas` yapılamaz, önce satılır.
 - Açık kredin varken coin alamazsın.
 - Toplu soygunda her üye için ayrı zar atılır: %40 şansla XP'sinin %10'u senin olur, başındaki ödül de gelir. Yakalanma cezası yoktur, günlük soygun hakkın harcanmaz.
@@ -580,10 +597,65 @@ XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyeler
 | 🏠 Ev | 15 coin | fiyatın %2'si |
 | 🏪 Dükkan | 45 coin | fiyatın %2,5'i |
 | 🏰 Villa | 120 coin | fiyatın %3'ü |
+| 💋 Genelev | 150 coin | fiyatın %4'ü |
+| 🌾 Tarla | 200 coin | fiyatın %5'i |
+| 🏨 Otel | 250 coin | fiyatın %7'si |
+| 🛥️ Yat | 400 coin | fiyatın %6'sı |
+| 🛍️ AVM | 600 coin | fiyatın %7,5'i |
+| 🏭 Fabrika | 900 coin | fiyatın %8'i |
+| 🎰 Kumarhane | 1.200 coin | fiyatın %8,5'i |
+| 🏙️ Gökdelen | 1.800 coin | fiyatın %9'u |
+| 🏟️ Stadyum | 2.500 coin | fiyatın %9,5'i |
+| 🏝️ Özel Ada | 5.000 coin | fiyatın %10'u |
+| 🛰️ Uzay İstasyonu | 10.000 coin | fiyatın %10'u |
+
+**Bakım:** 400 coin ve üstü mülkler günde fiyatının %2'si kadar coin ister. `.mülk bakım [gün]` en çok 7 gün peşin öder; ödenmezse o mülklerin kirası durur. `.mülk devret @kişi ev [adet]` mülkü başkasına verir.
 
 Kira günün coin kuruyla hesaplanır: kur 1.000.000 XP iken ev saatte 300.000 XP getirir, kur 2 katına çıkınca kira da iki katına çıkar. Kira saat başı birikir, 24 saatte durur, `.mülk topla` ile alınır. Kira ve satış mülkün **anlık fiyatından** hesaplanır, yani bugün kaç coine alınıyorsa ondan. Mülk satılınca o fiyatın coin kurunun %90'ı üstünden XP gelir. Owner `.haciz @kişi ev` ile bir mülke el koyar, değeri botun kasasına girer.
 
 Efsanevi mülkler satın alınmaz, `.mülk yükselt` ile çıkar. Efsanevi mülk konan 4 mülkün anlık fiyatı değerindedir, kira yüzdesi 3 katıdır (dükkan saatlik %2,5, efsanevi dükkan %7,5; kirasız arabanın efsanevisi %1). Satılır ve devredilir: `.mülk sat efsane dükkan`.
+
+### Kasalar
+
+| Komut | Yapar |
+|---|---|
+| `.kasa` | Kasaların, anahtarların; gecelik anahtarın bu komutla gelir (en çok 7 gün birikir) |
+| `.kasa aç 3` / `aç 3 10` / `aç 3 hepsi` / `aç hepsi` | Tek ya da toplu açar, tek seferde en çok 100 |
+| `.kasa al 3 [adet]` / `.kasa anahtar 3 [adet]` | Coinle alır; haftada en çok 7 kasa, anahtar sınırsız |
+| `.kasa devret @kişi kasa\|anahtar 3 [adet]` | Başkasına verir |
+| `.kasa dağıt` | **Yalnızca owner.** Her üyeye T1-T4 arası rastgele bir kasa |
+
+| Tier | Kasa | Anahtar |
+|---|---|---|
+| T1 📦 Çaylak | 10 coin | 3 |
+| T2 🎁 Asker | 25 | 6 |
+| T3 🧰 Elit | 50 | 12 |
+| T4 💼 Efsane | 100 | 20 |
+| T5 🔮 Mistik | 200 | 40 |
+| T6 💎 Elmas | 10.000 | 2.000 |
+| T7 👑 Kral | 1 milyon | 200.000 |
+| T8 🌌 Kozmik | 200 milyon | 40 milyon |
+| T9 ⚡ Titan | 60 milyar | 12 milyar |
+| T10 ♾️ Sonsuzluk | 30 trilyon | 6 trilyon |
+
+Kasadan coin, Suly, unvan, NFT ve (T1-T5'te) kart çıkar. WhatsApp kumarında kazanınca %4, başarılı soygunda %25 olasılıkla bedava T1-T5 kasa düşer (haftada en çok 3 ve 2). T6 ve üstü yalnızca coinle alınır. Suly NFT'si yalnızca T9 ve T10'dan çıkar.
+
+### Süs ve müzayede
+
+| Komut | Yapar |
+|---|---|
+| `.süs` | Panelde isim rengi ve adının yanında rozet: `.süs al renk safir`, `.süs al rozet taç`, `.süs tak`, `.süs çıkar` |
+| `.müzayede` / `.müzayede teklif 100` | Haftanın tek unvanı için coinle teklif; geçilen teklif sahibine geri döner |
+
+### Kripto (Suly)
+
+1 Suly, gerçek Bitcoin'in anlık dolar fiyatına endekslidir. SulyMarket'in parası Suly'dir.
+
+| Komut | Yapar |
+|---|---|
+| `.kripto` | Fiyat, bakiyen ve XP karşılığı |
+| `.kripto al suly 0,5` / `al suly 50m xp` / `al suly hepsi` | Cüzdandaki XP ile Suly alır; borçluyken alınamaz |
+| `.kripto sat suly <miktar\|hepsi>` | Satar, %1 hazineye gider |
 
 ### SulyMarket (kara borsa)
 
@@ -604,7 +676,7 @@ Efsanevi mülkler satın alınmaz, `.mülk yükselt` ile çıkar. Efsanevi mülk
 | `.hack` (özelden) | Hedeflerin kimliklerini listeler |
 | `.hack <kimlik> usta` (özelden) | Hedefin parasını bankana geçirir, usta 1 mülk, kara şapka coin, mülk ve NFT de alır; elit ve zero-day daha büyük pay alır, daha sık tutar |
 | `.çete bas <çete> [bomba]` | Lider baskın yapar, kazanan rakip kasanın %20'sini alır |
-| `.nft` | 63 NFT'lik koleksiyon (mistik Suly, şirket NFT'leri, taktik silahlar, mahluklar): `al`, `sat`, `iptal`, `ver`, `boz` |
+| `.nft` | 105 NFT'lik koleksiyon (mistik Suly, şirket NFT'leri, taktik silahlar, kasa serisi, mahluklar): `al`, `sat`, `iptal`, `ver`, `boz` |
 | `.sulymarket al 16` | Gizemli kutu: silah, hacker, NFT ya da polis |
 | `.sulymarket kullan kimlik` | 1 saatlik maske; özelden `.soygun <kimlik>` yazınca grupta "Maskeli" görünürsün |
 | `.hack fidye <kimlik>` (özelden) | Hedefin bankasını 6 saat kilitler, fidyeyi sen alırsın |
@@ -616,9 +688,42 @@ Efsanevi mülkler satın alınmaz, `.mülk yükselt` ile çıkar. Efsanevi mülk
 | `.izsür` / `.izsür <dosya no>` | Son 24 saatin siber saldırıları / İçişleri Bakanı failin izini sürer |
 | `.muhbir kim` / `.muhbir dosya <kimlik>` (özelden) | Seni kim hackledi / hedefin gizli dosyası, Suly ile |
 
-Fiyatlar anlıktır: grubun en zengin 10 üyesinin ortalama serveti büyüdükçe artar, taban fiyatın altına inmez.
+Fiyatlar anlıktır: grupta en çok Suly tutan 10 üyenin ortalaması büyüdükçe artar, taban fiyatın altına inmez.
+
+Özelden yazarken botla birden çok ortak grubun varsa komuta grup id'sini ekle: `.sulymarket kullan rüşvet 1203…@g.us`. Yazmazsan bot grupların id'sini listeler.
+
+**Kaçak mal:** her gün 8 maldan 4'ü satıştadır, kârları her gün değişir. Kişi başı tek kamyon olur, hapisteyken yollanmaz. Süre dolunca sonuç `.kaçak` yazınca ya da panelde sayfayı açınca görünür.
+
+| Şehir | Süre | Kâr (yaklaşık) | Yakalanma riski |
+|---|---|---|---|
+| Bursa | 1 saat | %11-20 | %17-23 |
+| Ankara | 3 saat | %32-59 | %30-42 |
+| Berlin | 6 saat | %70-130 | %46-60 |
+
+VPN yola çıkarken harcanır, riski 3 puan düşürür. Rüşvet çantası yalnızca yakalanınca harcanır, malın %35'ini kurtarır. Bir kamyona en çok 500 Suly'lik (taban) mal sığar. Seferler uzun vadede yaklaşık %7 zarar ettirir.
 
 Hacklenmekten yalnızca **güvenlik duvarı** korur: 24 saat sürer, bitmeden yenisi alınmaz. Zero-day hacker duvarı deler, elit %50 deler; delemeyen hacker yanar, hapis yok. Yakalanan hacker 2 saat hapse girer. VPN her saldırıda harcanır: yakalanınca hapisten korur, başarıda izi siler.
+
+### Seçim, bakanlar, hazine
+
+| Komut | Yapar |
+|---|---|
+| `.seçim` / `.seçim aday [makam]` / `.seçim oy [makam] @kişi` | 30 dakikalık seçim; ilk aday sandığı açar, en çok oy alan yenisi seçilene kadar kalır |
+| `.hazine` / `.hazine ver @kişi <miktar>` | Hazineyi gösterir / başkan günde en çok 10 kişiye para aktarır |
+| `.bakan af\|tutukla\|kalkan\|ambargo @kişi` | İçişleri hapisten çıkarır, Adalet 1 saat hapse atar, Savunma 24 saat kalkan verir, Dışişleri para ve mülk göndermeyi 24 saat yasaklar; günde 5 kez |
+| `.kayyum <bakanlık> @kişi` / `.kayyum kaldır <bakanlık>` | Başkan bir bakanlığa atama yapar, seçimi askıya alır |
+
+Başkan ayrıca günde bir `.faizkararı` verir. Başkan seçilmemişken yetki owner'dadır.
+
+### Evcil hayvan
+
+| Komut | Yapar |
+|---|---|
+| `.pet sahiplen kedi Pamuk` | Hayvan alır, kişi başı bir tane |
+| `.pet besle` / `.pet oyna` / `.pet hediye` | Tokluğu ve mutluluğu artırır / günde bir XP hediyesi |
+| `.pet @kişi`, `.pet ad <yeni ad>`, `.pet bırak onay`, `.pet top` | Başkasının hayvanı, ad değiştirme, bırakma, sıralama |
+
+2 gün aç kalan hayvan kaçar.
 
 ### Hapis, evlilik, meslek, çete, dava
 
@@ -663,7 +768,9 @@ Hacklenmekten yalnızca **güvenlik duvarı** korur: 24 saat sürer, bitmeden ye
 
 Futbolcu kariyeri seçimden 24 saat sonra biter, aynı kişi o grupta bir daha futbolcu olamaz. Seçmeden önce bot uyarı yazar, `.meslek seç futbolcu onay` gerekir. Futbolcu `.istifa` ederse kariyeri o an biter ve hemen yeni meslek seçebilir; diğer mesleklerde istifa 24 saatlik beklemeyi kısaltmaz.
 
-**Çete:** kurmak coin kurunun %1'idir, en çok 10 üye olur. Kasaya yatırılan XP'den %5 kesilir, kasadan yalnızca lider çeker. Sıralama üyelerin `.sezon` puanı toplamıdır, haftanın birincisi kasaya 5.000 XP alır.
+**Çete:** kurmak coin kurunun %1'idir, en çok 10 üye olur. Kasaya yatırılan XP'den %5 kesilir, kasadan yalnızca lider çeker. Sıralama üyelerin `.sezon` puanı toplamıdır, haftanın birincisinin kasasına 1.500 taban ödül girer (kur 2.300.000 iken 6.900.000 XP).
+
+**Çete üssü:** `.çete üs` seviyeleri gösterir, `.çete üs yükselt` coinle bir seviye çıkarır. Üs baskında güç, savunmada koruma verir.
 
 **Dava:** en az 100 XP, en çok sanığın cüzdanının %25'i. %5 harç peşin alınır, iade edilmez. En az 2 oy gerekir, taraflar oy veremez. Borçlular mahkemelik olamaz.
 
@@ -690,7 +797,7 @@ Tefeci faizi tek seferliktir (en çok %100), vade 1-72 saat. Vade dolunca borç 
 ### Sezon
 
 `.sezon` bu haftanın en çok XP kazananlarını gösterir. Her pazartesi sıfırlanır, yalnızca mesaj, oyun, `.günlük` ve `.görev` XP'si sayılır.
-İlk üç 1.000 / 500 / 250 XP alır, birincinin şampiyonluk sayısı `.profil`'de görünür. Bot kendiliğinden yazmadığı için ödüller yeni haftada `.sezon` ilk yazıldığında dağıtılır.
+İlk üç 1.000 / 500 / 250 taban ödül alır (kur 2.300.000 iken 4.600.000 / 2.300.000 / 1.150.000 XP), birincinin şampiyonluk sayısı `.profil`'de görünür. Bot kendiliğinden yazmadığı için ödüller yeni haftada `.sezon` ilk yazıldığında dağıtılır.
 
 ### Borsa
 
@@ -727,7 +834,7 @@ Uzun beklemek sert hisselerde çoğu zaman kaybettirir, ama nadir denemeler çok
 
 ### Kart koleksiyonu
 
-Kartlar random key'lerden çıkar: Bronz ve Gümüş 1. seti, Altın ve Platin 2. seti, Elmas ve Efsane 3. seti verir. ⭐ kartlar nadirdir.
+Kartlar random key'lerden ve T1-T5 kasalardan çıkar. Key'lerde Bronz ve Gümüş 1. seti, Altın ve Platin 2. seti, Elmas ve Efsane 3. seti verir. ⭐ kartlar nadirdir.
 
 | Komut | Yapar |
 |---|---|
@@ -735,7 +842,7 @@ Kartlar random key'lerden çıkar: Bronz ve Gümüş 1. seti, Altın ve Platin 2
 | `.kart ver @kişi 7` | 7 numaralı kartı verir; karşılığı `.devret` ile alınır, bot arada durmaz |
 | `.kart tamamla 1` | Setin her kartından birini harcar, ödülü verir |
 
-Set ödülleri: 🍢 Sokak Lezzetleri 1.500 XP, 🏛️ Antik Şehirler 7.500 XP, 🐉 Efsaneler 25.000 XP. Set tekrar toplanabilir.
+Set ödülleri (kur 2.300.000 iken, kurla aynı oranda büyür): 🍢 Sokak Lezzetleri 20.000.000 XP, 🏛️ Antik Şehirler 150.000.000 XP, 🐉 Efsaneler 500.000.000 XP. Set tekrar toplanabilir.
 
 ### Açık artırma
 
@@ -755,14 +862,16 @@ Süre 10-600 sn, komut 60 sn'de bir kullanılabilir.
 | `.çark ekstra` | Hak bitince çevirir: kur 2.300.000 iken 2.500.000 XP, kurla artar; günde en çok 3 kez |
 | `.çark durum` | Kalan hak ve aktif bonus |
 
+XP ödülleri kurla büyür, tablo kur 2.300.000 iken geçerlidir; `.çark durum` bugünkü tutarları yazar.
+
 | Ödül | Olasılık |
 |---|---|
 | Boş | %25 |
-| +25 XP | %36 |
-| +100 XP | %12 |
-| +300 XP | %4 |
-| +1000 XP | %1 |
-| +2500 XP | %2 |
+| +92.000 XP | %36 |
+| +460.000 XP | %12 |
+| +1.380.000 XP | %4 |
+| +4.600.000 XP | %1 |
+| +11.500.000 XP | %2 |
 | 1 saat oyunlardan 3 kat XP | %10 |
 | 1 saat oyunlardan 5 kat XP | %7 |
 | 1 saat oyunlardan 10 kat XP | %3 |
@@ -803,17 +912,22 @@ Grup üyeleri paneldeki kumarhanede WhatsApp'taki kumar oyunlarını oynar: bahi
 2. Panelde **Numara ya da LID** alanına numaranı (905…) ya da LID'ini, altına şifreni yaz.
 3. Gruptan çıkan ya da atılanın hesabı kendiliğinden kapanır. `.panel sil` hesabı elle kapatır.
 
-Yönetici girişi değişmedi: numara alanını boş bırakıp panel şifresini yaz. Oyuncular yalnızca kumarhaneyi görür, istatistik sayfalarını yönetici görür.
+Yönetici girişi değişmedi: numara alanını boş bırakıp panel şifresini yaz. Oyuncular sosyal bölümü ve kumarhaneyi görür, istatistik sayfalarını yönetici görür.
 
 Kumarhanede yan menü vardır (telefonda ☰ ile açılır): oyunlar kategorilere ayrılır, her oyun kendi sayfasında açılır. **Hesap** bölümünden WhatsApp'a dönmeden şunlar yapılır:
 
 | Sayfa | Yapılanlar | WhatsApp karşılığı |
 |---|---|---|
 | Hesabım | Servet dökümü, günlük ödül, çalış, kira topla | `.servet`, `.günlük`, `.çalış`, `.mülk topla` |
+| Emlak | Mülk al, sat, devret, bakımını öde, animasyonla yükselt | `.mülk` |
+| Kaçak mal | Kamyon yolla, haritada izle | `.kaçak` |
+| Kasalar, Çark, Coin Market | Animasyonlu kasa açma, çark, coinle ürün, süs ve müzayede | `.kasa`, `.çark`, `.coinmarket` |
 | Banka ve kredi | Yatır, çek, kredi çek, kredi öde | `.banka`, `.kredi` |
 | Coin borsası | Canlı kur, 30 günlük kur ve piyasa grafiği; adetle ya da XP ile coin al, bozdur, mülk listesi | `.coinmarket coin`, `.coinmarket sat`, `.mülk` |
 
-Meslek seçimi, market, mülk alım satımı, borsa ve grup oyunları WhatsApp'ta kalır.
+Meslek seçimi, `.market`, `.borsa`, toplu kasa açma ve WhatsApp'ın grup oyunları WhatsApp'ta kalır.
+
+**Coin ve mülkle kumar:** tek elde biten oyunlar XP yerine coin ya da mülkle de oynanır (`.slot 5 coin`, `.rulet ev kırmızı`; panelde "Ne ile" seçimi). Mayın, kule, hi-lo ve blackjack coinle yalnızca panelde oynanır.
 
 Paneldeki blackjack'te `kart` ve `dur` dışında gerçek masa hamleleri de vardır (WhatsApp'taki `.blackjack` yalnızca kart ve dur'dur):
 
@@ -851,6 +965,32 @@ WhatsApp'ta yoktur: patlamasız, düşmesiz bir metin sürümü oyunun tadını 
 
 Panel her gün `data/yedek/` altına yedek alır, son 14'ü kalır. Yedekler aynı sunucuda durduğu için ara ara panelden **Son yedeği indir** ile bilgisayarına al.
 
+#### Yalnızca paneldeki öteki oyunlar
+
+- **⚡ Yıldırım Kalesi:** 8+ aynı sembol öder, düşen çarpan küreleri kazancı büyütür, bedava dönüşte çarpan birikir.
+- **🍇 Şeker Zinciri:** yan yana şekerleri değiştirip 3+ eşleştir; 15, 20 ya da 30 hamlelik paketle oynanır.
+- **⚓ Sisli Liman:** 4-15 kişilik gizli rollü grup oyunu. Para yatırılmaz, kazanan takım XP alır.
+
+### Panelde sosyal bölüm
+
+Oyuncu girişi grubun akışına açılır: gönderi, yorum, tepki, anket, etkinlik, hikâye, özel mesaj, grup sohbeti, profil ve bahşiş. Telefonda "Ana ekrana ekle" ile uygulama gibi kurulur ve bildirim gönderir (iPhone'da bildirim için kurulum şarttır).
+
+### Yönetim paneli
+
+Owner bota özelden `.yonetim kod` yazar, gelen kodla `/yonetim` adresinden girer. `.yonetim kod moderatör Ali` ya da `.yonetim kod yönetici Ali` başkasına kod üretir.
+
+| Rol | Yapabildikleri |
+|---|---|
+| Moderatör | Gösterge, duyuru, üyeleri görme ve susturma, sosyal moderasyon |
+| Yönetici | Ayrıca ekonomi, kasalar, fiyat ve haklar, toplu işlem, devlet, bakım modu, gruplar, kayıt defteri |
+| Owner | Hepsi; ayrıca yöneticiler, yedek ve reborn |
+
+**Fiyat ve haklar** sayfasından market fiyatları, günlük haklar (hack, soygun, çark…) ve bekleme süreleri bütün gruplar için ya da tek grup için ayarlanır; bota 10 saniye içinde geçer. Yönetici ve moderatör owner'dan bir şey alamaz, onu susturamaz; XP, coin ve kasa verebilir.
+
+### Büyük tutarlar
+
+Bot ve panel 1 milyar ve üstü tutarların okunuşunu da yazar (`↳ 16,5 kentilyon`). Komutlarda `50 milyon`, `1,5 milyar`, `3 desilyon` gibi yazılabilir. Grubun toplam parası 999 desilyona ulaşınca reborn oylaması kendiliğinden başlar; reddedilirse ekonomi reborn'a kadar donar.
+
 ## Yeni komut ekleme
 
 `commands/` klasörüne bir dosya koymak yeterli; router'a veya `index.js`'e
@@ -886,7 +1026,7 @@ lib/            Paylaşılan yardımcılar (parse, router, sticker, ses, db, sta
                 bekleme süresi, susturma, hesap makinesi)
 commands/       Her komut ayrı dosya; index.js klasörü otomatik tarar
 games/          Oyun mantığı ve oyun havuzları (.kelime, .kimim, .quiz, .blackjack, .mayın, .kule, .wordle…)
-panel/          Web paneli: bottan ayrı süreç, veritabanını salt okunur açar
+panel/          Web paneli: bottan ayrı süreç (istatistik, kumarhane, sosyal bölüm, yönetim)
 test/           Otomatik testler (npm test)
 data/           İçerik havuzları (JSON) + stats.db (sayaçlar, XP, banka, borsa…) + yedek/
 auth/           Baileys oturum dosyaları — commit edilmez
@@ -901,7 +1041,7 @@ Biçim: düz string dizisi. Yeni içerik eklemek = dosyaya satır eklemek.
 **`auth/` ve `.env` asla commit edilmez.** `auth/` içindeki oturum dosyaları telefon
 numaranızı ve WhatsApp kimlik anahtarlarınızı taşır; sızması hesabın başkası
 tarafından ele geçirilmesi demektir. `data/stats.db` de commit edilmez, çünkü grup
-üyelerinin JID'lerini içerir, `data/yedek/` de aynı veriyi taşır. Hepsi `.gitignore` içindedir — yine de `git status`
+üyelerinin JID'lerini içerir, `data/yedek/` de aynı veriyi taşır, `data/medya/` sosyal bölüme yüklenen fotoğraflardır. Hepsi `.gitignore` içindedir — yine de `git status`
 öncesi doğrulamak iyi bir alışkanlıktır.
 
 Log seviyesini `debug` yapmayın: Baileys protokol mesajlarını ham haliyle konsola
