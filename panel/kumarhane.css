@@ -709,6 +709,7 @@ main.degisti .oyun-kutu { animation: none; }
 .kumarhane .karanlik .islem button { width: 100%; min-width: 0; min-height: 42px; padding: .4rem; border: 1px solid var(--km); border-radius: 8px; background: rgb(57 255 136 / .12); color: var(--km); box-shadow: none; font: inherit; font-weight: 700; font-size: .82rem; text-shadow: none; }
 .kumarhane .karanlik .islem button:active { background: rgb(57 255 136 / .3); transform: scale(.98); }
 .mal.nft img { width: 100%; height: auto; border-radius: 8px; image-rendering: pixelated; }
+.mal.nft.n-hologram { border-color: rgb(46 255 195 / .85); box-shadow: 0 0 18px rgb(46 255 195 / .35); }
 .mal.nft.n-ilahi { border-color: rgb(255 217 90 / .85); box-shadow: 0 0 16px rgb(255 217 90 / .3); }
 .mal.nft.n-superefsane { border-color: rgb(127 246 255 / .8); box-shadow: 0 0 14px rgb(127 246 255 / .25); }
 .mal.nft.n-destansi { border-color: rgb(255 122 61 / .7); }

@@ -7,7 +7,7 @@ process.env.STATS_DB = ':memory:'
 
 const { getDb } = await import('../lib/db.js')
 const { BIRIM, sulyYaz } = await import('../lib/kripto.js')
-const { NFTLER, nftBul, nftKomisyonu } = await import('../lib/nft.js')
+const { NADIRLIK, NFTLER, nftBul, nftKomisyonu } = await import('../lib/nft.js')
 const { nftGalerisi, nftKarti } = await import('../lib/nftResim.js')
 const { baskinSansi, DUVAR_MS, HACK_KORUNMA_MS, HACKERLAR, hackPayi, katliFiyat, marketKati, SULY_REFERANS, silahKaybi, soygunBonusu, URUNLER, urunKoduyla, ZAR_MS, zarliCevir } = await import('../lib/sulymarket.js')
 const {
@@ -684,5 +684,13 @@ test('Anadolu serisi: 146-175, mistik yok, her birinin kendi çizimi var', async
   assert.equal(nftBul(145).ad, 'Gece Kahvesi', 'eski numaralar kaymadı')
   assert.equal(new Set(seri.map((n) => n.piksel)).size, 30)
   assert.ok(seri.every((n) => n.piksel && n.sinif !== 'mistik'))
+  for (const n of seri) assert.equal((await nftKarti(n)).subarray(1, 4).toString(), 'PNG')
+})
+
+test('hologram serisi: 176-180, 3D görselleri var, Suly\'den ucuz ilahiden pahalı', async () => {
+  const seri = NFTLER.slice(175, 180)
+  assert.equal(nftBul(175).ad, 'Sarı Civciv', 'eski numaralar kaymadı')
+  assert.deepEqual(NFTLER.filter((n) => n.sinif === 'hologram'), seri)
+  assert.ok(NADIRLIK.mistik.fiyat > seri[0].fiyat && seri[0].fiyat > NADIRLIK.ilahi.fiyat)
   for (const n of seri) assert.equal((await nftKarti(n)).subarray(1, 4).toString(), 'PNG')
 })

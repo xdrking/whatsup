@@ -195,3 +195,8 @@ test('toplu açma (Faz 116): kasa ve anahtarın azı kadar, adet sınırıyla, t
   assert.ok(sandikTopluAc({ chatJid, userJid: 'a', tier: 1, now: T }).hicYok)
   assert.equal(TOPLU_ACMA_AZAMI, 100)
 })
+
+test('hologram NFT yalnızca T9 ve T10\'dan çıkar', () => {
+  const tierler = KASALAR.filter((k) => k.oduller.some((o) => o.tur === 'nft' && o.sinif === 'hologram')).map((k) => k.tier)
+  assert.deepEqual(tierler, [9, 10])
+})
