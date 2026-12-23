@@ -14,6 +14,15 @@ Kişisel, eğlence amaçlı bir WhatsApp botu. Tek bir arkadaş grubunda kullan�
 
 Kullanıcı açıkça istemedikçe mevcut sayfa düzeni, renkler, şekiller, yazı biçimi ve görsel tarz kesinlikle değiştirilmez. Yeni bir düğme veya ekran eklemeden önce aynı işlevi gören eski örnekleri incele. Aynı HTML yardımcılarını ve CSS sınıflarını kullan. Suly simgesi her zaman 🟠.
 
+## Skill'ler
+
+`.claude/skills/` dışarıdan alınmış, değiştirilmemiş talimat dosyalarıdır; botun çalışmasına etkileri yoktur. Çakışırsa bu dosyanın kuralları geçerlidir: `make-interfaces-feel-better` panel tasarım kuralını aşmaz, `caveman` yanıtın dilini değiştirmez.
+
+- `JuliusBrussee/caveman` (Apache-2.0, `c5fea1e`): `caveman`, `ultracave`, `caveman-review`.
+- `affaan-m/ECC` (MIT, `40de59a`): `verification-loop`, `make-interfaces-feel-better`, `click-path-audit`, `change-impact`, `safety-guard`, `ai-regression-testing`.
+
+ECC'nin tamamı (329 skill, hook'lar) bilerek kurulmadı: çoğu bu projede kullanılmayan teknolojiler içindir ve her oturumun bağlamını doldurur. `caveman-commit` commit imzası kuralıyla çakıştığı için alınmadı. Güncellerken yeni metin okunmadan kopyalanmaz.
+
 ## Stack
 
 | Katman | Seçim |
