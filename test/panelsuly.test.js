@@ -123,6 +123,9 @@ test('SulyMarket: ürün, kutu, NFT al ve boz', async () => {
   ucret = katliFiyat(25, kat()) * BIRIM
   await post('/oyun/islem', { grup: GRUP, sayfa: 'sulymarket', islem: 'market-al', urun: 'kutu' }, Cookie)
   assert.equal(birim(), once - ucret)
+  // Kutudan rastgele polis ya da güvenlik duvarı çıkabilir; ikisi de sonraki testleri engellerdi.
+  db.prepare('DELETE FROM hapis').run()
+  db.prepare('UPDATE hack SET duvar_until = 0').run()
 })
 
 test('NFT görseli PNG olarak gelir, bilinmeyen numara 404', async () => {
