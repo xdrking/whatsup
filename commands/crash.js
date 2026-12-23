@@ -17,7 +17,7 @@ function ucus(nokta, hedef) {
 export default {
   name: 'crash',
   en: 'crash',
-  aliases: ['roket', 'rocket'],
+  aliases: [],
   description: t('Roket hedef çarpana varmadan patlamazsa kazanırsın', 'You win if the rocket reaches your target multiplier before it crashes'),
   usage: t('.crash <miktar|hepsi|yarısı> <hedef çarpan>', '.crash <amount|all|half> <target multiplier>'),
   details: t([
@@ -25,7 +25,7 @@ export default {
     '1. `.crash <miktar> <hedef>` yaz. Hedef, roketin varmasını beklediğin çarpandır.',
     '2. Roket 1x\'ten kalkar, çarpan yükselir ve rastgele bir noktada patlar.',
     '3. Patlamadan hedefe varırsa bahsinin hedef katını alırsın, varamazsa bahis yanar.',
-    'Tek mesajlık oyun: canlı "şimdi çek" yok, hedef otomatik çekimdir.',
+    'Tek mesajlık oyun: canlı "şimdi çek" yok, hedef otomatik çekimdir. Grupça canlısı `.roket`.',
     '📊 *Tutma şansı* (hedef büyüdükçe kazanç artar, şans düşer)',
     [1.5, 2, 5, 10, 100].map((h) => `${h}x → %${Math.round(CRASH_DONUS * 1000 / h) / 10}`).join('  •  '),
     '📝 *Örnek*: `.crash 1000 2` → roket 3.4x\'te patlarsa 2.000 XP alırsın, 1.7x\'te patlarsa 1.000 XP gider.',
@@ -37,7 +37,7 @@ export default {
     '1. Type `.crash <amount> <target>`. The target is the multiplier you expect the rocket to reach.',
     '2. The rocket starts at 1x, the multiplier climbs and it explodes at a random point.',
     '3. If it reaches your target first you get your bet times the target, otherwise the bet is lost.',
-    'One-message game: there is no live "cash out", the target is your automatic cash out.',
+    'One-message game: there is no live "cash out", the target is your automatic cash out. The live group version is `.rocket`.',
     '📊 *Chance to hit* (higher targets pay more but hit less often)',
     [1.5, 2, 5, 10, 100].map((h) => `${h}x → ${Math.round(CRASH_DONUS * 1000 / h) / 10}%`).join('  •  '),
     '📝 *Example*: `.crash 1000 2` → if it explodes at 3.4x you get 2,000 XP, at 1.7x you lose 1,000 XP.',

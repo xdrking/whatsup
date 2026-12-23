@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Kişisel, eğlence amaçlı bir WhatsApp botu. Tek bir arkadaş grubunda kullanılır.
 
 - **Ticari değil.** Ücretli özellik, müşteri, SLA yok.
-- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz), bir de grupta yaratıcının adı geçince bırakılan ❤️ ve kısa yanıttır (Faz 100, grup başına 10 dakikada en çok bir yanıt); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
+- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de panelden açılan Roket turunun duyurusu ve sonucudur (Faz 138, grup başına 10 dakikada en çok bir tur), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz), bir de grupta yaratıcının adı geçince bırakılan ❤️ ve kısa yanıttır (Faz 100, grup başına 10 dakikada en çok bir yanıt); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
 - Kod kalitesi hedefi: bir kişinin altı ay sonra okuyup anlayabileceği sadelik. Üretim ölçekli soyutlama, DI container, mikroservis vb. **istenmiyor**.
 
 ## Panel tasarım kuralı
@@ -163,6 +163,8 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/stats.js` | `.kredi` açık borçları | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | coin bakiyesi, toplu soygun hakkı, sigorta, mülkler, günlük kur | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | hapis, seçim, başkan ve bakanlar, hazine aktarımı, evlilik, meslek, çete | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/roket.js` | açık Roket turu, biletler ve son 50 tur | `data/stats.db` (kalıcı) |
+| `lib/roketBot.js` | grup başına son panel turu duyurusu | bellek (süreçle ölür) |
 | `games/darbe.js` | süren darbenin oyları | bellek (süreçle ölür) |
 | `games/reborn.js` | süren reborn oylamasının oyları | bellek (süreçle ölür) |
 | `lib/db.js` + `lib/stats.js` | geçmiş reborn'lar ve o anki en zenginler | `data/stats.db` (kalıcı) |
@@ -451,7 +453,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 135 (tamam):** Sisli Liman masası bütün ortak gruplardan görünür. Ayrıntı aşağıda.
 - **Faz 136 (tamam):** Anadolu NFT serisi ve 50 yeni quiz sorusu. Ayrıntı aşağıda.
 - **Faz 137 (tamam):** 3D Hologram NFT serisi ve yeni nadirlik. Ayrıntı aşağıda.
-- **Faz 138+:** yeni komutlar, her biri ayrı adım
+- **Faz 138 (tamam):** `.roket`: grubun ortak canlı crash turu, WhatsApp ve panel. Ayrıntı aşağıda.
+- **Faz 139+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -2087,6 +2090,23 @@ Görseller hazır PNG'dir (`lib/nft3d/<uc>.png`, saydam zemin, depoya girer) ve 
 
 **#181 Opus 5.6** (bot sahibinin isteği: yapay zekanın bugünkü seviyesi) hareketli ve sonu gelmeyen bir döngüdür: ressam robot tuvale kendi odasını çizer, kamera tablonun içine girer, içeride aynı robot aynı tabloyu çiziyordur. Duvarda neon "5.6", palette 5 boya, tavanda 6 ampul vardır; odanın köşesindeki kedi #176'dır. Sahne opaktır; tuvaldeki resim aynı karenin kendisidir (`icIce`), kamera `YAKINLIK` üssüyle yaklaştığı için dönüş yeri görünmez. İlk hali (yarısı küp olan kafa) beğenilmedi, değişti. `hareketli: true` taşıyan NFT'yi `.nft <no>` GIF gibi oynayan `.mp4`, panel hareketli `.webp` ile gösterir; galeri ve satın alma kartı durağan `.png`'dir. `node scripts/nft3d.js opus hareket` ikisini üretir (64 kare, ffmpeg ister, 4 çekirdekte yarım saat sürer).
 
+### Faz 138 — Roket (canlı grup crash'i)
+
+```
+roket_tur(id PK, chat_jid, acan, kalkis ms, nokta, durum acik|bitti, bitis ms, duyuru)
+roket_bilet(tur_id, chat_jid, user_jid, sira, miktar, hedef, kaynak wa|panel, durum acik|cekti|yandi, cekis, fark, ek)   PK(tur_id,user_jid)
+```
+
+Bot sahibinin isteği: grubun WhatsApp'tan ve panelden **aynı anda, aynı tura** girdiği bir kumar. İlk bilet turu açar, 60 sn sonra (`LOBI_MS`; açan `.roket kaldır` derse 5 sn) roket kalkar, herkes istediği an çeker. Tek kişilik, tek mesajlık `.crash` durur; `roket` alias'ı ondan alındı. Kurallar ve yazma `lib/roket.js`'te, grup mesajları `lib/roketBot.js`'te, sayfa `panel/roketSayfasi.js`'te, sahne `panel/roket-istemci.js`'tedir (`/roket.js`).
+
+- **Tur veritabanındadır**, bellekte değil: bot ve panel ayrı süreçtir. Bu yüzden yeniden başlatma yarım turun bahsini yakmaz. Grupta tek açık tur olur (`roket_acik` tekil dizini). Yazmalar `immediate` transaction'dır.
+- **Uçuş saklanmaz, saatten hesaplanır:** `carpanAni(ms) = e^(HIZ × ms)`, iki basamağa aşağı yuvarlanır (2x ~9 sn, 10x ~29 sn, tavan 1000x). Patlama noktası tur açılırken `crashNoktasi()` ile çekilir. **Tur bitmeden hiçbir mesaja, pakete ya da loga yazılmaz** (`roketDurumu` `nokta: null` döner), yoksa çekiş garanti olurdu. Çekişin çarpanını sunucunun saati belirler, istemci çarpan göndermez.
+- **Kapanış okumadadır** (`roketIlerlet`): bot saniyede bir, panel her bakışta çağırır. Hedefine varan bilet ödenir, patlayınca kalanlar yanar. Bilet durumu ve `kumarOde` aynı transaction'dadır, iki süreç birden kapatsa da bir kez ödenir. Hedefsiz biletin hedefi 1000x'tir (`ELLE`).
+- **Para** öteki oyunlar gibi hazineyle döner (`xpCek`, `kumarOde`, karnede `roket`). Beklenen dönüş her stratejide ~%96'dır. WhatsApp bileti kumar yasağına ve günlük tavana tabidir, panel bileti değildir (Faz 60); ikisi aynı turda olabilir (`kaynak`). Coin ve mülkle oynanmaz. Sahip şansı, reborn şansı ve hileli zar işlemez: nokta herkes için ortaktır.
+- **Grup mesajları:** WhatsApp'tan binen varsa kalkış (yalnızca elle çekecek biri varsa) ve sonuç yazılır. Yalnızca panelden oynanan tur gruba 10 dakikada en çok bir kez duyurulur (`DUYURU_ARALIGI_MS`), duyurulmayanın sonucu da yazılmaz. Bu sınır kaldırılmaz. Sonuç listesinde ad düz yazılır, kimse etiketlenmez. Susturulmuş gruba yazılmaz.
+- **Panel:** `/oyun/roket/akis` (SSE) çeyrek saniyede bir bakar, kişinin paketi değiştiyse yollar; akış koparsa betik saniyede bir `/oyun/roket/durum`'u sorar. Bot turu değiştirdiğinde panel haber alamadığı için Sisli Liman'daki dinleyici burada yetmez. Paket sahnenin sayılarını ve hazır HTML parçalarını taşır; ÇEK düğmesi uçuş boyunca yeniden çizilmez, yoksa tıklama kaybolurdu. Sahne tek tuvaldir: gökyüzü çarpanla gündüzden uzaya döner, çekenler paraşütle iner. Hareketi azalt açıksa sahne durur, sayı işler. Betik yoksa formlar normal gönderilir.
+- Bakım kilidi iki tanedir: `roket` (komut) ve `panel:roket`. Donmuş ekonomide yeni bilet alınmaz. Reborn iki tabloyu da siler, açık bilet yanar.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2330,3 +2350,4 @@ Görseller hazır PNG'dir (`lib/nft3d/<uc>.png`, saydam zemin, depoya girer) ve 
 224. `.nft 146` → Van Kedisi (Efsane), `.nft 160` → Nazar Boncuğu (İlahi), `.nft 153` → altında COIN; panelde SulyMarket'te 146-175 kendi piksel görseliyle görünür
 225. `.nft 176` → Krom Kedi, 3D görsel, "Hologram" yazar; `.nft` ve paneldeki galeri 181 kutu, 176-180 yeşil kenarlı; panelde T9 ve T10 kasa içeriğinde Hologram NFT
 226. `.nft 181` → ressam robot GIF gibi oynar, kamera tablonun içine girer ve döngü takılmadan başa bağlanır, altında notu; panelde SulyMarket'te de hareketli; `.nft al 181` durağan kart gönderir
+227. `.roket 5m` → "ROKET TURU AÇILDI", 60 sn geri sayım; başkası `.roket 5m 2` ile, üçüncüsü panelde Kumarhane › Roket'ten biner → panelde üçü de Yolcular'da. Kalkınca bot "Kalktı!" yazar, panelde sayı yükselir; `.roket çek` → o anki çarpan, panelde paraşüt; panelde ÇEK → yazan tutara yakın XP gelir; 2x'e varınca hedefli kendiliğinden çekilir. Patlayınca gruba tek sonuç mesajı, kimse etiketlenmez, çekmeyen "yandı"; sonra `.roket çek` → "Geç kaldın". Açan `.roket kaldır` → 5 sn'ye iner, başkası yazınca reddedilir. Uçarken botu ya da paneli yeniden başlat → biletler kaybolmaz. Panelde art arda üç tur → grupta 10 dk'da bir duyuru. Telefonda yatay taşma yok

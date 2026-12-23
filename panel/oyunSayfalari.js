@@ -99,7 +99,7 @@ export const KATEGORILER = [
 
 export const oyunVar = (oyun) => Object.hasOwn(VITRIN, oyun)
 /** Yönetim panelinin bakım listesi (Faz 91). */
-export const panelOyunlari = () => KATEGORILER.flatMap((k) => k.oyunlar.map((id) => ({ id, ad: OYUN_ADI[id].ad, ikon: OYUN_ADI[id].ikon })))
+export const panelOyunlari = () => [...KATEGORILER.flatMap((k) => k.oyunlar.map((id) => ({ id, ad: OYUN_ADI[id].ad, ikon: OYUN_ADI[id].ikon }))), { id: 'roket', ad: t('Roket', 'Rocket'), ikon: '🚀' }]
 
 /**
  * Yan menü: oyun kategorileri ve hesap bölümü. Telefonda çekmecedir, `kabuk` içindeki
@@ -118,6 +118,7 @@ export function yanMenu({ chat, cokGrup, secili = '' }) {
   ${baglanti(hesapLink(chat, 'banka'), 'banka', '🏦', t('Banka ve kredi', 'Bank and loans'))}
   ${baglanti(hesapLink(chat, 'emlak'), 'emlak', '🏘️', 'Emlak')}
   <h3>${t('👥 Grup oyunları', '👥 Party games')}</h3>
+  ${baglanti(`/oyun/roket?grup=${encodeURIComponent(chat)}`, 'roket', '🚀', t('Roket', 'Rocket'))}
   ${baglanti(`/oyun/liman?grup=${encodeURIComponent(chat)}`, 'liman', '🌫️', t('Sisli Liman', 'Foggy Harbor'))}
   <h3>${t('🎁 Ödüller', '🎁 Rewards')}</h3>
   ${baglanti(hesapLink(chat, 'kasa'), 'kasa', '🎁', 'Kasalar')}
@@ -457,7 +458,7 @@ function vurgunSeridi(vurgunlar) {
   return h`<div class="akis" aria-label="${t('Büyük vurgunlar', 'Big wins')}"><div class="akis-serit">${vurgunlar.map(parca)}<span aria-hidden="true">🏆</span>${vurgunlar.map(parca)}<span aria-hidden="true">🏆</span></div></div>`
 }
 
-export function lobi({ chat, grupAdi, cokGrup, durum, vurgunlar = [], limanLobi = 0 }) {
+export function lobi({ chat, grupAdi, cokGrup, durum, vurgunlar = [], limanLobi = 0, roketLobi = null }) {
   const { xp, el, sonuc } = durum
   const td = el && OYUN_ADI[el.oyun]
   return kabuk('Kumarhane', h`
@@ -465,6 +466,9 @@ ${kasa({ xp, grupAdi })}
 ${vurgunSeridi(vurgunlar)}
 ${sonucKarti(chat, sonuc)}
 ${el ? h`<a class="devam" href="${oyunLink(chat, el.oyun)}">${t(h`${td.ikon} Açık ${td.ad} elin var · <strong>devam et ›</strong>`, h`${td.ikon} You have an open ${td.ad} hand · <strong>continue ›</strong>`)}</a>` : ''}
+<a class="devam roket-afis" href="/oyun/roket?grup=${encodeURIComponent(chat)}">${roketLobi
+    ? t(h`🚀 <strong>Roket</strong> · ${roketLobi.faz === 'lobi' ? 'kalkmak üzere' : 'uçuyor'}, ${roketLobi.kisi} kişi içeride · <strong>${roketLobi.faz === 'lobi' ? 'bin' : 'izle'} ›</strong>`, h`🚀 <strong>Rocket</strong> · ${roketLobi.faz === 'lobi' ? 'about to launch' : 'in flight'}, ${roketLobi.kisi} on board · <strong>${roketLobi.faz === 'lobi' ? 'board' : 'watch'} ›</strong>`)
+    : t(h`🚀 <strong>Roket</strong> · bütün grup aynı rokete biner, patlamadan çek ›`, h`🚀 <strong>Rocket</strong> · the whole group rides one rocket, cash out before it explodes ›`)}</a>
 ${KATEGORILER.map((k) => h`<h2 class="bolum">${k.ikon} ${k.ad}</h2>
 <section class="vitrin">${k.oyunlar.map((o) => oyunKutusu(chat, o))}</section>`)}
 <a class="devam liman-afis" href="/oyun/liman?grup=${encodeURIComponent(chat)}">${limanLobi

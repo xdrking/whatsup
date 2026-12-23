@@ -1669,3 +1669,43 @@ td > .okunus:last-child, th > .okunus:last-child { display: block; margin-left: 
 .siber .hesap-kart .not { margin: .3rem 0 0; }
 .siber-kayit { margin: 0; padding: .6rem 0; border-top: 1px solid rgb(255 255 255 / .06); font-size: .9rem; line-height: 1.5; }
 @media (max-width: 639px) { .siber .hesap-kart .islem.duz { max-width: none; } }
+
+/* Roket (Faz 138): sahneyi panel/roket-istemci.js tuvale çizer. */
+.roket-afis { display: block; margin-top: 1rem; text-align: center; border-color: rgb(255 181 46 / .5); }
+.roket-alan { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; max-width: 60rem; margin-inline: auto; }
+.roket-sahne {
+  position: relative; height: clamp(17rem, 62vw, 26rem); border-radius: 20px; overflow: hidden; isolation: isolate;
+  background: linear-gradient(#0e0c2c, #3e226e); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), 0 14px 34px rgb(0 0 0 / .4);
+}
+.roket-sahne canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.roket-gosterge { position: absolute; inset: 9% 0 auto; display: grid; justify-items: center; pointer-events: none; text-align: center; }
+.roket-carpan { font-size: clamp(2.6rem, 14vw, 5rem); line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 3px 18px rgb(0 0 0 / .65); }
+.roket-alt { min-height: 1.4em; font-size: .95rem; color: #fff; text-shadow: 0 1px 8px #000; }
+.roket-sahne[data-faz="bitti"] .roket-carpan { color: #ff8a8a; }
+.roket-sahne[data-faz="bos"] .roket-carpan { font-size: clamp(1.8rem, 9vw, 3rem); letter-spacing: .06em; }
+#roket-gecmis { min-height: 1.7rem; }
+.roket-gecmis { display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; }
+.roket-gecmis span { flex: none; padding: .2rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; background: rgb(255 255 255 / .07); }
+.roket-gecmis .kotu { color: #ff9a9a; }
+.roket-gecmis .iyi { color: var(--yesil); }
+.roket-gecmis .altin { color: var(--altin); background: rgb(245 197 66 / .16); }
+.roket-taban { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: start; }
+#roket-kumanda .masa-kart, #roket-kumanda form { animation: none; }
+.roket-alanlar { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .6rem; }
+.roket-alanlar input { width: 100%; min-width: 0; }
+.kumarhane .roket-cek { width: 100%; min-height: 5.2rem; font-size: 1.5rem; background: linear-gradient(#4dff9a, #12b765); color: #04230f; box-shadow: 0 6px 0 #0b7a43, 0 0 34px rgb(77 255 154 / .35); touch-action: manipulation; }
+.roket-tutar { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.roket-bilet p { margin: 0; display: grid; }
+.roket-sonuc { margin: 0 0 .7rem; padding: .8rem 1rem; border-radius: 14px; text-align: center; background: rgb(255 255 255 / .06); overflow-wrap: anywhere; }
+.roket-sonuc.iyi { color: var(--yesil); background: rgb(77 255 154 / .1); }
+.roket-sonuc.kotu { color: #ff9a9a; background: rgb(255 107 107 / .1); }
+.roket-sonuc small { display: block; }
+.roket-yolcular { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.roket-yolcular li { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .55rem .8rem; border-radius: 12px; background: rgb(255 255 255 / .05); }
+.roket-yolcular li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.roket-yolcular .deger { text-align: right; font-weight: 800; }
+.roket-yolcular .ben { box-shadow: inset 0 0 0 1px rgb(245 197 66 / .55); }
+.roket-yolcular .cekti .deger { color: var(--yesil); }
+.roket-yolcular .yandi { opacity: .65; }
+#roket .bolum { margin-top: .2rem; }
+@media (min-width: 900px) { .roket-taban { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

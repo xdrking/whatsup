@@ -285,6 +285,7 @@ Miktar sayı, `hepsi` ya da `yarısı` olabilir, en az 10 XP. Her komut 5 sn bek
 | `.blackjack 100` | Krupiyeye karşı 21; mesaja `kart` ya da `dur`. Kazanç 2x, blackjack 2.5x |
 | `.mayın 100` | 12 kutuda 3 mayın; her kutu çarpanı artırır, `çek` ile kazancı alırsın |
 | `.plinko 100 yüksek` | Top 8 sıra çividen düşer; risk `düşük` (0.6x-5x), `orta` (0.4x-13x), `yüksek` (0.2x-29x) |
+| `.roket 5m` | Grubun ortak canlı roketi: 60 sn içinde herkes WhatsApp'tan ya da panelden biner, uçarken `.roket çek` yazan o anki çarpanı alır. `.roket 5m 2.5` kendiliğinden çeker |
 | `.crash 100 2.5` | Roket hedef çarpana varmadan patlamazsa hedefin katını alırsın (1.01x-1000x) |
 | `.hilo 100` | Sıradaki kart `yüksek` mi `düşük` mü; bildikçe çarpan katlanır, `geç` kartı değiştirir, `çek` kazancı alır |
 | `.kule 100 zor` | Ejderha kulesi: 8 kat, her katta yumurtayı bul. `kolay` / `orta` / `zor`, tepe 9.58x / 24.6x / 245.76x |
@@ -310,6 +311,7 @@ Bota karşı oynanan kumarda kaybedilen XP, banka kesintisi, servet vergisi ve b
 | `.slot` | %54,1 (ikili %48,8, üçlü %5,3) | ikili 1,5x, üçlü 3x-50x | %96,4 |
 | `.kazı` | %37,6 | 1x-50x | %95 |
 | `.plinko` | kutuya göre (aşağıda) | düşük 0,6x-5x, orta 0,4x-13x, yüksek 0,2x-29x | %96,3 / %96,7 / %96,9 |
+| `.roket` | `.crash` ile aynı | çektiğin an | %96 |
 | `.crash` | hedefe göre: 0,96 ÷ hedef (2x %48, 10x %9,6, 100x %0,96) | hedef | %96 |
 | `.blackjack` | ~%44 kazanç, ~%8,5 beraberlik (iyi oyunla) | 2x, blackjack 2,5x | ~%98 (iyi oyunla) |
 | `.mayın` | her kutu açtıkça düşer (aşağıda) | 1,28x-211,2x | %96 |
@@ -906,7 +908,7 @@ Suly borsasında canlı fiyat, 1 saat ile 30 gün arası grafik, Suly'nin XP kar
 
 ### Panelde kumar
 
-Grup üyeleri paneldeki kumarhanede WhatsApp'taki kumar oyunlarını oynar: bahis, slot, rulet, kazı, plinko, crash, blackjack, mayın, kule, hi-lo. XP aynı veritabanından gelir ve gider; 500 XP şartı, karne ve hazine iki tarafta ortaktır. **Panelde kumar yasağı yoktur:** günlük tavan, iflas ve hapis yasağı yalnızca WhatsApp komutlarını kapatır, panel kazancı tavana sayılmaz. Grup oyunları (`.yarış`, `.vs`, `.piyango`) yalnızca WhatsApp'tadır.
+Grup üyeleri paneldeki kumarhanede WhatsApp'taki kumar oyunlarını oynar: bahis, slot, rulet, kazı, plinko, crash, canlı grup roketi, blackjack, mayın, kule, hi-lo. XP aynı veritabanından gelir ve gider; 500 XP şartı, karne ve hazine iki tarafta ortaktır. **Panelde kumar yasağı yoktur:** günlük tavan, iflas ve hapis yasağı yalnızca WhatsApp komutlarını kapatır, panel kazancı tavana sayılmaz. Grup oyunları (`.yarış`, `.vs`, `.piyango`) yalnızca WhatsApp'tadır.
 
 1. Bota **özelden** `.panel kayıt <şifre>` yaz (en az 8 karakter). Bot, botun olduğu gruplarda üye misin diye bakar ve hesabını açar. Aynı komut şifreyi değiştirir, eski oturumlar kapanır. Mesajı sonra silmen iyi olur.
 2. Panelde **Numara ya da LID** alanına numaranı (905…) ya da LID'ini, altına şifreni yaz.

@@ -32,6 +32,8 @@ import { pushMotoru } from './push.js'
 import { bildirimKancasiKur } from '../lib/sosyal.js'
 import { yonetimIsle, yonetimMotoru } from './yonetim.js'
 import { limanMotoru } from './liman.js'
+import { roketIslem, roketPaketi, roketSayfasi } from './roketSayfasi.js'
+import { roketDurumu } from '../lib/roket.js'
 import { limanIcerik, limanSayfasi } from './limanSayfalari.js'
 import { betikDili, t } from '../lib/dil.js'
 
@@ -47,6 +49,7 @@ const YILDIRIM_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'yildirim.js'))
 const EMLAK_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'emlak.js')))
 const KASA_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'kasa.js')))
 const LIMAN_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'liman-istemci.js')))
+const ROKET_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'roket-istemci.js')))
 // 3D katmanı (three.js paketi, ~650 KB) yalnızca 3D'li oyunların sayfasında yüklenir; sıkıştırılmış hali bir kez hazırlanır.
 const UC_BOYUT_BETIGI = betikDili(readFileSync(path.join(KLASOR, 'kumar3d.js')))
 const UC_BOYUT_GZIP = gzipSync(UC_BOYUT_BETIGI, { level: 9 })
@@ -195,6 +198,12 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
   // Sisli Liman canlı akışları (SSE), kişi başı en çok LIMAN_AKIS_AZAMI sekme; fazlasında en eskisi kapanır.
   const limanAkislari = new Map()
   const LIMAN_AKIS_AZAMI = 4
+  const roketHata = new Map()
+  const roketAkislari = new Map()
+  const roketOzeti = (chat) => {
+    const tur = roketDurumu(chat)
+    return tur.faz === 'lobi' || tur.faz === 'ucus' ? { faz: tur.faz, kisi: tur.biletler.length } : null
+  }
 
   const ortak = { gonder, yonlendir, govdeOku, grupAdlari: () => grupAdlari(), guvenlik: GUVENLIK_BASLIKLARI, vurgunAl: (kim) => kumar.vurgunAl(kim) }
 
@@ -265,7 +274,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       const oyun = url.searchParams.get('oyun') ?? ''
       const durum = kumar.durum(kim)
       if (oyunVar(oyun)) return gonder(res, 200, oyunSayfasi({ chat, oyun, cokGrup, durum }))
-      return gonder(res, 200, lobi({ chat, grupAdi: grupAdlari().get(chat) ?? '', cokGrup, durum, vurgunlar: buyukVurgunlar(chat), limanLobi: liman.acikLobi(limanKim(hesap)) }))
+      return gonder(res, 200, lobi({ chat, grupAdi: grupAdlari().get(chat) ?? '', cokGrup, durum, vurgunlar: buyukVurgunlar(chat), limanLobi: liman.acikLobi(limanKim(hesap)), roketLobi: roketOzeti(chat) }))
     }
 
     // Sisli Liman canlı akışı (Faz 134): masa değişince yalnızca yeni sürüm numarası gider, tarayıcı kendi
@@ -343,6 +352,76 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       const hata = limanHata.get(anahtar) ?? ''
       limanHata.delete(anahtar)
       return gonder(res, 200, limanSayfasi({ chat, cokGrup: hesaplar.length > 1, gorunum: liman.gorunum(kim), hata }))
+    }
+
+    // Roket (Faz 138). Tur veritabanındadır ve WhatsApp'tan da değişir: akış çeyrek saniyede bir bakar, kişinin
+    // paketi değiştiyse yollar. Patlama noktası pakette yalnızca tur bitince vardır.
+    if (url.pathname === '/oyun/roket' || url.pathname === '/oyun/roket/durum' || url.pathname === '/oyun/roket/akis') {
+      const json = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+      if (yol === 'POST /oyun/roket') {
+        const form = await govdeOku(req)
+        const hesap = form && hesapBul(form.get('grup') ?? '')
+        const betikle = req.headers['x-roket'] === '1'
+        if (!hesap) return betikle ? gonder(res, 403, '{}', json) : yonlendir(res, '/oyun')
+        const kim = { chat: hesap.chat_jid, user: hesap.user_jid }
+        const hata = roketIslem(kim, { islem: form.get('islem') ?? '', miktar: form.get('miktar') ?? '', hedef: form.get('hedef') ?? '' })
+        if (betikle) return gonder(res, 200, JSON.stringify({ ...roketPaketi(kim), hata }), json)
+        if (hata) roketHata.set(`${kim.chat}|${kim.user}`, hata)
+        return yonlendir(res, `/oyun/roket?grup=${encodeURIComponent(kim.chat)}`)
+      }
+      if (yontem !== 'GET') return gonder(res, 405, '')
+      const chat = url.searchParams.get('grup') ?? (hesaplar.length === 1 ? hesaplar[0].chat_jid : '')
+      const hesap = hesapBul(chat)
+      if (!hesap) return url.pathname === '/oyun/roket' ? yonlendir(res, '/oyun') : gonder(res, 403, '{}', json)
+      const kim = { chat, user: hesap.user_jid }
+      const anahtar = `${chat}|${hesap.user_jid}`
+      if (url.pathname === '/oyun/roket/durum') return gonder(res, 200, JSON.stringify(roketPaketi(kim)), json)
+      if (url.pathname === '/oyun/roket') {
+        const hata = roketHata.get(anahtar) ?? ''
+        roketHata.delete(anahtar)
+        return gonder(res, 200, roketSayfasi({ kim, cokGrup: hesaplar.length > 1, hata }))
+      }
+
+      const akislar = roketAkislari.get(anahtar) ?? []
+      while (akislar.length >= LIMAN_AKIS_AZAMI) akislar.shift()()
+      res.writeHead(200, {
+        ...GUVENLIK_BASLIKLARI, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store',
+        'X-Accel-Buffering': 'no', Connection: 'keep-alive',
+      })
+      let son = ''
+      const bak = () => {
+        const { simdi, ...paket } = roketPaketi(kim)
+        const metin = JSON.stringify(paket)
+        if (metin === son) return
+        son = metin
+        res.write(`data: ${JSON.stringify({ simdi, ...paket })}\n\n`)
+      }
+      res.write('retry: 2000\n\n')
+      bak()
+      const bakis = setInterval(() => {
+        try {
+          bak()
+        } catch (err) {
+          logger.error({ err }, t('Roket akışı yazılamadı', 'Could not write the rocket stream'))
+        }
+      }, 250)
+      const nabiz = setInterval(() => res.write(': nabiz\n\n'), 20_000)
+      let kapandi = false
+      const kapat = () => {
+        if (kapandi) return
+        kapandi = true
+        clearInterval(bakis)
+        clearInterval(nabiz)
+        const liste = roketAkislari.get(anahtar) ?? []
+        const i = liste.indexOf(kapat)
+        if (i >= 0) liste.splice(i, 1)
+        if (!liste.length) roketAkislari.delete(anahtar)
+        res.end()
+      }
+      akislar.push(kapat)
+      roketAkislari.set(anahtar, akislar)
+      req.on('close', kapat)
+      return
     }
 
     // Şeker Zinciri hamlesi: sayfa yenilenmez, adımlar JSON gelir, tarayıcı oynatır (panel/zincir.js).
@@ -464,6 +543,9 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
     }
     if (yol === 'GET /liman.js') {
       return gonder(res, 200, LIMAN_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+    }
+    if (yol === 'GET /roket.js') {
+      return gonder(res, 200, ROKET_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
     }
     if (yol === 'GET /kasa.js') {
       return gonder(res, 200, KASA_BETIGI, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })

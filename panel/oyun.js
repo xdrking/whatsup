@@ -458,7 +458,7 @@
     const form = olay.target
     if (!(form instanceof HTMLFormElement)) return
     const yol = new URL(form.action).pathname
-    if (!yol.startsWith('/oyun/') || form.hasAttribute('data-liman')) return
+    if (!yol.startsWith('/oyun/') || form.hasAttribute('data-liman') || form.hasAttribute('data-roket')) return
     olay.preventDefault()
     if (document.body.classList.contains('bekliyor')) return
 
