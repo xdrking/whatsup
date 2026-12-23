@@ -1,4 +1,5 @@
 // 3D NFT serisinin görsellerini üretir: `node scripts/nft3d.js [ad]` → lib/nft3d/<ad>.png (saydam zemin).
+// `node scripts/nft3d.js opus hareket` hareketli sürümü üretir (.mp4 ve .webp).
 // Küçük bir ışın izleyicidir (mesafe fonksiyonları); bot ve panel yalnızca hazır PNG'yi okur, burada çizim yapmaz.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
@@ -44,129 +45,181 @@ const dugum = Array.from({ length: 150 }, (_, i) => {
   return [(sin(a) + 2 * sin(2 * a)) * 0.34, (cos(a) - 2 * cos(2 * a)) * 0.34, -sin(3 * a) * 0.36]
 })
 
-// Yarım heykel: başın solu krom, sağı küplerden kurulu ve küpler kopup uçuyor. `ZAMAN` 0-1 arası döner, sonu başına bağlanır.
-let ZAMAN = 0
 const zar = (n) => { const k = sin(n * 127.1 + 311.7) * 43758.5453; return k - Math.floor(k) }
-const KUP = 0.15
-const oyuk = (g, s, k) => -kaynas(-g, s, k)
 
-function bas(x, y, z) {
-  const ax = abs(x)
-  let g = kaynas(elips(x, y - 0.4, z + 0.1, 0.62, 0.62, 0.7), elips(x, y - 0.02, z - 0.1, 0.47, 0.64, 0.52), 0.2)
-  g = kaynas(g, elips(x, y + 0.52, z - 0.32, 0.2, 0.14, 0.2), 0.2)
-  g = oyuk(g, elips(ax - 0.215, y - 0.13, z - 0.66, 0.17, 0.12, 0.17), 0.12)
-  g = kaynas(g, elips(ax - 0.33, y + 0.08, z - 0.4, 0.14, 0.1, 0.14), 0.16)
-  g = kaynas(g, kol(x, y, z, [0, 0.2, 0.56], [0, -0.1, 0.7], 0.045, 0.075), 0.09)
-  g = kaynas(g, elips(ax - 0.05, y + 0.13, z - 0.63, 0.055, 0.045, 0.06), 0.05)
-  g = kaynas(g, elips(x, y + 0.285, z - 0.555, 0.15, 0.035, 0.07), 0.04)
-  g = kaynas(g, elips(x, y + 0.355, z - 0.545, 0.12, 0.04, 0.07), 0.04)
-  return kaynas(g, kol(x, y, z, [0, -0.4, -0.12], [0, -1.3, -0.16], 0.27, 0.3), 0.14)
+// Kendini çizen robot (Opus 5.6): tuvaldeki resim sahnenin kendisidir, kamera içine girer ve döngü başa bağlanır.
+// `ZAMAN` 0-1 arası döner. Tuval kameraya dik bir karedir: yaklaşınca ekranı tam doldurur.
+let ZAMAN = 0
+const TUVAL = { x: 0.66, y: 0.36, boy: 1.7 }
+const UZAK = 6 // kameranın baştaki uzaklığı
+const GENIS = 4 // o uzaklıkta görünen genişlik
+const YAKINLIK = TUVAL.boy / GENIS
+
+/** `an` 0'da bütün oda, 1'de yalnızca tuval görünür; yakınlaşma hızı sabit olduğu için dönüş yeri belli olmaz. */
+const kamera = (an) => {
+  const k = YAKINLIK ** an
+  const pay = (1 - k) / (1 - YAKINLIK)
+  return { goz: [TUVAL.x * pay, TUVAL.y * pay, UZAK * k], genis: GENIS * k }
 }
 
-const kupRengi = (ton) => karRenk([1, 0.2, 0.06], ton > 0.5 ? [1, 0.52, 0.06] : [0.75, 0.06, 0.6], abs(ton - 0.5) * 1.7)
+const TURUNCU = { renk: [0.95, 0.3, 0.1], metal: 0.22 }
+const KREM = { renk: [1, 0.93, 0.82], metal: 0.14 }
+const BERE = { renk: [0.75, 0.03, 0.2], metal: 0.02 }
+const AHSAP = { renk: [0.5, 0.24, 0.1], metal: 0.08 }
+const KROM = { renk: [0.8, 0.86, 1], metal: 1, yanar: 0.5 }
+const ISIK_GOZ = isik([0.05, 0.85, 1])
+const TUVAL_BOYASI = { ...isik([0.35, 0.4, 0.6]), tuval: true }
+const BOYALAR = [[1, 0.15, 0.2], [1, 0.65, 0.05], [0.1, 0.85, 0.45], [0.1, 0.5, 1], [0.7, 0.2, 1]].map((renk) => ({ renk, metal: 0.25 }))
+const AMPUL = [isik([1, 0.75, 0.25]), isik([1, 0.35, 0.5]), isik([0.2, 0.95, 0.8])]
 
-// Hangi küp var: başın yüzeyine yakın hücreler; sağa ve yukarı gittikçe seyrelir.
-const KUPLER = new Array(12 * 32 * 32)
-const kupNo = (i, j, k) => ((i + 1) * 32 + j + 16) * 32 + k + 16
-for (let i = 0; i < 7; i++) for (let j = -9; j < 9; j++) for (let k = -7; k < 8; k++) {
-  const [x, y, z] = [(i + 0.5) * KUP, (j + 0.5) * KUP, (k + 0.5) * KUP]
-  const d = bas(x, y, z)
-  const sans = zar(i * 31 + j * 7 + k * 101)
-  if (d > 0.02 || d < -0.2 || y < -1.05 || sans < max(0, x - 0.2) * 0.55 + max(0, y - 0.35) * 0.35) continue
-  const goz = hypot(x - 0.215, y - 0.13, (z - 0.55) * 0.6) < 0.12
-  KUPLER[kupNo(i, j, k)] = { yari: KUP * (0.42 - 0.1 * zar(i + j * 13 + k * 57)), boya: goz ? isik([1, 0.55, 0.08]) : { renk: kupRengi(zar(i * 3 + j * 17 + k)), metal: 0.35 } }
-}
-// Kopan küpler: başın sağından çıkıp küçülerek uzaklaşır.
-const KOPAN = Array.from({ length: 17 }, (_, i) => {
-  const a = -0.9 + 2.3 * zar(i + 1)
-  const b = -1 + 2.2 * zar(i + 40)
-  return { yon: birim([0.75 + 0.3 * zar(i + 7), sin(a) * 0.9 + 0.12, b * 0.6]), faz: i / 17, boy: 0.05 + 0.04 * zar(i + 90), boya: zar(i + 5) > 0.6 ? isik([1, 0.42, 0.06]) : { renk: kupRengi(zar(i + 5)), metal: 0.35 } }
-})
-
-const kup3 = (a, b, c, r) => {
-  const enBuyuk = a > b ? (a > c ? a : c) : b > c ? b : c
-  if (enBuyuk <= 0) return enBuyuk - r
-  const [p, q, s] = [a > 0 ? a : 0, b > 0 ? b : 0, c > 0 ? c : 0]
-  return sqrt(p * p + q * q + s * s) - r
-}
-
-function kupler(x, y, z, d) {
-  if (d > 0.3 || x < -0.2) return [max(d - 0.17, -0.02 - x, 0.02), null]
-  let en = KUP * 0.95
-  let bulunan = null
-  const i = Math.floor(x / KUP)
-  const j = Math.floor(y / KUP)
-  const k = Math.floor(z / KUP)
-  for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (let c = k - 1; c <= k + 1; c++) {
-    const kup = a < 0 ? null : KUPLER[kupNo(a, b, c)]
-    if (!kup) continue
-    const ic = kup.yari - 0.012
-    const u = kup3(abs(x - (a + 0.5) * KUP) - ic, abs(y - (b + 0.5) * KUP) - ic, abs(z - (c + 0.5) * KUP) - ic, 0.012)
-    if (u < en) [en, bulunan] = [u, kup]
+// Robotun pozu karede sabittir, bir kez hesaplanır.
+let pozAni = -1
+let poz
+function robotPozu() {
+  if (pozAni === ZAMAN) return poz
+  pozAni = ZAMAN
+  const z = ZAMAN
+  const boyar = yumusak(0.04, 0.17, z) * (1 - yumusak(0.5, 0.64, z))
+  const vurus = 2 * PI * z * 5
+  const el = [
+    kar(-0.52, 0.3 + 0.2 * sin(vurus * 0.4), boyar),
+    kar(-0.28, -0.24 + 0.14 * sin(vurus), boyar) + 0.03 * sin(2 * PI * z),
+    kar(0.95, 0.42, boyar),
+  ]
+  const kirp = min(...[0.1, 0.36, 0.7, 0.96].map((a) => yumusak(0.008, 0.028, abs(z - a))))
+  const don = kar(-0.02, 1.05, boyar)
+  poz = {
+    el, kirp, mutlu: z > 0.7 && z < 0.96,
+    uc: [el[0] + 0.1, el[1] + kar(0.3, 0.1, boyar), el[2] - kar(0.1, 0.38, boyar)],
+    sap: [el[0] - 0.05, el[1] - kar(0.16, 0.06, boyar), el[2] + 0.1],
+    boya: BOYALAR[Math.floor(z * 10) % 5],
+    c: cos(don), s: sin(don), egik: 0.07 * sin(2 * PI * z * 2), zipla: 0.025 * sin(2 * PI * z * 2),
   }
-  return [en, bulunan]
+  return poz
 }
 
-// Karede sabit duran konumlar bir kez hesaplanır.
-let kopanAni = -1
-let kopanlar = []
-function anlikKopan() {
-  if (kopanAni === ZAMAN) return kopanlar
-  kopanAni = ZAMAN
-  kopanlar = KOPAN.map((k) => {
-    const u = (k.faz + ZAMAN) % 1
-    const r = 0.45 + u * 0.95
-    return { x: k.yon[0] * r, y: 0.2 + k.yon[1] * r, z: k.yon[2] * r, b: k.boy * min(1, u * 6) * (1 - u) ** 0.7, c: cos(u * PI), s: sin(u * PI), boya: k.boya }
-  })
-  for (let i = 0; i < 6; i++) {
-    const a = ((i + ZAMAN) / 6) * 2 * PI
-    kopanlar.push({ x: cos(a) * 1.12, y: -0.55 + sin(a) * 0.14, z: sin(a) * 1.12, b: 0.034, c: 1, s: 0, boya: i % 2 ? ISIK_YESIL : ISIK_IC })
+const ROBOT = [-1.02, 0, 0.6]
+function robot(X, Y, Z) {
+  const p = robotPozu()
+  const [x, y, z] = [X - ROBOT[0], Y - p.zipla, Z - ROBOT[2]]
+  let en = 9
+  let boya = KREM
+  const dene = (u, b) => { if (u < en) { en = u; boya = b } }
+  // Gövde ve bacaklar
+  dene(kaynas(elips(x, y + 0.78, z, 0.4, 0.46, 0.36), elips(x, y + 0.42, z, 0.26, 0.2, 0.24), 0.12), TURUNCU)
+  dene(kol(abs(x), Y, z, [0.18, -1.15, 0], [0.19, -1.6, 0.03], 0.085), SIYAH)
+  dene(elips(abs(x) - 0.2, Y + 1.63, z - 0.09, 0.16, 0.12, 0.24), KREM)
+  dene(elips(x, y + 0.72, z - 0.34, 0.11, 0.11, 0.05), ISIK_GOZ)
+  dene(simit(x, z - 0.345, y + 0.72, 0.125, 0.022), ALTIN)
+  // Baş: kendi ekseninde döner
+  const [a, b, c] = [x * p.c - z * p.s, y - 0.12 - x * p.egik, z * p.c + x * p.s]
+  const ax = abs(a)
+  dene(kutu(a, b, c, 0.34, 0.24, 0.24, 0.15), KREM)
+  dene(kutu(a, b + 0.02, c - 0.37, 0.29, 0.18, 0.005, 0.06), SIYAH)
+  if (p.mutlu) dene(max(simit(ax - 0.16, c - 0.44, b - 0.0, 0.075, 0.024), -(b - 0.0)), ISIK_GOZ)
+  else dene(elips(ax - 0.16, b - 0.03, c - 0.435, 0.062, 0.012 + 0.085 * p.kirp, 0.022), ISIK_GOZ)
+  dene(max(simit(a, c - 0.44, b + 0.09, 0.06, 0.014), b + 0.105), ISIK_GOZ)
+  dene(hypot(max(abs(ax - 0.52) - 0.03, 0), max(hypot(b, c) - 0.1, 0)) - 0.025, ALTIN)
+  const [ba, bb] = [a * 0.97 + (b - 0.42) * 0.24, (b - 0.42) * 0.97 - a * 0.24]
+  dene(kaynas(elips(ba + 0.05, bb - 0.05, c, 0.47, 0.15, 0.43), kol(ba, bb, c, [0, 0.15, 0], [0.03, 0.27, 0], 0.035, 0.028), 0.06), BERE)
+  // Kollar, fırça ve palet
+  dene(kol(X, Y, Z, [-0.72, -0.55, 0.68], [(p.el[0] - 0.72) / 2 - 0.02, (p.el[1] - 0.55) / 2 - 0.16, (p.el[2] + 0.68) / 2 + 0.06], 0.07), SIYAH)
+  dene(kol(X, Y, Z, [(p.el[0] - 0.72) / 2 - 0.02, (p.el[1] - 0.55) / 2 - 0.16, (p.el[2] + 0.68) / 2 + 0.06], p.el, 0.07), SIYAH)
+  dene(kure(X - p.el[0], Y - p.el[1], Z - p.el[2], 0.105), KREM)
+  dene(kol(X, Y, Z, p.sap, p.uc, 0.022, 0.026), ALTIN)
+  dene(kure(X - p.uc[0], Y - p.uc[1], Z - p.uc[2], 0.05), p.boya)
+  dene(kol(X, Y, Z, [-1.32, -0.55, 0.68], [-1.5, -0.8, 0.95], 0.07), SIYAH)
+  dene(kure(X + 1.48, Y + 0.8, Z - 1, 0.105), KREM)
+  const [u, v, w] = [X + 1.42, (Y + 0.7) * 0.75 - (Z - 1.12) * 0.66, (Z - 1.12) * 0.75 + (Y + 0.7) * 0.66]
+  dene(max(hypot(u / 1.25, v) - 0.23, abs(w) - 0.018) * 0.8, AHSAP)
+  for (let i = 0; i < 5; i++) { // 5 boya, duvarda 6 ampul: 5.6
+    const k = 0.35 + i * 1.15
+    dene(elips(u - 0.2 * cos(k), v - 0.15 * sin(k), w - 0.02, 0.05, 0.05, 0.035), BOYALAR[i])
   }
-  return kopanlar
+  return [en * 0.92, boya]
 }
 
-const KROM = { renk: [0.82, 0.87, 1], metal: 1, yanar: 0.4 }
-const ISIK_IC = isik([1, 0.4, 0.06])
-const ISIK_GOZ = isik([0.04, 0.75, 1])
-const ISIK_YESIL = isik([0.05, 0.9, 0.6])
+function sehpa(X, Y, Z) {
+  const [x, y] = [X - TUVAL.x, Y - TUVAL.y]
+  const y2 = TUVAL.boy / 2
+  const tuval = kutu(x, y, Z + 0.04, y2, y2, 0.04, 0)
+  const cita = max(abs(max(abs(x), abs(y)) - y2 - 0.055) - 0.055, abs(Z + 0.01) - 0.06)
+  let ayak = kol(abs(x), Y, Z, [0.25, 1.3, -0.14], [0.72, -1.72, -0.02], 0.045)
+  ayak = min(ayak, kol(x, Y, Z, [0, 1.3, -0.16], [0, -1.72, -1.1], 0.045), kutu(x, Y + 0.66, Z - 0.02, 0.8, 0.02, 0.09, 0.02))
+  return enYakin([tuval, TUVAL_BOYASI], [cita, ALTIN], [ayak, AHSAP])
+}
+
+const DUVAR = -1.7
+const ZEMIN = -1.74
+const HALI_R = (x, z) => hypot(x + 0.3, (z - 0.4) * 1.3)
+// `renkli`: rengi yere göre değişen yüzey; renk yalnızca boyanırken hesaplanır.
+const DUVAR_BOYASI = {
+  metal: 0,
+  renkli(x, y, z) {
+    const zemin = karRenk([0.05, 0.3, 0.42], [0.2, 0.1, 0.42], kis(y * 0.3 + 0.45))
+    const parilti = 1.5 * exp(-3.2 * max(0, neon(x, y, z)))
+    return [zemin[0] + parilti, zemin[1] + parilti * 0.32, zemin[2] + parilti * 0.12]
+  },
+}
+const TAHTA = {
+  metal: 0.2,
+  renkli(x) {
+    const no = x / 0.42
+    return abs(no - Math.round(no)) < 0.02 ? [0.08, 0.03, 0.05] : karRenk([0.4, 0.17, 0.12], [0.5, 0.24, 0.15], zar(Math.floor(no) + 9))
+  },
+}
+const HALI = { metal: 0, renkli: (x, y, z) => (HALI_R(x, z) > 1.4 ? [1, 0.7, 0.25] : [0.1, 0.45, 0.45]) }
+
+/** Duvardaki neon "5.6". */
+const NEON = isik([1, 0.3, 0.1])
+const BES = [[0.2, 0.36], [-0.17, 0.36], [-0.2, 0.05]] // 5'in köşeleri, sonra karnının yayı
+for (let i = 0; i <= 10; i++) { const a = 2.3 - i * 0.46; BES.push([-0.03 + 0.23 * cos(a), -0.12 + 0.23 * sin(a)]) }
+function neon(X, Y, Z) {
+  const [x, y, z] = [X + 1.45, Y - 1.62, Z - DUVAR - 0.1]
+  const cizgi = (u, a, b) => kol(u, y, z, [...a, 0], [...b, 0], 0.035)
+  let en = min(hypot(x, y + 0.32, z) - 0.06, hypot(hypot(x - 0.42, y + 0.12) - 0.23, z) - 0.035, cizgi(x - 0.42, [-0.22, -0.06], [0.1, 0.4]))
+  for (let i = 1; i < BES.length; i++) en = min(en, cizgi(x + 0.42, BES[i - 1], BES[i]))
+  return en
+}
+
+function oda(x, y, z) {
+  let sonuc = [z - DUVAR, DUVAR_BOYASI]
+  if (y - ZEMIN < sonuc[0]) sonuc = [y - ZEMIN, TAHTA]
+  const hali = max(HALI_R(x, z) - 1.55, y - ZEMIN - 0.03) * 0.75
+  return hali < sonuc[0] ? [hali, HALI] : sonuc
+}
+
+const ampulYeri = (i) => [-2.1 + i * 0.86, 2.36 - 0.16 * sin((i + 0.5) * 1.9) ** 2, DUVAR + 0.45]
 
 const SAHNELER = {
   opus: {
-    genis: 2.9,
-    kare: 48,
-    don: () => [0.06, -0.08 + 0.42 * sin(2 * PI * ZAMAN)],
+    kare: 64,
     harita(x, y, z) {
-      // Başın kutusunun dışındaysa başa hiç bakılmaz: ışınların çoğu boşluktan geçer.
-      const uzak = kutu(x, y + 0.13, z + 0.02, 0.72, 1.2, 0.85, 0)
-      let en = 9
-      let boya = KROM
-      if (uzak > 0.12) en = uzak
-      else {
-        const d = bas(x, y, z)
-        en = max(d, x - 0.02 - 0.03 * sin(y * 9), -1.15 - y) * 0.85
-        const [ku, kup] = kupler(x, y, z, d)
-        if (ku < en) { en = ku; boya = kup?.boya ?? ISIK_IC }
-        // İçerideki ışık küplerin arasından sızar.
-        const ic = max(elips(x - 0.1, y - 0.3, z + 0.02, 0.33, 0.42, 0.4), 0.05 - x)
-        if (ic < en) { en = ic; boya = ISIK_IC }
-        const goz = max(elips(x + 0.215, y - 0.13, z - 0.5, 0.115, 0.1, 0.1), x)
-        if (goz < en) { en = goz; boya = ISIK_GOZ }
-        const kulak = hypot(max(abs(x + 0.6) - 0.05, 0), max(hypot(y - 0.2, z + 0.08) - 0.14, 0)) - 0.03
-        if (kulak < en) { en = kulak; boya = ALTIN }
-        // 5 halka ve çevrede 6 ışık: 5.6
-        if (y < -0.5) for (let i = 0; i < 5; i++) {
-          const u = simit(x, y + 0.72 + i * 0.105, z + 0.14, 0.31 + i * 0.012, 0.03)
-          if (u < en) { en = u; boya = ALTIN }
+      let en = oda(x, y, z)
+      // Uzaktaki parçalara tek tek bakılmaz, kutularının uzaklığı yeter.
+      const parca = (kaba, ciz) => {
+        if (kaba >= en[0]) return
+        const u = kaba > 0.3 ? [kaba, KREM] : ciz(x, y, z)
+        if (u[0] < en[0]) en = u
+      }
+      parca(kutu(x + 0.55, y + 0.5, z - 0.65, 1.35, 1.28, 0.68, 0), robot)
+      parca(kutu(x - TUVAL.x, y + 0.2, z + 0.5, 1, 1.6, 0.72, 0), sehpa)
+      parca(kutu(x + 1.45, y - 1.62, z - DUVAR - 0.1, 0.75, 0.5, 0.05, 0), (a, b, c) => [neon(a, b, c), NEON])
+      const kediBoyu = 0.3
+      parca(kure(x - 1.5, y + 1.42, z - 0.75, 0.46), (a, b, c) => {
+        const [d, boya] = SAHNELER.kedi.harita(((a - 1.5) * 0.85 + (c - 0.75) * 0.5) / kediBoyu, (b + 1.4) / kediBoyu, ((c - 0.75) * 0.85 - (a - 1.5) * 0.5) / kediBoyu)
+        return [d * kediBoyu, boya]
+      })
+      for (let i = 0; i < 6; i++) {
+        const [a, b, c] = ampulYeri(i)
+        const d = kure(x - a, y - b, z - c, 0.085)
+        if (d < en[0]) en = [d, AMPUL[i % 3]]
+        if (i && d < 0.9) {
+          const kablo = kol(x, y, z, ampulYeri(i - 1), [a, b, c], 0.012)
+          if (kablo < en[0]) en = [kablo, SIYAH]
         }
       }
-      for (const k of anlikKopan()) {
-        const [px, py, pz] = [x - k.x, y - k.y, z - k.z]
-        const kaba = sqrt(px * px + py * py + pz * pz) - 0.17
-        if (kaba >= en) continue
-        const u = kaba > 0.08 ? kaba : kup3(abs(px * k.c - py * k.s) - k.b, abs(px * k.s + py * k.c) - k.b, abs(pz) - k.b, 0.008)
-        if (u < en) { en = u; boya = k.boya }
-      }
-      return [en, boya]
+      return en
     },
   },
   kedi: {
@@ -275,7 +328,8 @@ function ortam([x, y, z]) {
   return [r[0] + ust + sag * 1.1 + sol * 0.1, r[1] + ust + sag * 0.35 + sol * 0.75, r[2] + ust + sag * 0.9 + sol * 1.1]
 }
 
-function ciz(sahne) {
+/** Işın izler; `kam` verilirse sahnenin içinden bakar ve tuvale düşen pikselleri `bosluk`'ta ayrıca döner. */
+function ciz(sahne, kam) {
   const { harita } = sahne
   const mesafe = (p) => harita(p[0], p[1], p[2])[0]
   const ileri = (o, y, k) => [o[0] + y[0] * k, o[1] + y[1] * k, o[2] + y[2] * k]
@@ -294,11 +348,11 @@ function ciz(sahne) {
   }
   const golge = (p, y) => {
     let [k, g] = [0.03, 1]
-    for (let i = 0; i < 28 && k < 2.5; i++) {
+    for (let i = 0; i < (kam ? 60 : 28) && k < 2.5; i++) {
       const d = mesafe(ileri(p, y, k))
       if (d < 0.001) return 0
       g = min(g, (10 * d) / k)
-      k += max(d, 0.02)
+      k += max(kam ? d * 0.7 : d, 0.02)
     }
     return g
   }
@@ -318,9 +372,9 @@ function ciz(sahne) {
     const yuz = kis(-carp(n, bakis))
     const kenar = (1 - yuz) ** 4
     const yan = birim(ileri(bakis, n, -2 * carp(n, bakis)))
-    let renk = m.renk
+    let renk = m.renkli ? m.renkli(...p) : m.renk
     if (m.yanar) renk = karRenk(renk, hsl(yuz * 1.1 + p[1] * 0.35, 0.62), m.yanar)
-    const vurus = derin ? null : yuru(dis, yan, 4, 60)
+    const vurus = derin || m.metal < 0.1 ? null : yuru(dis, yan, 4, 60)
     const yansi = vurus === null ? ortam(yan) : boya(ileri(dis, yan, vurus), yan, 1)
     const parlak = max(0, carp(yan, ISIK)) ** 60 * (anaIsik > 0 ? 1.3 : 0)
     const dagilan = (1 - m.metal * 0.75) * (0.24 * kapali + 0.95 * anaIsik + 0.28 * max(0, carp(n, DOLGU)))
@@ -330,13 +384,15 @@ function ciz(sahne) {
       + parlak + (m.hale ? m.hale[i] * kenar * 0.9 : 0))
   }
 
-  const [ex, ey] = typeof sahne.don === 'function' ? sahne.don() : sahne.don
+  const [ex, ey] = sahne.don ?? [0, 0]
   const dondur = ([x, y, z]) => {
     const [y1, z1] = [y * cos(ex) + z * sin(ex), z * cos(ex) - y * sin(ex)]
     return [x * cos(ey) + z1 * sin(ey), y1, z1 * cos(ey) - x * sin(ey)]
   }
-  const genis = sahne.genis ?? 2.72 // sahnenin kareye sığan genişliği
-  const goz = dondur([0, 0, 5.2])
+  const genis = kam?.genis ?? sahne.genis ?? 2.72 // sahnenin kareye sığan genişliği
+  const goz = kam?.goz ?? dondur([0, 0, 5.2])
+  const [derinlik, bas, son] = kam ? [goz[2], max(0.2, goz[2] - 1.7), 9] : [5.2, 3, 4.6]
+  const bosluk = kam && new Float32Array(BOY * BOY)
   const cikti = Buffer.alloc(BOY * BOY * 4)
   for (let py = 0; py < BOY; py++) {
     for (let px = 0; px < BOY; px++) {
@@ -344,10 +400,12 @@ function ciz(sahne) {
       for (let o = 0; o < ORNEK * ORNEK; o++) {
         const sx = ((px + ((o % ORNEK) + 0.5) / ORNEK) / BOY - 0.5) * genis
         const sy = (0.5 - (py + (Math.floor(o / ORNEK) + 0.5) / ORNEK) / BOY) * genis
-        const yon = birim(dondur([sx, sy, -5.2]))
-        const k = yuru(ileri(goz, yon, 3), yon, 4.6)
+        const yon = birim(dondur([sx, sy, -derinlik]))
+        const k = yuru(ileri(goz, yon, bas), yon, son)
         if (k === null) continue
-        const r = boya(ileri(goz, yon, 3 + k), yon, 0)
+        const p = ileri(goz, yon, bas + k)
+        if (kam && harita(...p)[1].tuval) { bosluk[py * BOY + px] += 1 / ORNEK ** 2; continue }
+        const r = boya(p, yon, 0)
         for (let i = 0; i < 3; i++) t[i] += (1 - exp(-1.55 * r[i])) ** (1 / 1.75)
         t[3]++
       }
@@ -357,10 +415,51 @@ function ciz(sahne) {
       cikti[j + 3] = (t[3] / (ORNEK * ORNEK)) * 255
     }
   }
-  return cikti
+  return kam ? { cikti, bosluk } : cikti
 }
 
-const png = (ad) => sharp(ciz(SAHNELER[ad]), { raw: { width: BOY, height: BOY, channels: 4 } }).png({ compressionLevel: 9 })
+/** Tuvaldeki boşluğa `resim`'i yerleştirir, opak RGB döner. */
+async function tuvaleKoy({ cikti, bosluk }, kam, resim) {
+  const kenar = min(BOY, Math.round((TUVAL.boy / kam.genis) * BOY))
+  const kucuk = await sharp(resim, { raw: { width: BOY, height: BOY, channels: 3 } }).resize(kenar, kenar).raw().toBuffer()
+  const sonuc = Buffer.alloc(BOY * BOY * 3)
+  const yer = (piksel, merkez, yon) => merkez + yon * ((piksel + 0.5) / BOY - 0.5) * kam.genis
+  const olcek = (u) => kis(u * kenar - 0.5, 0, kenar - 1)
+  for (let py = 0; py < BOY; py++) for (let px = 0; px < BOY; px++) {
+    const i = py * BOY + px
+    const w = bosluk[i]
+    const dolu = cikti[i * 4 + 3] / 255
+    let ic = [0, 0, 0]
+    if (w) {
+      const a = olcek((yer(px, kam.goz[0], 1) - TUVAL.x) / TUVAL.boy + 0.5)
+      const b = olcek(0.5 - (yer(py, kam.goz[1], -1) - TUVAL.y) / TUVAL.boy)
+      const [x0, y0] = [Math.floor(a), Math.floor(b)]
+      const [x1, y1] = [min(x0 + 1, kenar - 1), min(y0 + 1, kenar - 1)]
+      const al = (x, y, k) => kucuk[(y * kenar + x) * 3 + k]
+      ic = ic.map((_, k) => kar(kar(al(x0, y0, k), al(x1, y0, k), a - x0), kar(al(x0, y1, k), al(x1, y1, k), a - x0), b - y0))
+    }
+    for (let k = 0; k < 3; k++) sonuc[i * 3 + k] = cikti[i * 4 + k] * dolu + ic[k] * w
+  }
+  return sonuc
+}
+
+/** Kendini çizen sahnenin `ZAMAN` anındaki karesi: tuvalde odanın o anki hali, onun tuvalinde yine oda… */
+async function icIce(sahne) {
+  const uzaktan = kamera(0)
+  const odaResmi = ciz(sahne, uzaktan)
+  let resim = Buffer.alloc(BOY * BOY * 3, 60)
+  for (let i = 0; i < 7; i++) resim = await tuvaleKoy(odaResmi, uzaktan, resim)
+  if (!ZAMAN) return resim
+  const yakin = kamera(ZAMAN)
+  return tuvaleKoy(ciz(sahne, yakin), yakin, resim)
+}
+
+const RAW = (channels) => ({ raw: { width: BOY, height: BOY, channels } })
+async function png(ad) {
+  if (ad !== 'opus') return sharp(ciz(SAHNELER[ad]), RAW(4)).png({ compressionLevel: 9 })
+  const yuvarlak = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${BOY}" height="${BOY}"><rect width="${BOY}" height="${BOY}" rx="${BOY * 0.05}"/></svg>`)
+  return sharp(await icIce(SAHNELER[ad]), RAW(3)).ensureAlpha().composite([{ input: yuvarlak, blend: 'dest-in' }]).png({ compressionLevel: 9 })
+}
 const klasor = fileURLToPath(new URL('../lib/nft3d/', import.meta.url))
 
 /** Hareketli sürüm: kareler iş parçacıklarında çizilir; WhatsApp için .mp4, panel için .webp. ffmpeg gerekir. */
@@ -381,18 +480,16 @@ async function hareketli(ad) {
 
 if (!isMainThread) {
   const { ad, sira, n, gecici } = workerData
-  const [a, b] = SAHNELER[ad].zemin ?? ['#2effc3', '#04122e'] // Hologram zemini (lib/nftResim.js:ZEMIN)
-  const zemin = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><defs><linearGradient id="z" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="480" height="480" fill="url(#z)"/></svg>`)
   for (let i = sira; i < SAHNELER[ad].kare; i += n) {
     ZAMAN = i / SAHNELER[ad].kare
-    await sharp(zemin).composite([{ input: await png(ad).toBuffer() }]).png().toFile(join(gecici, `${String(i).padStart(3, '0')}.png`))
+    await sharp(await icIce(SAHNELER[ad]), RAW(3)).png().toFile(join(gecici, `${String(i).padStart(3, '0')}.png`))
   }
 } else {
   mkdirSync(klasor, { recursive: true })
   const [istenen, kip] = process.argv.slice(2)
   for (const ad of istenen ? [istenen] : Object.keys(SAHNELER)) {
     if (kip === 'hareket') await hareketli(ad)
-    else await png(ad).toFile(`${klasor}${ad}.png`)
+    else await (await png(ad)).toFile(`${klasor}${ad}.png`)
     console.log(ad)
   }
 }

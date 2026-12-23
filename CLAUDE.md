@@ -2085,7 +2085,7 @@ Bot sahibinin isteği: 5 adet 3D NFT, kendi nadirliğiyle. `lib/nft.js:HOLOGRAM_
 
 Görseller hazır PNG'dir (`lib/nft3d/<uc>.png`, saydam zemin, depoya girer) ve SVG karta gömülür. `node scripts/nft3d.js [ad]` üretir: bağımlılığı olmayan küçük bir ışın izleyicidir, görsel başına yarım dakikayı bulabilir; bot ve panel hiç çalıştırmaz. Yeni 3D NFT = `SAHNELER`'e bir sahne, seriye bir satır.
 
-**#181 Opus 5.6** (bot sahibinin isteği: yapay zekanın bugünkü seviyesi) hareketlidir: başın yarısı krom heykel, yarısı kopup uçan küplerdir; 5 halka ve 6 ışık adındaki sayıdır. `hareketli: true` taşıyan NFT'yi `.nft <no>` GIF gibi oynayan `.mp4`, panel hareketli `.webp` ile gösterir; galeri ve satın alma kartı durağan `.png`'dir. `node scripts/nft3d.js opus hareket` ikisini üretir (48 kare, ffmpeg ister, birkaç dakika sürer).
+**#181 Opus 5.6** (bot sahibinin isteği: yapay zekanın bugünkü seviyesi) hareketli ve sonu gelmeyen bir döngüdür: ressam robot tuvale kendi odasını çizer, kamera tablonun içine girer, içeride aynı robot aynı tabloyu çiziyordur. Duvarda neon "5.6", palette 5 boya, tavanda 6 ampul vardır; odanın köşesindeki kedi #176'dır. Sahne opaktır; tuvaldeki resim aynı karenin kendisidir (`icIce`), kamera `YAKINLIK` üssüyle yaklaştığı için dönüş yeri görünmez. İlk hali (yarısı küp olan kafa) beğenilmedi, değişti. `hareketli: true` taşıyan NFT'yi `.nft <no>` GIF gibi oynayan `.mp4`, panel hareketli `.webp` ile gösterir; galeri ve satın alma kartı durağan `.png`'dir. `node scripts/nft3d.js opus hareket` ikisini üretir (64 kare, ffmpeg ister, 4 çekirdekte 20 dakikayı bulabilir).
 
 ## Elle Doğrulama
 
@@ -2329,4 +2329,4 @@ Görseller hazır PNG'dir (`lib/nft3d/<uc>.png`, saydam zemin, depoya girer) ve 
 223. İki ortak grubu olan üç kişi panelde farklı grup seçip Sisli Liman'ı açar, biri masa kurar → ötekilerde 1-2 sn içinde aynı lobi çıkar, kumarhane lobisindeki afiş "açık masa var" yazar; kuran öteki grubuna geçince yine aynı masada ve Başlat düğmesi onda; ortak grubu olmayan üye masayı görmez
 224. `.nft 146` → Van Kedisi (Efsane), `.nft 160` → Nazar Boncuğu (İlahi), `.nft 153` → altında COIN; panelde SulyMarket'te 146-175 kendi piksel görseliyle görünür
 225. `.nft 176` → Krom Kedi, 3D görsel, "Hologram" yazar; `.nft` ve paneldeki galeri 181 kutu, 176-180 yeşil kenarlı; panelde T9 ve T10 kasa içeriğinde Hologram NFT
-226. `.nft 181` → Opus 5.6 GIF gibi döner, altında notu; panelde SulyMarket'te de hareketli; `.nft al 181` durağan kart gönderir
+226. `.nft 181` → ressam robot GIF gibi oynar, kamera tablonun içine girer ve döngü takılmadan başa bağlanır, altında notu; panelde SulyMarket'te de hareketli; `.nft al 181` durağan kart gönderir
