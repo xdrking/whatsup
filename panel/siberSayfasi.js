@@ -4,6 +4,7 @@ import { hesapLink } from './oyunSayfalari.js'
 import { t, YEREL } from '../lib/dil.js'
 import { SIBER_URUNLER, siberUrun } from '../lib/siber.js'
 import { kalan, korumaAdi, tutarlar } from '../lib/siberMetin.js'
+import { urunKoduyla } from '../lib/sulymarket.js'
 import { sulyYaz } from '../lib/kripto.js'
 
 export function siberSayfasi(veri) {
@@ -27,6 +28,12 @@ export function siberSayfasi(veri) {
       ${islemFormu(chat, 'siber', 'siber-kullan', t('KULLAN', 'USE'), { token, urun: x.kod, ek: alan, soru })}
     </li>`
   }
+  const emp = m.envanter.find((x) => x.kod === 'emp' && x.adet > 0)
+  const empKarti = emp
+    ? h`<li class="mal"><strong>${urunKoduyla('emp').ad} ×${emp.adet}</strong><small>${urunKoduyla('emp').not}</small>
+      ${islemFormu(chat, 'siber', 'siber-emp', t('KULLAN', 'USE'), { token, urun: 'emp', ek: sec(t('Hedef', 'Target'), d.hedefler) })}
+    </li>`
+    : ''
   const onay = durum.bildirim?.onay
   const baslik = t('Siber Savaş', 'Cyber War')
   const envanter = m.envanter.filter((x) => x.adet > 0 && siberUrun(x.kod))
@@ -54,7 +61,7 @@ export function siberSayfasi(veri) {
       <div class="islemler">${islemFormu(chat, 'siber', 'siber-tara', t('🔎 Tara', '🔎 Scan'), { token })}</div>
     </section>
     <h2 class="km-baslik">${t('Envanter', 'Inventory')}</h2>
-    ${envanter.length ? h`<div class="karanlik"><ul class="mallar">${envanter.map(kullan)}</ul></div>` : h`<p class="not">${t('Envanter boş.', 'Inventory empty.')}</p>`}
+    ${envanter.length || emp ? h`<div class="karanlik"><ul class="mallar">${empKarti}${envanter.map(kullan)}</ul></div>` : h`<p class="not">${t('Envanter boş.', 'Inventory empty.')}</p>`}
     <section class="kart hesap-kart"><h2>${t('Saldırılarım · son 24 saat ve aktif', 'My attacks · last 24 hours and active')}</h2>
     ${d.giden.length ? '' : h`<p class="not">${t('Henüz yok.', 'None yet.')}</p>`}
     ${d.giden.map((x) => h`<p class="siber-kayit"><strong>${siberUrun(x.kod).ad} · ${x.ad}</strong><br>${new Date(x.bas).toLocaleString(YEREL, { timeZone: 'Europe/Istanbul' })} · ${x.son ? t('Bitti', 'Ended') : kalan(x.bitis)}<br>${tutarlar(x)}</p>`)}

@@ -1,7 +1,7 @@
 import { katliFiyat } from '../lib/sulymarket.js'
 import { siberUrun } from '../lib/siber.js'
 import { siberMetin } from '../lib/siberMetin.js'
-import { siberHedefler, siberKimlik, siberDurum, virusKullan, savunmaKullan, siberOdeme } from '../lib/stats.js'
+import { duvarYak, oyuncuAdi, siberHedefler, siberKimlik, siberDurum, virusKullan, savunmaKullan, siberOdeme } from '../lib/stats.js'
 import { tutarGecerli } from '../lib/sayi.js'
 // Panelin hesap bölümü: WhatsApp'ta komutla yapılan para işleri (banka, kredi, coin, günlük,
 // çalış, kira) buradan da yapılır. Kurallar kopyalanmaz, komutların çağırdığı `lib/stats.js`
@@ -27,7 +27,7 @@ import { kasaBul, odulMetni, serit } from '../lib/sandik.js'
 import { ayarDeger } from '../lib/ayarlar.js'
 import { botGonderisi, uyeler } from '../lib/sosyal.js'
 import { displayName } from '../lib/target.js'
-import { AZAMI_ADET, kutuMetni, urunKoduyla } from '../lib/sulymarket.js'
+import { AZAMI_ADET, empMetni, kutuMetni, urunKoduyla } from '../lib/sulymarket.js'
 import { HAZINE_YOK, hazineyiTani, miktarMetni } from './kumar.js'
 import { HEPSI, t, YEREL } from '../lib/dil.js'
 
@@ -68,6 +68,14 @@ const ISLEMLER = {
     const kim = {chatJid:chat,userJid:user,kod:urun,now}
     const sonuc = siberUrun(urun)?.tur==='virus' ? virusKullan({...kim,hedef:siberHedefler(chat).find(j=>siberKimlik(chat,j)===hedef),usd}) : savunmaKullan({...kim,tur:hedef})
     return (sonuc.engel ? hata : tamam)(siberMetin(sonuc))
+  },
+  // SulyMarket'in EMP'si (Faz 77) hedef istediği için burada kullanılır.
+  'siber-emp': ({ chat, user }, { hedef }, now) => {
+    const jid = siberHedefler(chat).find((j) => siberKimlik(chat, j) === hedef)
+    if (!jid) return hata(t('Hedef bulunamadı.', 'Target not found.'))
+    const s = duvarYak({ chatJid: chat, userJid: user, hedef: jid, now })
+    if (!s) return hata(KAPALI)
+    return (s.yakildi ? tamam : hata)(empMetni(s, oyuncuAdi(chat, jid)))
   },
   'siber-tara': ({chat,user},_,now) => {
     const d=siberDurum({chatJid:chat,userJid:user,tara:true,now})

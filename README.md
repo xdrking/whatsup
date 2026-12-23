@@ -666,7 +666,7 @@ Kasadan coin, Suly, unvan, NFT ve (T1-T5'te) kart çıkar. WhatsApp kumarında k
 | `.sulymarket` | Silah, hacker ve hizmetler, Suly bakiyen ve envanterin (kısa yol `.sm`). Bota özelden de yazılır |
 | `.sulymarket al 2 3` | 2 numaralı üründen 3 tane alır. Silah çetenin cephaneliğine girer |
 | `.sulymarket kullan firar` / `kullan çilingir @kişi` | Hapisten kaçar / birinin soygun kalkanını kırar |
-| `.sulymarket kullan emp @kişi` | Birinin güvenlik duvarını yakar |
+| `.sulymarket kullan emp <kimlik>` | Bota özelden: birinin güvenlik duvarını yakar. Panelde Siber Savaş'tan da kullanılır |
 | `.sulymarket kullan rüşvet` / `kullan pasaport` | Hakkındaki açık hack dosyalarını sildirir / ambargoyu kaldırır |
 | Hileli zar (`.sulymarket al 22`) | 2 saat tek elde biten kumarda kaybeden el %50 yeniden atılır, panelde de |
 | `.sulymarket kullan casus <kimlik>` (özelden) | Hedefin cüzdanını, bankasını, coinini, Suly'sini ve korumalarını raporlar |

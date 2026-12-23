@@ -12,7 +12,7 @@ import {
   rusvetVer, sahteIhbar,
 } from '../lib/stats.js'
 import {
-  AZAMI_ADET, IHBAR_SAATI, katliFiyat, KORSAN_AZAMI, kutuMetni, MANTIK_YUZDE, URUNLER, urunKoduyla, urunNotu, ZAR_SANSI,
+  AZAMI_ADET, empMetni, IHBAR_SAATI, katliFiyat, KORSAN_AZAMI, kutuMetni, MANTIK_YUZDE, URUNLER, urunKoduyla, urunNotu, ZAR_SANSI,
 } from '../lib/sulymarket.js'
 import { displayName, mentionOf, resolveTargets } from '../lib/target.js'
 import { trLower } from '../lib/turkishWords.js'
@@ -206,17 +206,12 @@ async function kullan({ sock, msg, args, text, from, parsed, yaz, b }) {
     return yaz(t(`🗝️ ${mentionOf(uye)} kişisinin kalkanı kırıldı!`, `🗝️ ${mentionOf(uye)}\'s shield was broken!`), [uye])
   }
 
-  if (['emp'].includes(ad)) {
-    const metadata = await requireGroupMetadata({ sock, msg, from, parsed })
-    if (!metadata) return
-    const [hedef] = resolveTargets(parsed)
-    const uye = hedef && uyeKimligiBul(metadata, hedef)
-    if (!uye) return yaz(t('Kullanım: `.sulymarket kullan emp @kişi`', 'Usage: `.sulymarket use emp @user`'))
-    const s = duvarYak({ ...b, hedef: uye })
-    if (!s) return yaz(KAPALI)
-    if (s.duvarYok) return yaz(t('⚡ Bu kişinin güvenlik duvarı yok, EMP harcanmadı.', '⚡ This person has no firewall, the EMP wasn\'t used.'))
-    if (s.yok) return yaz(t('⚡ EMP bomban yok. `.sulymarket`', '⚡ You have no EMP bomb. `.sulymarket`'))
-    return yaz(t(`⚡ ${mentionOf(uye)} kişisinin güvenlik duvarı yandı!`, `⚡ ${mentionOf(uye)}\'s firewall was fried!`), [uye])
+  if (ad === 'emp') {
+    if (parsed.isGroup) return yaz(OZELDEN(t('.sulymarket kullan emp <kimlik>', '.sulymarket use emp <id>')))
+    const hedef = await ozelHedef({ sock, args, yaz, b, ornek: t('.sulymarket kullan emp 905551234567', '.sulymarket use emp 905551234567') })
+    if (!hedef) return
+    const s = duvarYak({ ...b, hedef })
+    return yaz(s ? empMetni(s, displayName(hedef)) : KAPALI)
   }
 
   if (['rüşvet', 'rusvet'].includes(ad)) {
@@ -242,7 +237,7 @@ async function kullan({ sock, msg, args, text, from, parsed, yaz, b }) {
     return yaz(t(`🎭 Maske takıldı, ${sureYaz(s.bitis - Date.now())} sürer. Bota *özelden* \`.soygun <kimlik>\` yaz, adın görünmez.`, `🎭 Mask on for ${sureYaz(s.bitis - Date.now())}. DM the bot \`.rob <id>\`, your name stays hidden.`))
   }
 
-  return yaz(t('Kullanım: `.sulymarket kullan firar|kimlik|rüşvet|pasaport`  •  `kullan çilingir|emp|ihbar @kişi`  •  özelden: `kullan casus|mantık <kimlik>`, `kullan korsan <mesaj>`', 'Usage: `.sulymarket use escape|id|bribe|passport`  •  `use lockpick|emp|tip @user`  •  in private: `use spy|logic <id>`, `use pirate <message>`'))
+  return yaz(t('Kullanım: `.sulymarket kullan firar|kimlik|rüşvet|pasaport`  •  `kullan çilingir|ihbar @kişi`  •  özelden: `kullan casus|mantık|emp <kimlik>`, `kullan korsan <mesaj>`', 'Usage: `.sulymarket use escape|id|bribe|passport`  •  `use lockpick|tip @user`  •  in private: `use spy|logic|emp <id>`, `use pirate <message>`'))
 }
 
 export default {
@@ -250,7 +245,7 @@ export default {
   aliases: ['sm', 'karaborsa', 'darkweb'],
   en: 'sulymarket',
   description: t('Suly ile kara borsa: çeteye silah, hacker, VPN, firar planı', 'Black market with Suly: weapons for your gang, hackers, VPN, escape plans'),
-  usage: t('.sulymarket  —  .sulymarket al <no> [adet]  —  .sulymarket kullan firar|kimlik|rüşvet|pasaport  —  .sulymarket kullan çilingir|emp|ihbar @kişi  —  özelden: kullan casus|mantık <kimlik>, kullan korsan <mesaj>', '.sulymarket  —  .sulymarket buy <no> [amount]  —  .sulymarket use escape|id|bribe|passport  —  .sulymarket use lockpick|emp|tip @user  —  in private: use spy|logic <id>, use pirate <message>'),
+  usage: t('.sulymarket  —  .sulymarket al <no> [adet]  —  .sulymarket kullan firar|kimlik|rüşvet|pasaport  —  .sulymarket kullan çilingir|ihbar @kişi  —  özelden: kullan casus|mantık|emp <kimlik>, kullan korsan <mesaj>', '.sulymarket  —  .sulymarket buy <no> [amount]  —  .sulymarket use escape|id|bribe|passport  —  .sulymarket use lockpick|tip @user  —  in private: use spy|logic|emp <id>, use pirate <message>'),
   details: t([
     'Fiyatlar anlıktır: grubun en zengin 10 üyesinin serveti büyüdükçe artar, taban fiyatın altına inmez. NFT ve muhbir de aynı.',
     'Her şey Suly ile satılır, ödenen Suly yanar. Bota özelden de yazabilirsin: ne aldığını kimse görmez. Botla birden çok ortak grubun varsa komutun sonuna grup id\'sini ekle (`.sulymarket kullan rüşvet 1203…@g.us`).',
@@ -261,7 +256,7 @@ export default {
     'Gizemli kutu alındığı an açılır. Polis tuzağı da çıkabilir.',
     '`.sulymarket kullan firar` hapisten kaçırır, `.sulymarket kullan çilingir @ali` Ali\'nin soygun kalkanını kırar.',
     'Güvenlik duvarı alınca başlar, 24 saat sürer, bitmeden yenisi alınmaz. Zero-day duvarı deler, elit %50 deler (delemezse hacker yanar). Kalkan ve sigorta hackten korumaz.',
-    '`.sulymarket kullan emp @ali` Ali\'nin duvarını yakar. `kullan rüşvet` hakkındaki açık hack dosyalarını sildirir, `kullan pasaport` ambargoyu kaldırır.',
+    '`.sulymarket kullan emp <kimlik>` (özelden, ya da panelde Siber Savaş) hedefin duvarını yakar. `kullan rüşvet` hakkındaki açık hack dosyalarını sildirir, `kullan pasaport` ambargoyu kaldırır.',
     '`kullan casus <kimlik>` (özelden) hedefin parasını ve korumalarını raporlar. `kullan mantık <kimlik>` (özelden) hedefin sonraki banka çekiminden pay alır.',
     '`kullan ihbar @ali` Ali\'yi kısa gözaltına aldırır; VPN\'in yoksa sen yakalanabilirsin. `kullan korsan <mesaj>` (özelden) gruba adsız duyuru yapar, günde bir.',
     'Kimlik hırsızlığı ve nazar boncuğu kendiliğinden işler: başarılı hack ya da fidyede suç başkasına atılır, kaybettiğin bahsin yarısı geri gelir. Soğuk cüzdan ve ayarlı makine alındığı an başlar.',
@@ -276,7 +271,7 @@ export default {
     'A mystery box opens the moment you buy it. It may be a police trap.',
     '`.sulymarket use escape` gets you out of jail, `.sulymarket use lockpick @ali` breaks Ali\'s robbery shield.',
     'A firewall starts when bought and lasts 24 hours, no new one until it ends. Zero-day breaks it, elite 50% of the time (the hacker burns if it fails). Shields and insurance don\'t protect against hacks.',
-    '`.sulymarket use emp @ali` fries Ali\'s firewall. `use bribe` gets your open hack cases deleted, `use passport` lifts an embargo.',
+    '`.sulymarket use emp <id>` (in private, or on the panel under Cyber War) fries the target\'s firewall. `use bribe` gets your open hack cases deleted, `use passport` lifts an embargo.',
     '`use spy <id>` (in private) reports the target\'s money and protections. `use logic <id>` (in private) takes a cut of the target\'s next bank withdrawal.',
     '`use tip @ali` gets Ali briefly detained; without a VPN you might get caught. `use pirate <message>` (in private) makes an anonymous announcement to the group, once a day.',
     'Identity theft and the evil eye charm work by themselves: a successful hack or ransom is blamed on someone else, half of a lost bet comes back. The cold wallet and rigged machine start when bought.',

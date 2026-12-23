@@ -371,6 +371,11 @@ test('.sulymarket, .nft ve .çete bas komutları', async () => {
   assert.match(son().metin, /numarası/)
   await calistir(marketKomutu, 'al 2')
   assert.match(son().metin, /çeten olmalı/)
+  // EMP yalnızca özelden: grupta hedef belli olmasın, kimliksiz yazınca liste gelir.
+  await calistir(marketKomutu, 'kullan emp')
+  assert.match(son().metin, /özelden/)
+  await calistir(marketKomutu, 'kullan emp', false)
+  assert.match(son().metin, /Hedefin kimliğini yaz/)
 
   await calistir(nftKomutu, '')
   assert.ok(son().image)
@@ -463,6 +468,10 @@ test('EMP duvarı yakar, rüşvet dosyaları siler, pasaport ambargoyu kaldırı
   assert.equal(duvarYak({ chatJid, userJid: 'a', hedef: 'k', now: T }).yakildi, true)
   assert.equal(karaborsaDurumu({ chatJid, userJid: 'k', now: T }).duvar, 0)
   assert.equal(elde(chatJid, 'a', 'emp'), 0)
+  karaborsaAl({ chatJid, userJid: 'k', urun: urun('duvar'), now: T })
+  assert.equal(duvarYak({ chatJid, userJid: 'a', hedef: 'k', now: T }).yok, true, 'EMP yokken duvar bilgisi sızmaz')
+  assert.equal(duvarYak({ chatJid, userJid: 'a', hedef: 'a', now: T }).kendin, true)
+  getDb().prepare('UPDATE hack SET duvar_until = 0 WHERE chat_jid = ?').run(chatJid)
 
   karaborsaAl({ chatJid, userJid: 'a', urun: urun('rusvet'), now: T })
   assert.equal(rusvetVer({ chatJid, userJid: 'a' }).dosyaYok, true)

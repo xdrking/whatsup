@@ -294,6 +294,7 @@ export function sulyMarketSayfasi(veri) {
     eldeki.get('kimlik') ? islemFormu(chat, 'sulymarket', 'market-kimlik', t('🎭 Sahte kimliği tak', '🎭 Put on the fake ID')) : '',
     eldeki.get('rusvet') ? islemFormu(chat, 'sulymarket', 'market-rusvet', t('💼 Rüşveti ver', '💼 Pay the bribe')) : '',
     eldeki.get('pasaport') ? islemFormu(chat, 'sulymarket', 'market-pasaport', t('🛂 Pasaportla ambargoyu kaldır', '🛂 Lift the embargo with the passport')) : '',
+    eldeki.get('emp') ? h`<p class="hizli"><a href="${hesapLink(chat, 'siber')}">${t('⚡ EMP\'yi Siber Savaş\'ta kullan ›', '⚡ Use the EMP in Cyber War ›')}</a></p>` : '',
     m.fidye ? islemFormu(chat, 'sulymarket', 'fidye-ode', t(`🔓 Fidyeyi öde · ${xp(m.fidye.tutar)}`, `🔓 Pay the ransom · ${xp(m.fidye.tutar)}`)) : '',
   ].filter(Boolean)
 
@@ -303,7 +304,7 @@ export function sulyMarketSayfasi(veri) {
   <p class="km-satir" aria-hidden="true">root@sulymarket:~$ ./vitrin --gizli</p>
   <h2>SULYMARKET</h2>
   <div class="km-bakiye"><strong>${sulyYaz(d.birim)}</strong> Suly <a href="${hesapLink(chat, 'suly')}">${t('Suly al ›', 'Buy Suly ›')}</a></div>
-  <p class="not">${t(`Ödenen Suly yanar, iade yok. Fiyatlar anlıktır: grubun servetine göre şu an taban x${yuzde.format(d.kat)}. Hack, baskın, vurgun, çilingir, EMP, casus, mantık bombası, ihbar ve korsan yayın WhatsApp'tan yapılır.`, `Suly spent is burned, no refunds. Prices are live: based on the group's wealth they are currently base x${yuzde.format(d.kat)}. Hacks, raids, heists, lockpicks, EMP, spyware, logic bombs, false reports and pirate broadcasts happen on WhatsApp.`)}</p>
+  <p class="not">${t(`Ödenen Suly yanar, iade yok. Fiyatlar anlıktır: grubun servetine göre şu an taban x${yuzde.format(d.kat)}. EMP Siber Savaş'tan kullanılır; hack, baskın, vurgun, çilingir, casus, mantık bombası, ihbar ve korsan yayın WhatsApp'tan yapılır.`, `Suly spent is burned, no refunds. Prices are live: based on the group's wealth they are currently base x${yuzde.format(d.kat)}. The EMP is used from Cyber War; hacks, raids, heists, lockpicks, spyware, logic bombs, false reports and pirate broadcasts happen on WhatsApp.`)}</p>
 </section>
 <section class="kart km-durum">
   <h2>${t('Sende ne var', 'What you have')}</h2>
