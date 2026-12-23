@@ -476,7 +476,7 @@
     const miktar = form.querySelector('input[name="miktar"]')
     if (miktar) yazilan.miktar = miktar.value
     try {
-      const yanit = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), credentials: 'same-origin', headers: { 'X-Roket': '1' } })
+      const yanit = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), credentials: 'same-origin', headers: { 'X-Canli': '1' } })
       if (!yanit.ok || yanit.redirected) return location.reload()
       const veri = await yanit.json()
       hataKutusu.textContent = veri.hata ? `⚠️ ${veri.hata}` : ''

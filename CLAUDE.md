@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Kişisel, eğlence amaçlı bir WhatsApp botu. Tek bir arkadaş grubunda kullanılır.
 
 - **Ticari değil.** Ücretli özellik, müşteri, SLA yok.
-- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de panelden açılan Roket turunun duyurusu ve sonucudur (Faz 138, grup başına 10 dakikada en çok bir tur), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz), bir de grupta yaratıcının adı geçince bırakılan ❤️ ve kısa yanıttır (Faz 100, grup başına 10 dakikada en çok bir yanıt); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
+- **Toplu mesaj / spam / numara toplama yapılmaz.** Bot yalnızca kendisine gelen komutlara yanıt verir; kendiliğinden mesaj başlatmaz. İstisnalar sahibin `.darbe`'si ve `.reborn` oylaması (grup üyelerine özelden yazar, Faz 49 ve Faz 63) ve susturulduğu halde yazmaya devam edene özelden giden uyarıdır (Faz 54), bir de özelden yazılan `.hack`'in ve maskeli `.soygun`'un gruba düşen duyurusudur (Faz 73, Faz 74), bir de yönetim panelinden atılan duyuru ve kasa yağmurudur (Faz 90, aynı gruba 10 dakikada en çok bir duyuru), bir de panelden açılan Roket turunun duyurusu ve sonucudur (Faz 138, grup başına 10 dakikada en çok bir tur), bir de aynı sınırla panelden açılan Tombala ve Bom masasıdır (Faz 139), bir de `.toksik` ile işaretlenen üyenin mesajlarına bırakılan emoji tepkisidir (Faz 99, yanıt yazılmaz), bir de grupta yaratıcının adı geçince bırakılan ❤️ ve kısa yanıttır (Faz 100, grup başına 10 dakikada en çok bir yanıt); ilk ikisi de bot sahibinin kararıdır, ban riski bilerek kabul edildi.
 - Kod kalitesi hedefi: bir kişinin altı ay sonra okuyup anlayabileceği sadelik. Üretim ölçekli soyutlama, DI container, mikroservis vb. **istenmiyor**.
 
 ## Panel tasarım kuralı
@@ -84,7 +84,7 @@ kategori, ad çakışması, `details` biçimi ve `data/*.json` hatalarını yaka
 index.js        Giriş noktası: Baileys soketi, QR, yeniden bağlanma, event kaydı
 lib/            Paylaşılan yardımcılar (logger, mesaj parse, komut yönlendirme)
 commands/       Her komut ayrı dosya + index.js komutları otomatik yükler
-games/          Oyun mantığı ve oyun veri havuzları (.kelime, .kimim, .quiz, .düello, .emoji, .adamasmaca, .evlen, .dava, .hilo, .kule, .yarış, .wordle, .tabu, .vampir, .poker, .vurgun)
+games/          Oyun mantığı ve oyun veri havuzları (.kelime, .kimim, .quiz, .düello, .emoji, .adamasmaca, .evlen, .dava, .hilo, .kule, .yarış, .wordle, .tabu, .vampir, .poker, .vurgun, .penaltı)
 panel/          Web paneli: bottan ayrı süreç, istatistiği salt okunur okur, kumarhane XP yazar (Faz 58), sosyal bölüm (Faz 66), Suly borsası ve SulyMarket (Faz 74), Kasalar (Faz 89), yönetim paneli `/yonetim` (Faz 90)
 scripts/        Tek seferlik bakım raporları, veritabanını salt okunur açar (`wordle-rapor.js`)
 test/           node --test dosyaları (soket gerektirmeyen mantık)
@@ -164,6 +164,8 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/stats.js` | coin bakiyesi, toplu soygun hakkı, sigorta, mülkler, günlük kur | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | hapis, seçim, başkan ve bakanlar, hazine aktarımı, evlilik, meslek, çete | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/roket.js` | açık Roket turu, biletler ve son 50 tur | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/ortakTur.js` | açık Tombala ve Bom masaları, biletleri ve son 50 tur | `data/stats.db` (kalıcı) |
+| `lib/ortakBot.js` | grup başına son panel masası duyurusu, son Bom haberi | bellek (süreçle ölür) |
 | `lib/roketBot.js` | grup başına son panel turu duyurusu | bellek (süreçle ölür) |
 | `games/darbe.js` | süren darbenin oyları | bellek (süreçle ölür) |
 | `games/reborn.js` | süren reborn oylamasının oyları | bellek (süreçle ölür) |
@@ -454,7 +456,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 136 (tamam):** Anadolu NFT serisi ve 50 yeni quiz sorusu. Ayrıntı aşağıda.
 - **Faz 137 (tamam):** 3D Hologram NFT serisi ve yeni nadirlik. Ayrıntı aşağıda.
 - **Faz 138 (tamam):** `.roket`: grubun ortak canlı crash turu, WhatsApp ve panel. Ayrıntı aşağıda.
-- **Faz 139+:** yeni komutlar, her biri ayrı adım
+- **Faz 139 (tamam):** `.tombala` ve `.bom` (WhatsApp ve panelin ortak masası), `.barbut`, `.penaltı`. Ayrıntı aşağıda.
+- **Faz 140+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -2107,6 +2110,25 @@ Bot sahibinin isteği: grubun WhatsApp'tan ve panelden **aynı anda, aynı tura*
 - **Panel:** `/oyun/roket/akis` (SSE) çeyrek saniyede bir bakar, kişinin paketi değiştiyse yollar; akış koparsa betik saniyede bir `/oyun/roket/durum`'u sorar. Bot turu değiştirdiğinde panel haber alamadığı için Sisli Liman'daki dinleyici burada yetmez. Paket sahnenin sayılarını ve hazır HTML parçalarını taşır; ÇEK düğmesi uçuş boyunca yeniden çizilmez, yoksa tıklama kaybolurdu. Sahne tek tuvaldir: gökyüzü çarpanla gündüzden uzaya döner, çekenler paraşütle iner. Hareketi azalt açıksa sahne durur, sayı işler. Betik yoksa formlar normal gönderilir.
 - Bakım kilidi iki tanedir: `roket` (komut) ve `panel:roket`. Donmuş ekonomide yeni bilet alınmaz. Reborn iki tabloyu da siler, açık bilet yanar.
 
+### Faz 139 — Tombala, Bom, Barbut, Penaltı
+
+```
+masa_tur(id PK, chat_jid, oyun tombala|bom, acan, fiyat, baslangic ms, veri JSON, durum acik|bitti|iptal, bitis ms, duyuru, haber)
+masa_bilet(tur_id, chat_jid, user_jid, sira, miktar, adet, veri JSON, kaynak wa|panel, fark)   PK(tur_id,user_jid)
+```
+
+Bot sahibinin isteği: tombala ve hem WhatsApp'tan hem panelden oynanan birkaç oyun daha.
+
+- **Ortak masa (`lib/ortakTur.js`):** Tombala ve Bom aynı motoru kullanır, `ortakMasa(oyun, kural)`. Roket gibi masa veritabanındadır, ilerleme saatten hesaplanır, kapanış okumadadır ve tek transaction'dır: WhatsApp ve panel aynı masadadır, yeniden başlatma para yakmaz. İlk katılan fiyatı koyar ve masayı açar, kendisi erken başlatabilir (5 sn). Başlarken iki kişi yoksa para iade edilir (`iptal`). Yeni ortak oyun bir `kural` nesnesidir.
+- **Para oyuncular arasıdır** (`.poker` gibi): `xpCek` ile alınır, `pokerKalk` ile karneye yazılıp ödenir. Kasa, günlük tavan, sahip şansı ve hileli zar yoktur, XP basılmaz ve yanmaz. Artık XP kaybolmaz. `test/ortakmasa.test.js` toplamın değişmediğini denetler.
+- **Tombala (`lib/tombala.js`):** 3x9 kart, satırda 5 numara, kişi başı en çok 4 kart, en çok 20 kişi. 2,5 sn'de bir numara çıkar, kartlar kendiliğinden işaretlenir. Havuzun %20'si 1. çinko, %25'i 2. çinko, %55'i tombala; aynı numarada tamamlayanlar bölüşür. Çekiliş sırası tur açılırken belirlenir ve bitmeden **hiçbir pakete, mesaja ya da loga yazılmaz**.
+- **Bom (`lib/bom.js`):** en çok 10 kişi. Fitil 12-90 sn arası rastgeledir ve gizlidir. Elinde patlayan her şeyini kaybeder, havuz ötekilere bombayı tuttukları süreye göre bölünür: hemen atan güvendedir ama az kazanır. En az 1,5 sn tutulur, atana geri atılmaz (iki kişi kalınca serbest).
+- **Grup mesajları (`lib/ortakBot.js`):** numara başına mesaj atılmaz. Tombalada başlangıç, ara liste, çinkolar ve sonuç; Bom'da atış haberi en çok 3 sn'de bir. Atışın kendisi 💨 tepkisiyle onaylanır. Yalnızca panelden oynanan masa gruba 10 dakikada en çok bir kez duyurulur. Bu sınırlar kaldırılmaz. Susturulmuş gruba yazılmaz.
+- **Panel:** `/oyun/tombala`, `/oyun/bom` (`panel/ortakSayfa.js`, betik `panel/ortak-istemci.js`, adresi `/ortak.js`). `durum` ve `akis` (SSE) yolları Roket'le ortaktır (`panel/sunucu.js:CANLI_OYUNLAR`). Akış yalnızca `iz` değişince yazar: Bom'un işleyen saniyelerini betik sayar. Tıkırtı fitile değil tutma süresine bağlıdır, yoksa sonu haber verirdi. Betik yoksa formlar çalışır.
+- **`.barbut`** tek adımlıdır (`kumarOyna`, coin ve mülk de olur): 6-6 3x, 5-5 ve 3-3 2x, 6-5 1,35x; 1-1, 2-2, 4-4, 1-2 yakar; öteki zarlar boştur. Beklenen dönüş %97. En çok 4 boş atış gösterilir, sonra karar veren zar doğrudan çekilir (olasılık değişmez).
+- **`.penaltı`** `.kule` gibi çok adımlıdır (`games/penalti.js`, panelde coinle de): kaleci üç köşeden birini kapatır, çarpan `0,96 × 1,5^gol`, 10 golde ~55x ve kendiliğinden çekilir. Sahip şansı işler.
+- Bakım kilitleri: `tombala`, `bom` (komut) ve `panel:tombala`, `panel:bom`. Reborn iki tabloyu siler.
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2352,3 +2374,7 @@ Bot sahibinin isteği: grubun WhatsApp'tan ve panelden **aynı anda, aynı tura*
 226. `.nft 181` → ressam robot GIF gibi oynar, kamera tablonun içine girer ve döngü takılmadan başa bağlanır, altında notu; panelde SulyMarket'te de hareketli; `.nft al 181` durağan kart gönderir
 227. `.roket 5m` → "ROKET TURU AÇILDI", 60 sn geri sayım; başkası `.roket 5m 2` ile, üçüncüsü panelde Kumarhane › Roket'ten biner → panelde üçü de Yolcular'da. Kalkınca bot "Kalktı!" yazar, panelde sayı yükselir; `.roket çek` → o anki çarpan, panelde paraşüt; panelde ÇEK → yazan tutara yakın XP gelir; 2x'e varınca hedefli kendiliğinden çekilir. Patlayınca gruba tek sonuç mesajı, kimse etiketlenmez, çekmeyen "yandı"; sonra `.roket çek` → "Geç kaldın". Açan `.roket kaldır` → 5 sn'ye iner, başkası yazınca reddedilir. Uçarken botu ya da paneli yeniden başlat → biletler kaybolmaz. Panelde art arda üç tur → grupta 10 dk'da bir duyuru. Telefonda yatay taşma yok
 228. EMP al, panelde Siber Savaş › Envanter'de EMP kartından hedef seçip KULLAN → duvarı olan hedefte "güvenlik duvarı yandı", EMP bir azalır; duvarı olmayanda "EMP harcanmadı"
+229. `.tombala 1000 2` → masa açılır, kartların yazılır; başkası `.tombala katıl`, üçüncüsü panelde Tombala'dan oturur → üçü aynı masada. 90 sn sonra (açan `.tombala başlat` derse 5 sn) panelde top düşer, kartlar işaretlenir; grupta yalnızca başlangıç, ara liste, çinkolar ve sonuç mesajı. Ödüllerin toplamı havuza eşit. Kimse katılmazsa para iade edilir
+230. `.bom 1000`, iki kişi daha katılır → başlayınca bot bombayı tutanı etiketler; tutan `.bom at @kişi` → 💨 tepkisi, panelde bomba uçar; atana geri atınca reddedilir. Panelde yeşil halkalı kişiye dokunmak atar. Patlayınca tutan her şeyini kaybeder, sonuç tuttukları süreyi yazar, yeni masa formu çıkar
+231. `.barbut 100` → atışlar ve sonuç; `.barbut 5 coin` coinle; panelde zarlar yuvarlanır, sonuç zarlar durunca çıkar
+232. `.penaltı 100` → `sol`/`orta`/`sağ` yanıtı, golde çarpan artar, `çek` öder, kurtarışta bahis yanar; panelde top ve kaleci oynar, coinle de oynanır. Telefonda dört oyunda da yatay taşma yok

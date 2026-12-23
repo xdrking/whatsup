@@ -159,6 +159,13 @@
     for (let i = 0; i < Math.max(adet, 1); i += 1) sesler.kart(i * KART_ARALIGI + 0.05)
   }
 
+  /** Topa vuruş, sonra gol sevinci ya da kalecinin eldiveni; süreler `.pn-*` animasyonlarıyla eşli. */
+  function sutSesi(gol) {
+    hisirti(0.08, { guc: 0.3, filtre: 500 })
+    if (gol) hisirti(1.1, { guc: 0.14, gecikme: 0.45, filtre: 1500 })
+    else hisirti(0.12, { guc: 0.3, gecikme: 0.45, filtre: 900 })
+  }
+
   /** Sunucudan gelen sonucun sesini CSS animasyonunun zamanlamasıyla çalar. */
   function canlandir(hamleSonrasi) {
     // Emlak yükseltmesi: sandık açılışı panel/emlak.js'tedir, bitince çözülen Promise döner.
@@ -182,7 +189,9 @@
     if (!kutu) {
       const el = acik
       if (!el) return 0
-      if (hamleSonrasi && (el.dataset.oyun === 'mayın' || el.dataset.oyun === 'kule')) sesler.para()
+      if (el.dataset.oyun === 'penaltı') {
+        if (hamleSonrasi) sutSesi(true)
+      } else if (hamleSonrasi && (el.dataset.oyun === 'mayın' || el.dataset.oyun === 'kule')) sesler.para()
       else if (el.dataset.oyun === 'blackjack') kartSesleri(yeniKart)
       else sesler.kart()
       return 0
@@ -223,6 +232,16 @@
       for (let i = 0; i < 10; i += 1) ton(2400, 0.03, { tip: 'sine', guc: 0.04, gecikme: i * 0.12 })
       sesler.dur(1.3)
       bitis = 1.5
+    } else if (oyun === 'barbut') {
+      // Her atış 0,95 sn (kumarhane.css'teki z0…z4 gecikmeleriyle eşli).
+      const atis = kutu.querySelectorAll('.zar-cift').length
+      for (let i = 0; i < atis; i += 1) for (const g of [0.1, 0.24, 0.4, 0.55]) sesler.tak(i * 0.95 + g)
+      bitis = atis * 0.95 + 0.05
+    } else if (oyun === 'penaltı') {
+      if (kutu.querySelector('.pn-sahne:not(.sabit, .bekliyor)')) {
+        sutSesi(durum === 'kazandi')
+        bitis = 0.95
+      }
     } else if (oyun === 'kazı') {
       for (let i = 0; i < 9; i += 1) hisirti(0.12, { guc: 0.08, gecikme: 0.1 + i * 0.15, filtre: 5000 })
       bitis = 1.7
@@ -458,7 +477,7 @@
     const form = olay.target
     if (!(form instanceof HTMLFormElement)) return
     const yol = new URL(form.action).pathname
-    if (!yol.startsWith('/oyun/') || form.hasAttribute('data-liman') || form.hasAttribute('data-roket')) return
+    if (!yol.startsWith('/oyun/') || form.hasAttribute('data-liman') || form.hasAttribute('data-roket') || form.hasAttribute('data-canli')) return
     olay.preventDefault()
     if (document.body.classList.contains('bekliyor')) return
 

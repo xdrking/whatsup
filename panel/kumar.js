@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 // eldeki bahis yanar (WhatsApp'taki gibi). Gruptaki oyun yuvasını tutmaz.
 import logger from '../lib/logger.js'
 import {
-  crashHedefCoz, crashUc, CRASH_EN_AZ, CRASH_EN_COK, degerAdi, kaziCevir, kumarEngeli, miktarCoz, plinkoAt,
+  barbutAt, crashHedefCoz, crashUc, CRASH_EN_AZ, CRASH_EN_COK, degerAdi, kaziCevir, kumarEngeli, miktarCoz, plinkoAt,
   coinAdetCoz, plinkoRiskCoz, ruletCevir, ruletSecimCoz, sahipKurtarir, sahipSansi, sahipSekerSansi, sansliCevir, slotCevir, tuzakTasi, yaziTura, yuzCoz,
 } from '../lib/kumar.js'
 import { sansliMi } from '../lib/sahipSans.js'
@@ -21,6 +21,7 @@ import { bahisOyna, botHesabiMi, botHesabiniTani, coinCek, coinDurumu, coinFiyat
 import { MULKLER } from '../lib/mulk.js'
 import { desteKur, elDegeri, odemeCarpani } from '../games/blackjack.js'
 import { KUTU, mayinCarpani, mayinKur } from '../games/mayin.js'
+import { penaltiCarpani, SUT, sutCek, YONLER } from '../games/penalti.js'
 import { KAT, kuleCarpani, kuleKur, ZORLUK, zorlukCoz } from '../games/kule.js'
 import { HILO_TAVAN, hiloCarpani, hiloTuttu, kartCek, kartYaz } from '../games/hilo.js'
 import { komutKapali } from '../lib/komutKilit.js'
@@ -91,6 +92,7 @@ export const TEK_OYUNLAR = {
       return s ? { cevir: () => ({ ...ruletCevir(s), secim: s }) } : { hata: t('Renk, tek/çift ya da 0-36 arası sayı seç.', 'Pick a colour, odd/even or a number from 0 to 36.') }
     },
   },
+  barbut: { ad: 'Barbut', ikon: '🎲', hazirla: () => ({ cevir: () => barbutAt() }) },
   kazı: { ad: t('Kazı kazan', 'Scratch card'), ikon: '🎟️', hazirla: () => ({ cevir: () => kaziCevir() }) },
   plinko: {
     ad: 'Plinko', ikon: '🔻',
@@ -109,13 +111,14 @@ export const TEK_OYUNLAR = {
 }
 
 /** Coinle de oynanan çok adımlı oyunlar (Faz 108). Şeker Zinciri'nin giriş ücreti XP'dir, coin almaz. */
-export const COIN_COK = new Set(['blackjack', 'mayın', 'kule', 'hilo'])
+export const COIN_COK = new Set(['blackjack', 'mayın', 'kule', 'hilo', 'penaltı'])
 
 export const COK_OYUNLAR = {
   blackjack: { ad: 'Blackjack', ikon: '🃏' },
   mayın: { ad: t('Mayın', 'Mines'), ikon: '💣' },
   kule: { ad: t('Kule', 'Tower'), ikon: '🐉' },
   hilo: { ad: 'Hi-lo', ikon: '🂠' },
+  penaltı: { ad: t('Penaltı', 'Penalties'), ikon: '⚽' },
   // Yalnızca panelde: bahsin yanında giriş ücreti alınır, o doğrudan hazineye gider (bot sahibinin kararı).
   zincir: { ad: t('Şeker Zinciri', 'Candy Chain'), ikon: '🍭' },
 }
@@ -300,7 +303,8 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
     if (el.oyun === 'zincir') return kapat(k, el, Math.floor(el.taban * el.kazanc), sebep)
     const c = el.oyun === 'mayın' ? mayinCarpani(el.acilanlar.length)
       : el.oyun === 'kule' ? kuleCarpani(el.zorluk, el.secimler.length)
-        : Math.floor(el.carpan * 100) / 100
+        : el.oyun === 'penaltı' ? penaltiCarpani(el.atislar.length)
+          : Math.floor(el.carpan * 100) / 100
     kapat(k, el, Math.floor(el.bahis * c), `${sebep} (${c}x)`)
   }
 
@@ -465,6 +469,8 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       el.zorluk = zorluk
       el.ejderhalar = kuleKur(zorluk)
       el.secimler = []
+    } else if (oyun === 'penaltı') {
+      el.atislar = []
     } else {
       el.kart = kartCek()
       el.carpan = 1
@@ -518,6 +524,15 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
       if (el.ejderhalar[kat].has(n) && el.sansli && sahipKurtarir()) tuzakTasi(el.ejderhalar[kat], n, ZORLUK[el.zorluk].kutu)
       if (el.ejderhalar[kat].has(n)) return kapat(k, el, 0, t(`🔥 ${kat + 1}. katta ${n} numarada ejderha vardı!`, `🔥 There was a dragon at number ${n} on floor ${kat + 1}!`))
       if (el.secimler.length === KAT) return nakitCek(k, el, t('🏆 Kulenin tepesine çıktın', '🏆 You reached the top of the tower'))
+      return sureKur(k, el)
+    }
+
+    if (el.oyun === 'penaltı') {
+      if (!YONLER.includes(secim)) return uyar(t('Sol, orta ya da sağ seç.', 'Pick left, middle or right.'))
+      const sut = sutCek(secim, el.sansli)
+      el.atislar.push(sut)
+      if (!sut.gol) return kapat(k, el, 0, t('🧤 Kaleci köşeni okudu, kurtardı!', '🧤 The keeper read your shot and saved it!'))
+      if (el.atislar.length === SUT) return nakitCek(k, el, t(`🏆 ${SUT}'da ${SUT} attın`, `🏆 You scored ${SUT} out of ${SUT}`))
       return sureKur(k, el)
     }
 
@@ -654,6 +669,10 @@ export function kumarMotoru({ saat = Date.now, zamanlayici = setTimeout, temizle
         })).reverse(),
         carpan: kuleCarpani(el.zorluk, el.secimler.length),
       }
+    }
+    if (el.oyun === 'penaltı') {
+      const gol = el.atislar.filter((a) => a.gol).length
+      return { ...g, atislar: el.atislar, sut: SUT, carpan: penaltiCarpani(gol), sonraki: gol < SUT ? penaltiCarpani(gol + 1) : null }
     }
     const yuksek = hiloCarpani(el.kart.sira, 'yüksek')
     const dusuk = hiloCarpani(el.kart.sira, 'düşük')

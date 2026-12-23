@@ -38,7 +38,7 @@ export default {
             t('🍀 Şans *açık* (yalnızca senin için; WhatsApp ve panel).', '🍀 Luck is *on* (only for you; WhatsApp and panel).'),
             t(`• Tek elde biten oyunlar (bahis, slot, rulet, kazı, plinko, crash): kaybeden el %${SAHIP_SANSI * 100} ihtimalle yeniden atılır, her ${SAHIP_CRASH_ARALIK}. crash en az ${SAHIP_CRASH_TABAN}x.`, `• Single-hand games (coinflip, slot, roulette, scratch, plinko, crash): a losing hand is re-rolled with a ${SAHIP_SANSI * 100}% chance, every ${SAHIP_CRASH_ARALIK}th crash is at least ${SAHIP_CRASH_TABAN}x.`),
             t(`• Şeker Fırtınası: kaybeden çevirme iki kez, her biri %${SAHIP_SEKER_SANSI * 100} ihtimalle yeniden döner.`, `• Sugar Storm: a losing spin is re-spun twice, each with a ${SAHIP_SEKER_SANSI * 100}% chance.`),
-            t(`• Blackjack, mayın, kule, hi-lo: kaybettiren kart ya da kutu %${SAHIP_SANSI * 100} ihtimalle kurtarılır.`, `• Blackjack, mines, tower, hi-lo: the losing card or box is saved with a ${SAHIP_SANSI * 100}% chance.`),
+            t(`• Blackjack, mayın, kule, hi-lo, penaltı: kaybettiren kart, kutu ya da kurtarış %${SAHIP_SANSI * 100} ihtimalle kurtarılır.`, `• Blackjack, mines, tower, hi-lo, penalties: the losing card, box or save is saved with a ${SAHIP_SANSI * 100}% chance.`),
             ...(kapatilan.length ? [t(`🔒 Eski sahiplikten kalan ${kapatilan.length} kişinin şansı kapatıldı.`, `🔒 Luck was turned off for ${kapatilan.length} people left over from earlier ownership.`)] : []),
             t('Kapatmak için `.şans kapat`.', 'To turn it off: `.luck off`.'),
           ]

@@ -22,6 +22,7 @@ import { panelGrupKapat, panelUyeCikar } from './lib/panelHesap.js'
 import { loadCommands } from './commands/index.js'
 import { yonetimDongusu } from './lib/yonetimIs.js'
 import { roketDongusu } from './lib/roketBot.js'
+import { ortakDongusu } from './lib/ortakBot.js'
 import { sesliStickerIzle } from './lib/sesliSticker.js'
 import { denemeSayaci, gelenMesajIzle, signalGurultusunuSustur, yenidenDenemeIzle } from './lib/signalGurultu.js'
 
@@ -200,6 +201,7 @@ async function main() {
   logger.info(t(`${new Set(commands.values()).size} komut yüklendi`, `${new Set(commands.values()).size} commands loaded`))
   yonetimDongusu(() => acikSoket)
   roketDongusu(() => acikSoket)
+  ortakDongusu(() => acikSoket)
   await connect()
 }
 
