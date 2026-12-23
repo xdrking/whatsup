@@ -969,7 +969,7 @@ Panel her gün `data/yedek/` altına yedek alır, son 14'ü kalır. Yedekler ayn
 
 - **⚡ Yıldırım Kalesi:** 8+ aynı sembol öder, düşen çarpan küreleri kazancı büyütür, bedava dönüşte çarpan birikir.
 - **🍇 Şeker Zinciri:** yan yana şekerleri değiştirip 3+ eşleştir; 15, 20 ya da 30 hamlelik paketle oynanır.
-- **⚓ Sisli Liman:** 4-15 kişilik gizli rollü grup oyunu. Para yatırılmaz, kazanan takım XP alır.
+- **⚓ Sisli Liman:** 4-15 kişilik gizli rollü grup oyunu. Para yatırılmaz, kazanan takım XP alır. Masa, kuranla ortak grubu olan herkese görünür.
 
 ### Panelde sosyal bölüm
 

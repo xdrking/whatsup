@@ -214,6 +214,10 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       }
       return hesap
     }
+    // Sisli Liman masası kişinin bütün gruplarından görünür (Faz 135).
+    const limanKim = (hesap) => ({
+      chat: hesap.chat_jid, user: hesap.user_jid, uyelikler: hesaplar.map((r) => ({ chat: r.chat_jid, user: r.user_jid })),
+    })
 
     if (yol === 'GET /oyun/suly-canli') {
       const hesap = hesapBul(url.searchParams.get('grup') ?? '')
@@ -261,7 +265,7 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       const oyun = url.searchParams.get('oyun') ?? ''
       const durum = kumar.durum(kim)
       if (oyunVar(oyun)) return gonder(res, 200, oyunSayfasi({ chat, oyun, cokGrup, durum }))
-      return gonder(res, 200, lobi({ chat, grupAdi: grupAdlari().get(chat) ?? '', cokGrup, durum, vurgunlar: buyukVurgunlar(chat) }))
+      return gonder(res, 200, lobi({ chat, grupAdi: grupAdlari().get(chat) ?? '', cokGrup, durum, vurgunlar: buyukVurgunlar(chat), limanLobi: liman.acikLobi(limanKim(hesap)) }))
     }
 
     // Sisli Liman canlı akışı (Faz 134): masa değişince yalnızca yeni sürüm numarası gider, tarayıcı kendi
@@ -271,23 +275,23 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       if (yontem !== 'GET') return gonder(res, 405, '')
       const hesap = hesapBul(url.searchParams.get('grup') ?? '')
       if (!hesap) return gonder(res, 403, '')
-      const chat = hesap.chat_jid
-      const anahtar = `${chat}|${hesap.user_jid}`
+      const kim = limanKim(hesap)
+      const anahtar = `${kim.chat}|${kim.user}`
       const akislar = limanAkislari.get(anahtar) ?? []
       while (akislar.length >= LIMAN_AKIS_AZAMI) akislar.shift()()
       res.writeHead(200, {
         ...GUVENLIK_BASLIKLARI, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store',
         'X-Accel-Buffering': 'no', Connection: 'keep-alive',
       })
-      res.write(`retry: 3000\ndata: ${liman.surum(chat)}\n\n`)
+      res.write(`retry: 3000\ndata: ${liman.surum(kim)}\n\n`)
       let bekliyor = false
-      const birak = liman.dinle(chat, () => {
+      const birak = liman.dinle(() => {
         // Aynı anda gelen değişiklikler tek bildirime iner.
         if (bekliyor) return
         bekliyor = true
         setImmediate(() => {
           bekliyor = false
-          res.write(`data: ${liman.surum(chat)}\n\n`)
+          res.write(`data: ${liman.surum(kim)}\n\n`)
         })
       })
       const nabiz = setInterval(() => res.write(': nabiz\n\n'), 20_000)
@@ -317,10 +321,10 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
         const hesap = form && hesapBul(form.get('grup') ?? '')
         const betikle = req.headers['x-liman'] === '1'
         if (!hesap) return betikle ? gonder(res, 403, JSON.stringify({ git: '/oyun' }), json) : yonlendir(res, '/oyun')
-        const kim = { chat: hesap.chat_jid, user: hesap.user_jid }
+        const kim = limanKim(hesap)
         const sonuc = liman.islem(kim, { islem: form.get('islem') ?? '', hedef: form.get('hedef') ?? '', metin: form.get('metin') ?? '', kanal: form.get('kanal') ?? '' })
         if (betikle) {
-          return gonder(res, 200, JSON.stringify({ surum: liman.surum(kim.chat), html: limanIcerik(kim.chat, liman.gorunum(kim), sonuc.hata ?? '').metin }), json)
+          return gonder(res, 200, JSON.stringify({ surum: liman.surum(kim), html: limanIcerik(kim.chat, liman.gorunum(kim), sonuc.hata ?? '').metin }), json)
         }
         if (sonuc.hata) limanHata.set(`${kim.chat}|${kim.user}`, sonuc.hata)
         return yonlendir(res, `/oyun/liman?grup=${encodeURIComponent(kim.chat)}`)
@@ -329,9 +333,9 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
       const chat = url.searchParams.get('grup') ?? (hesaplar.length === 1 ? hesaplar[0].chat_jid : '')
       const hesap = hesapBul(chat)
       if (!hesap) return url.pathname === '/oyun/liman' ? yonlendir(res, '/oyun') : gonder(res, 403, '', json)
-      const kim = { chat, user: hesap.user_jid }
+      const kim = limanKim(hesap)
       if (url.pathname === '/oyun/liman/durum') {
-        const surum = liman.surum(chat)
+        const surum = liman.surum(kim)
         if (String(surum) === url.searchParams.get('v')) return gonder(res, 204, '', json)
         return gonder(res, 200, JSON.stringify({ surum, html: limanIcerik(chat, liman.gorunum(kim)).metin }), json)
       }

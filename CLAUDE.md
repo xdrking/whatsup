@@ -448,7 +448,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 132 (tamam):** siber NFT serisi. Ayrıntı aşağıda.
 - **Faz 133 (tamam):** piksel NFT serisi. Ayrıntı aşağıda.
 - **Faz 134 (tamam):** Sisli Liman 2.5D iskele, 16 rol, mahkeme, canlı akış (SSE). Ayrıntı aşağıda.
-- **Faz 135+:** yeni komutlar, her biri ayrı adım
+- **Faz 135 (tamam):** Sisli Liman masası bütün ortak gruplardan görünür. Ayrıntı aşağıda.
+- **Faz 136+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1872,7 +1873,7 @@ Bot sahibinin isteği: tek adımlı oyunlar (`.bahis`, `.slot`, `.rulet`, `.kaz�
 
 Bot sahibinin isteği: WhatsApp'taki `.vampir` düzelene kadar panelde gizli rollü bir grup oyunu (Town of Salem, Feign, Wolvesville türü), telefon, tablet ve bilgisayardan, en az 4 kişiyle. Oyun türün **özgün** bir örneğidir: adı, rolleri, teması (sisli liman, kaçakçılar) ve görünümü kopyalanmadı. Kurallar `lib/liman.js`'te saftır, masa `panel/liman.js`'te (`limanMotoru`), HTML `panel/limanSayfalari.js`'te, tarayıcı betiği `panel/liman-istemci.js`'tedir (`/liman.js`). Yan menüde "👥 Grup oyunları", lobide afiş.
 
-- **Masa grup başına tektir ve yalnızca panel belleğindedir:** panel yeniden başlarsa masa düşer. Para yatırılmaz, kayıp yoktur. 4-15 kişi (`MIN_OYUNCU`, `MAX_OYUNCU`), kuran başlatır, lobi 15 dk hareketsiz kalırsa kapanır.
+- **Masa grup başına tektir (kimin gördüğü Faz 135'te) ve yalnızca panel belleğindedir:** panel yeniden başlarsa masa düşer. Para yatırılmaz, kayıp yoktur. 4-15 kişi (`MIN_OYUNCU`, `MAX_OYUNCU`), kuran başlatır, lobi 15 dk hareketsiz kalırsa kapanır.
 - **Roller, fazlar, kazanma ve canlılık Faz 134'te değişti**, aşağıdaki maddelerin güncel hali oradadır.
 - **Fazlar:** gece 60 sn (`GECE_MS`), gündüz 150 sn (`GUNDUZ_MS`); herkes eylemini yapınca ya da oy verince faz erken biter. Kaçakçı oyu bölünürse en çok oy alanlardan biri çekilir. Gündüz tek başına en çok oyu alan asılır, eşitlikte ve pas çoğunluktaysa kimse asılmaz (`.vampir` gibi). Ölenin ve asılanın rolü açılır. 20 günde biterse kazanan yoktur (`AZAMI_GUN`). Oyun sürerken masadan kalkan ölmüş sayılır.
 - **Kazanma:** kaçakçı kalmazsa liman, kaçakçılar öteki canlılara yetişirse kaçakçılar (`kazanan`). Kazanan takımın herkesi (ölüler dahil) `oyunOdulu` alır (`ODUL` taban: liman 120, kaçakçı 200, meczup 250), sonuç akışa bülten düşer. Biten masa 10 dk görünür, yeni masa hemen kurulabilir.
@@ -2060,6 +2061,16 @@ Bot sahibinin isteği: "hem pcden hem mobilden insanların aynı anda oynayabile
 - **Gizlilik (Faz 107'deki kurallar sürer):** sohbet satırı kimlik taşımaz (telsizci adsızdır, balonu çizilmez), gece seçimi yalnızca seçene ve takım arkadaşlarına çizilir, gündüz oy çizgileri herkese açıktır. Karakterin görünüşü `fnv1a(jid)`'den türer, rolden asla türemez.
 - **2.5D iskele (`panel/limanSayfalari.js`):** sunucuda SVG; geniş (800×470) ve dar (420×620) iki düzen çizilir, CSS 640 px'te birini gösterir. İzleyen hep en öndedir, masa feneri ve kürsü bu yüzden ortanın gerisindedir (`kursuY`). Telefonda kalabalık masada karakterler küçülür, öndeki direkler çizilmez. Konum ve ölçek SVG özniteliğidir, CSS yalnızca içteki özniteliksiz grupları (`.beden`, `.goz`, `.balon`, `.rozet`) canlandırır: CSS `transform` özniteliği ezerdi. Karaktere dokunmak (`.kisi[data-islem]`, klavyeyle Enter/Boşluk) gece eylemini ya da oyu gönderir; son 7 sn'deki mesaj karakterin üstünde balon olur. Sonsuz animasyonlar her yenilemede baştan başlamasın diye betik başlangıçlarını zaman çizelgesinin sıfırına çeker (`ritmiKoru`).
 - **Canlı akış:** `GET /oyun/liman/akis?grup=` Server-Sent Events'tir: masa değişince yalnızca sürüm numarası gider (görünüm kişiye özel olduğu için HTML gönderilmez), betik görünümünü `/oyun/liman/durum`'dan alır. 20 sn'de bir nabız yorumu, kişi başı en çok 4 akış (`LIMAN_AKIS_AZAMI`, fazlası en eskiyi kapatır). Akış kopunca betik 2 sn'lik sorguya döner. nginx tamponlamasın diye yanıt `X-Accel-Buffering: no` taşır, ek nginx ayarı gerekmez.
+
+### Faz 135 — Sisli Liman: ortak masa
+
+Bot sahibinin şikâyeti: üç arkadaş aynı anda girdi, birbirinin lobisini göremedi. Masa yalnızca panelde o grubu seçmiş olana görünüyordu; birden çok ortak grubu olan arkadaşlar farklı grup seçince ayrı masalar açıyordu.
+
+- **Kim görür:** kuranla en az bir ortak grubu (`panel_hesap` satırı) olan herkes, hangi grubu seçmiş olursa olsun (`masaBul`). Ortak grubu olmayan görmez. Sıra: oturduğu masa, açık lobi (önce seçili grubun), seçili grubun masası, izlenebilen oyun. Görünen açık lobi varken ikinci lobi kurulmaz; başka grupta süren oyunu izleyen kendi grubunda masa kurabilir.
+- **Kimlik:** aynı kişi bir grupta numarasıyla, ötekinde LID'iyle görünebilir; koltuk ve kuran, kişinin bütün kimlikleriyle aranır (`koltuk`, `kendisi`). İstek `limanKim(hesap)` ile kurulur, `uyelikler` taşımalıdır.
+- **Ödül** masaya otururken seçili olan gruba yazılır (`o.chat`), bülten katılan bütün gruplara düşer.
+- **Sürüm** bütün masalarda ortak artar ve saatten başlar (`sonSurum`): masa başına 1'den başlayınca eski ekran, aynı numaradaki yeni masayı "değişmedi" sanıyordu. Akış herhangi bir masa değişince herkese kendi gördüğü masanın sürümünü yollar.
+- Kumarhane lobisindeki afiş açık masayı ve bekleyen kişi sayısını yazar (`acikLobi`).
 
 ## Elle Doğrulama
 
@@ -2300,3 +2311,4 @@ Bot sahibinin isteği: "hem pcden hem mobilden insanların aynı anda oynayabile
 220. `.nft` → galeri 145 kutu; `.nft 106` → Truva Atı (Destansı), `.nft 111` → CrowdStrike Şahini, altında CRWD; panelde SulyMarket'te 106-125 kendi görseliyle görünür
 221. `.nft 129` → 8-Bit Kral (İlahi), `.nft 142` → Intel Çip Böceği, altında INTC; panelde SulyMarket'te 126-145 kendi piksel görseliyle görünür
 222. Panelde Sisli Liman'ı bir bilgisayar ve bir telefondan, 5+ hesapla aç: iskelede karakterler nefes alır, kendi karakterin önde ve yıldızlı. Gece hedef karaktere dokun: halkası kırmızı olur, ikinci dokunuş geri alır, takım arkadaşı aynı çizgiyi görür, başkası görmez. Gündüz yazılan mesaj karakterin üstünde balon olur, öteki cihazda 1-2 sn içinde görünür. Çoğunluk birine oy verince kürsüye çıkar, yalnızca o konuşur; Asılsın/Bırakılsın oylaması sonucu duyurur. Kaptan açıklayınca rolü herkese görünür. Telefonda yatay taşma yok, hareketi azalt açıkken animasyon durur
+223. İki ortak grubu olan üç kişi panelde farklı grup seçip Sisli Liman'ı açar, biri masa kurar → ötekilerde 1-2 sn içinde aynı lobi çıkar, kumarhane lobisindeki afiş "açık masa var" yazar; kuran öteki grubuna geçince yine aynı masada ve Başlat düğmesi onda; ortak grubu olmayan üye masayı görmez

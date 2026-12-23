@@ -1,5 +1,6 @@
-// Sisli Liman motoru (Faz 107, Faz 134): grup başına tek masa, durum yalnızca panel belleğindedir (panel yeniden
-// başlarsa masa düşer, para yatırılmadığı için kayıp yoktur). Kurallar lib/liman.js'tedir. Masa değişince
+// Sisli Liman motoru (Faz 107, Faz 134, Faz 135): durum yalnızca panel belleğindedir (panel yeniden başlarsa masa
+// düşer, para yatırılmadığı için kayıp yoktur). Masa, kuranla ortak grubu olan herkese görünür: önceden yalnızca
+// aynı grubu seçene görünüyordu, çok gruplu arkadaşlar birbirinin lobisini göremiyordu. Kurallar lib/liman.js'tedir. Masa değişince
 // `surum` artar ve dinleyenlere haber verilir: tarayıcı /oyun/liman/akis (SSE) ile anında, olmazsa
 // /oyun/liman/durum'u sorarak yeni HTML alır.
 import { randomInt } from 'node:crypto'
@@ -45,17 +46,48 @@ export function limanMotoru({
 } = {}) {
   const masalar = new Map()
   const sonYazma = new Map()
-  const dinleyiciler = new Map()
+  const dinleyiciler = new Set()
+  // Sürüm bütün masalarda ortak artar: masa başına 1'den başlasaydı eski ekran, aynı numaradaki yeni masayı
+  // "değişmedi" sanırdı. Saatten başlar ki panel yeniden başlayınca da eski numaralarla çakışmasın.
+  let sonSurum = Date.now()
 
   const oyuncuBul = (m, jid) => m.oyuncular.find((o) => o.jid === jid)
-  const haberVer = (chat) => {
-    for (const fn of dinleyiciler.get(chat) ?? []) {
-      try { fn() } catch (err) { logger.error({ err, chat }, t('Sisli Liman dinleyicisi hata verdi', 'Foggy Harbor listener failed')) }
+  // Aynı kişi bir grupta numarasıyla, ötekinde LID'iyle görünebilir: koltuk bütün kimlikleriyle aranır.
+  const uyelikler = (kim) => kim.uyelikler ?? [{ chat: kim.chat, user: kim.user }]
+  const kendisi = (kim, jid) => uyelikler(kim).some((u) => u.user === jid)
+  const koltuk = (m, kim) => m.oyuncular.find((o) => kendisi(kim, o.jid))
+  const oynuyor = (m, kim) => {
+    const o = m.durum !== 'bitti' && koltuk(m, kim)
+    return Boolean(o && !o.kacti)
+  }
+
+  /** Bu kişinin göreceği masa: oturduğu, sonra açık lobi, sonra kendi grubunun ya da sonucunu gördüğü masa, sonra izlenebilen oyun. */
+  function masaBul(kim) {
+    const sira = (m) => {
+      const buGrup = m.chat === kim.chat
+      if (oynuyor(m, kim)) return 0
+      if (!uyelikler(kim).some((u) => m.gruplar.has(u.chat)) && !koltuk(m, kim)) return Infinity
+      if (m.durum === 'lobi') return buGrup ? 1 : 2
+      if (m.durum !== 'bitti') return buGrup ? 3 : 5
+      return buGrup || koltuk(m, kim) ? 4 : Infinity
+    }
+    let secilen = null
+    let enIyi = Infinity
+    for (const m of masalar.values()) {
+      const n = sira(m)
+      if (n < enIyi) [secilen, enIyi] = [m, n]
+    }
+    return secilen
+  }
+
+  const haberVer = () => {
+    for (const fn of dinleyiciler) {
+      try { fn() } catch (err) { logger.error({ err }, t('Sisli Liman dinleyicisi hata verdi', 'Foggy Harbor listener failed')) }
     }
   }
   const degisti = (m) => {
-    m.surum += 1
-    haberVer(m.chat)
+    m.surum = ++sonSurum
+    haberVer()
   }
   const sistem = (m, metin, kanal = 'genel') => {
     m.sohbet.push({ kim: '', metin, kanal, zaman: saat() })
@@ -76,7 +108,7 @@ export function limanMotoru({
     if (m.zaman) temizle(m.zaman)
     if (masalar.get(m.chat) === m) {
       masalar.delete(m.chat)
-      haberVer(m.chat)
+      haberVer()
     }
   }
 
@@ -98,7 +130,7 @@ export function limanMotoru({
       || (o.rol === 'yolcu' && o.canli && sonuc && sonuc !== 'yok')
     for (const o of m.oyuncular.filter(kazandi)) {
       try {
-        o.odul = odulVer(m.chat, o.jid, ODUL[takimi(o.rol)]) || 0
+        o.odul = odulVer(o.chat, o.jid, ODUL[takimi(o.rol)]) || 0
       } catch (err) {
         logger.error({ err, chat: m.chat }, t('Sisli Liman ödülü yazılamadı', 'Could not write Foggy Harbor reward'))
       }
@@ -108,10 +140,12 @@ export function limanMotoru({
     if (m.meczupKazandi) sistem(m, t('🎭 Meczup de kazandı: herkesi kandırıp ipe gitti.', '🎭 The Drifter also won: fooled everyone into a hanging.'))
     const yolcu = m.oyuncular.find((o) => o.rol === 'yolcu' && o.canli)
     if (yolcu && sonuc && sonuc !== 'yok') sistem(m, t(`🧳 Kaçak yolcu ${yolcu.ad} sonuna kadar dayandı, o da kazandı.`, `🧳 The stowaway ${yolcu.ad} made it to the end and wins too.`))
-    try {
-      bulten(m.chat, t(`🌫️ Sisli Liman bitti (${m.oyuncular.length} kişi, ${m.gun}. gün). ${baslik}`, `🌫️ Foggy Harbor is over (${m.oyuncular.length} players, day ${m.gun}). ${baslik}`))
-    } catch (err) {
-      logger.error({ err, chat: m.chat }, t('Sisli Liman bülteni yazılamadı', 'Could not post Foggy Harbor bulletin'))
+    for (const chat of new Set([m.chat, ...m.oyuncular.map((o) => o.chat)])) {
+      try {
+        bulten(chat, t(`🌫️ Sisli Liman bitti (${m.oyuncular.length} kişi, ${m.gun}. gün). ${baslik}`, `🌫️ Foggy Harbor is over (${m.oyuncular.length} players, day ${m.gun}). ${baslik}`))
+      } catch (err) {
+        logger.error({ err, chat }, t('Sisli Liman bülteni yazılamadı', 'Could not post Foggy Harbor bulletin'))
+      }
     }
     zamanla(m, SONUC_MS, () => kapat(m))
     degisti(m)
@@ -270,10 +304,14 @@ export function limanMotoru({
 
   const ISLEMLER = {
     kur(m, kim) {
-      if (m && m.durum !== 'bitti') return { hata: t('Bu grupta zaten bir masa var.', 'There is already a table in this group.') }
-      if (m) kapat(m)
+      const buGrup = masalar.get(kim.chat)
+      // Başka grupta süren oyun yalnızca izlenir, bu grubun kendi masasını kurmasını engellemez.
+      if ((m && (m.durum === 'lobi' || oynuyor(m, kim))) || (buGrup && buGrup.durum !== 'bitti')) {
+        return { hata: t('Zaten açık bir masa var.', 'There is already an open table.') }
+      }
+      if (buGrup) kapat(buGrup)
       const yeni = {
-        chat: kim.chat, kuran: kim.user, durum: 'lobi', gun: 1, surum: 1, bitis: 0, zaman: null, sanik: null,
+        chat: kim.chat, gruplar: new Set(uyelikler(kim).map((u) => u.chat)), kuran: kim.user, durum: 'lobi', gun: 1, surum: ++sonSurum, bitis: 0, zaman: null, sanik: null,
         oyuncular: [], eylemler: new Map(), oylar: new Map(), yargi: new Map(), sohbet: [], sonuc: null, meczupKazandi: false,
       }
       masalar.set(kim.chat, yeni)
@@ -284,18 +322,18 @@ export function limanMotoru({
     },
     katil(m, kim) {
       if (!m || m.durum !== 'lobi') return { hata: t('Katılınacak bir lobi yok.', 'There is no lobby to join.') }
-      if (oyuncuBul(m, kim.user)) return {}
+      if (koltuk(m, kim)) return {}
       if (m.oyuncular.length >= MAX_OYUNCU) return { hata: t(`Masa dolu (${MAX_OYUNCU} kişi).`, `The table is full (${MAX_OYUNCU} players).`) }
       m.oyuncular.push({
-        jid: kim.user, ad: ad(kim.user), rol: null, canli: true, notlar: [], kendini: false, sebep: '', odul: 0,
-        mermi: ZIPKIN, yelek: YELEK, acik: false, sustu: 0,
+        jid: kim.user, chat: kim.chat, ad: ad(kim.user), rol: null, canli: true, notlar: [], kendini: false, sebep: '', odul: 0,
+        mermi: ZIPKIN, yelek: YELEK, acik: false, sustu: 0, kacti: false,
       })
       if (m.oyuncular.length > 1) sistem(m, t(`➕ ${ad(kim.user)} masaya oturdu.`, `➕ ${ad(kim.user)} joined the table.`))
       if (m.zaman) zamanla(m, LOBI_MS, () => kapat(m))
       return {}
     },
     cik(m, kim) {
-      const o = m && oyuncuBul(m, kim.user)
+      const o = m && koltuk(m, kim)
       if (!o) return { hata: t('Masada değilsin.', 'You are not at the table.') }
       if (m.durum === 'lobi') {
         m.oyuncular = m.oyuncular.filter((x) => x !== o)
@@ -305,6 +343,7 @@ export function limanMotoru({
         return {}
       }
       if (m.durum === 'bitti' || !o.canli) return {}
+      o.kacti = true
       // Oyun sürerken kalkan ölmüş sayılır, rolü açılır.
       o.canli = false
       o.sebep = t('limandan kaçtı', 'fled the harbor')
@@ -320,7 +359,7 @@ export function limanMotoru({
     },
     basla(m, kim) {
       if (!m || m.durum !== 'lobi') return { hata: t('Başlatılacak bir lobi yok.', 'There is no lobby to start.') }
-      if (m.kuran !== kim.user) return { hata: t('Oyunu yalnızca masayı kuran başlatır.', 'Only whoever opened the table can start.') }
+      if (!kendisi(kim, m.kuran)) return { hata: t('Oyunu yalnızca masayı kuran başlatır.', 'Only whoever opened the table can start.') }
       if (m.oyuncular.length < MIN_OYUNCU) return { hata: t(`En az ${MIN_OYUNCU} kişi gerekiyor.`, `At least ${MIN_OYUNCU} players are needed.`) }
       const roller = rolDagit(m.oyuncular.length, rnd)
       m.oyuncular.forEach((o, i) => { o.rol = roller[i] })
@@ -332,12 +371,12 @@ export function limanMotoru({
     },
     iptal(m, kim) {
       if (!m || m.durum !== 'lobi') return { hata: t('İptal edilecek bir lobi yok.', 'There is no lobby to cancel.') }
-      if (m.kuran !== kim.user) return { hata: t('Lobiyi yalnızca kuran kapatır.', 'Only whoever opened the lobby can close it.') }
+      if (!kendisi(kim, m.kuran)) return { hata: t('Lobiyi yalnızca kuran kapatır.', 'Only whoever opened the lobby can close it.') }
       kapat(m)
       return {}
     },
     eylem(m, kim, { hedef }) {
-      const o = m && oyuncuBul(m, kim.user)
+      const o = m && koltuk(m, kim)
       if (!o || m.durum !== 'gece' || !o.canli) return { hata: t('Şu an gece eylemi yapamazsın.', 'You cannot act at night right now.') }
       const tur = ROLLER[o.rol].gece
       if (!tur) return { hata: t('Senin gece eylemin yok.', 'You have no night action.') }
@@ -363,7 +402,7 @@ export function limanMotoru({
       return {}
     },
     oy(m, kim, { hedef }) {
-      const o = m && oyuncuBul(m, kim.user)
+      const o = m && koltuk(m, kim)
       if (!o || m.durum !== 'gunduz' || !o.canli) return { hata: t('Şu an oy veremezsin.', 'You cannot vote right now.') }
       if (susuk(m, o)) return { hata: t('Bugün şantaj altındasın, oy veremezsin.', 'You are blackmailed today and cannot vote.') }
       if (hedef !== 'pas') {
@@ -383,7 +422,7 @@ export function limanMotoru({
       return {}
     },
     karar(m, kim, { hedef }) {
-      const o = m && oyuncuBul(m, kim.user)
+      const o = m && koltuk(m, kim)
       if (!o || m.durum !== 'yargi' || !o.canli) return { hata: t('Şu an karar veremezsin.', 'You cannot give a verdict right now.') }
       if (o.jid === m.sanik) return { hata: t('Kendi davanda oy veremezsin.', 'You cannot vote in your own trial.') }
       if (susuk(m, o)) return { hata: t('Bugün şantaj altındasın, oy veremezsin.', 'You are blackmailed today and cannot vote.') }
@@ -393,7 +432,7 @@ export function limanMotoru({
       return {}
     },
     acikla(m, kim) {
-      const o = m && oyuncuBul(m, kim.user)
+      const o = m && koltuk(m, kim)
       if (!o?.canli || o.rol !== 'kaptan' || o.acik) return { hata: t('Açıklayacak bir kimliğin yok.', 'You have nothing to reveal.') }
       if (!['gunduz', 'savunma', 'yargi'].includes(m.durum)) return { hata: t('Kimliğini yalnızca gündüz açıklayabilirsin.', 'You can only reveal by day.') }
       o.acik = true
@@ -403,7 +442,7 @@ export function limanMotoru({
     yaz(m, kim, { metin, kanal }) {
       const temiz = String(metin ?? '').replace(/\s+/g, ' ').trim().slice(0, MESAJ_AZAMI)
       if (!m || !temiz) return {}
-      const o = oyuncuBul(m, kim.user)
+      const o = koltuk(m, kim)
       const k = kanalSec(m, o, kanal)
       if (!k) return { hata: t('Şu an buraya yazamazsın.', 'You cannot write here right now.') }
       // Telsizci ölülere adsız yazar: adı ölüler kanalına düşmez.
@@ -437,10 +476,9 @@ export function limanMotoru({
     const ad_ = alanlar.islem
     const fn = Object.hasOwn(ISLEMLER, ad_) ? ISLEMLER[ad_] : null
     if (!fn) return { hata: t('Böyle bir işlem yok.', 'No such action.') }
-    const m = masalar.get(kim.chat) ?? null
+    const m = masaBul(kim)
     const s = fn(m, kim, alanlar)
-    const guncel = masalar.get(kim.chat)
-    if (guncel) degisti(guncel)
+    for (const x of new Set([m, masaBul(kim)])) if (x && masalar.get(x.chat) === x) degisti(x)
     return s
   }
 
@@ -449,10 +487,10 @@ export function limanMotoru({
    * ve biten masada herkese açılır. Sohbet kayıtları kimlik taşımaz: telsizcinin kim olduğu sayfadan okunmasın.
    */
   function gorunum(kim) {
-    const m = masalar.get(kim.chat)
+    const m = masaBul(kim)
     const simdi = saat()
     if (!m) return { masa: null, simdi }
-    const ben = oyuncuBul(m, kim.user) ?? null
+    const ben = koltuk(m, kim) ?? null
     const bitti = m.durum === 'bitti'
     const takimdan = Boolean(ben?.rol && kotuMu(ben.rol))
     const kanallar = new Set(['genel'])
@@ -469,7 +507,7 @@ export function limanMotoru({
     return {
       simdi,
       masa: {
-        durum: m.durum, gun: m.gun, bitis: m.bitis, surum: m.surum, kuran: m.kuran, sonuc: m.sonuc, meczupKazandi: m.meczupKazandi,
+        baskaGrup: m.chat !== kim.chat, durum: m.durum, gun: m.gun, bitis: m.bitis, surum: m.surum, kuran: m.kuran, sonuc: m.sonuc, meczupKazandi: m.meczupKazandi,
         sanik: m.sanik, yargi: { suclu: yargi.suclu ?? 0, masum: yargi.masum ?? 0 },
         oyuncular: m.oyuncular.map((o) => ({
           jid: o.jid, ad: o.ad, canli: o.canli, sebep: o.sebep, ben: o === ben, odul: bitti ? o.odul : 0,
@@ -493,18 +531,19 @@ export function limanMotoru({
     }
   }
 
-  const surum = (chat) => masalar.get(chat)?.surum ?? 0
+  const surum = (kim) => masaBul(kim)?.surum ?? 0
 
-  /** Masa değişince çağrılır (SSE). Dönen işlev dinlemeyi bırakır. */
-  function dinle(chat, fn) {
-    if (!dinleyiciler.has(chat)) dinleyiciler.set(chat, new Set())
-    dinleyiciler.get(chat).add(fn)
-    return () => {
-      const k = dinleyiciler.get(chat)
-      k?.delete(fn)
-      if (k && !k.size) dinleyiciler.delete(chat)
-    }
+  /** Kumarhane lobisindeki afiş için: katılınabilecek lobinin kişi sayısı, yoksa 0. */
+  function acikLobi(kim) {
+    const m = masaBul(kim)
+    return m?.durum === 'lobi' ? m.oyuncular.length : 0
   }
 
-  return { islem, gorunum, surum, dinle, _masalar: masalar }
+  /** Herhangi bir masa değişince çağrılır (SSE). Dönen işlev dinlemeyi bırakır. */
+  function dinle(fn) {
+    dinleyiciler.add(fn)
+    return () => dinleyiciler.delete(fn)
+  }
+
+  return { islem, gorunum, surum, acikLobi, dinle, _masalar: masalar }
 }

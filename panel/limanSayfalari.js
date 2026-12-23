@@ -363,7 +363,7 @@ function eylemCubugu(chat, g) {
     ${ben ? dugme(chat, 'cik', t('Masadan kalk', 'Leave table'), { sinif: 'ikincil' }) : dugme(chat, 'katil', t('➕ Masaya otur', '➕ Join table'), { sinif: 'buyuk-dugme' })}
     ${kuran ? dugme(chat, 'basla', masa.oyuncular.length < MIN_OYUNCU ? t(`▶ Başlat (en az ${MIN_OYUNCU})`, `▶ Start (min ${MIN_OYUNCU})`) : t('▶ Oyunu başlat', '▶ Start game'), { sinif: 'buyuk-dugme', kapali: masa.oyuncular.length < MIN_OYUNCU }) : ''}
     ${kuran ? dugme(chat, 'iptal', t('Lobiyi kapat', 'Close lobby'), { sinif: 'ikincil' }) : ''}
-  </div>`
+  </div>${masa.baskaGrup ? h`<p class="not orta">${t('Bu masa başka bir gruptan açıldı. Kazanırsan ödülün, masaya otururken seçili olan grubuna yazılır.', 'This table was opened from another group. If you win, your reward goes to the group you had selected when you sat down.')}</p>` : ''}`
   }
   if (masa.durum === 'bitti') {
     const sonuc = { liman: t('⚓ Liman kazandı!', '⚓ The harbor wins!'), kacakci: t('🗡️ Kaçakçılar kazandı!', '🗡️ The smugglers win!'), korsan: t('🏴‍☠️ Korsan kazandı!', '🏴‍☠️ The pirate wins!') }[masa.sonuc] ?? t('🌫️ Kazanan yok', '🌫️ No winner')
@@ -388,6 +388,8 @@ function eylemCubugu(chat, g) {
       parcalar.push(dugme(chat, 'karar', t('🕊️ Bırakılsın', '🕊️ Spare'), { hedef: 'masum', sinif: `yargi-dugme masum${ben.karar === 'masum' ? ' secili' : ''}` }))
     }
   }
+  // Başka grubun oyununu izleyen, kendi grubunda masa kurabilir.
+  if (!ben && masa.baskaGrup) parcalar.push(dugme(chat, 'kur', t('🌫️ Yeni masa kur', '🌫️ Open a new table'), { sinif: 'ikincil' }))
   if (ben?.canli) parcalar.push(dugme(chat, 'cik', t('🏃 Limandan kaç', '🏃 Flee'), { sinif: 'ikincil kucuk kac' }))
   return parcalar.length ? h`<div class="liman-eylem">${parcalar}</div>` : ''
 }

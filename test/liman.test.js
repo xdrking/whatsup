@@ -103,26 +103,27 @@ function kurulum() {
     zamanlayici: (fn) => { const z = { fn, iptal: false }; zamanlar.push(z); return z },
     temizle: (z) => { z.iptal = true },
     rnd: () => 0,
-    odulVer: (chat, user, taban) => { oduller.push([user, taban]); return taban },
+    odulVer: (chat, user, taban) => { oduller.push([user, taban, chat]); return taban },
     bulten: (chat, metin) => bultenler.push(metin),
     ad: (jid) => jid.toUpperCase(),
   })
-  const islem = (user, alanlar) => {
+  const islemKim = (kim, alanlar) => {
     simdi += 1000
-    return motor.islem({ chat: 'g', user }, alanlar)
+    return motor.islem(kim, alanlar)
   }
+  const islem = (user, alanlar) => islemKim({ chat: 'g', user }, alanlar)
   const sureDoldur = () => {
     const z = zamanlar.filter((x) => !x.iptal).at(-1)
     z.iptal = true
     z.fn()
   }
-  return { motor, islem, sureDoldur, oduller, bultenler, masa: () => motor._masalar.get('g') }
+  return { motor, islem, islemKim, sureDoldur, oduller, bultenler, masa: () => motor._masalar.get('g') }
 }
 
 test('motor: lobi, gece, gündüz, savunma, yargı ve liman zaferi', () => {
   const { motor, islem, sureDoldur, oduller, bultenler, masa } = kurulum()
   let haber = 0
-  motor.dinle('g', () => { haber += 1 })
+  motor.dinle(() => { haber += 1 })
   assert.deepEqual(islem('a', { islem: 'kur' }), {})
   assert.ok(islem('a', { islem: 'kur' }).hata, 'ikinci masa kurulmaz')
   for (const k of ['b', 'c']) islem(k, { islem: 'katil' })
@@ -244,4 +245,60 @@ test('motor: kaptan açıklayınca oyu 3 sayılır, telsizci ölülere adsız ya
 test('sayfa: masa yokken kurma düğmesi, değerler kaçırılır', () => {
   assert.match(limanIcerik('g<x>', { masa: null }).metin, /name="islem" value="kur"/)
   assert.doesNotMatch(limanIcerik('g<x>', { masa: null }).metin, /g<x>/)
+})
+
+test('masa: kuranla ortak grubu olan herkes, hangi grubu seçerse seçsin aynı lobiyi görür', () => {
+  const { motor, islemKim, oduller, bultenler } = kurulum()
+  const iki = (chat, a, b) => ({ chat, user: chat === 'g1' ? a : b, uyelikler: [{ chat: 'g1', user: a }, { chat: 'g2', user: b }] })
+  // Ali g1'de numarasıyla, g2'de LID'iyle görünür.
+  const ali = iki('g1', 'ali', 'ali-lid')
+  const ayse = iki('g2', 'ayse', 'ayse')
+  const can = { chat: 'g2', user: 'can', uyelikler: [{ chat: 'g2', user: 'can' }] }
+  const ece = { chat: 'g1', user: 'ece', uyelikler: [{ chat: 'g1', user: 'ece' }] }
+  const yabanci = { chat: 'g3', user: 'x', uyelikler: [{ chat: 'g3', user: 'x' }] }
+
+  assert.equal(motor.surum(can), 0)
+  assert.deepEqual(islemKim(ali, { islem: 'kur' }), {})
+  for (const k of [ayse, can, ece]) {
+    assert.equal(motor.gorunum(k).masa?.durum, 'lobi')
+    assert.equal(motor.acikLobi(k), 1)
+    assert.equal(motor.surum(k), motor.surum(ali))
+  }
+  assert.equal(motor.gorunum(yabanci).masa, null, 'ortak grubu olmayan görmez')
+  assert.ok(islemKim(can, { islem: 'kur' }).hata, 'açık lobi varken ikinci lobi kurulmaz')
+  const aliG2 = iki('g2', 'ali', 'ali-lid')
+  assert.equal(motor.gorunum(aliG2).ben.jid, 'ali', 'öteki gruptan da aynı koltukta')
+  islemKim(aliG2, { islem: 'katil' })
+  assert.equal(motor._masalar.get('g1').oyuncular.length, 1, 'iki kez oturulmaz')
+
+  for (const k of [ayse, ece]) assert.deepEqual(islemKim(k, { islem: 'katil' }), {})
+  assert.deepEqual(islemKim(can, { islem: 'katil' }), {})
+  const surum = motor.surum(aliG2)
+  assert.deepEqual(islemKim(aliG2, { islem: 'basla' }), {}, 'kuran öteki grubundan da başlatır')
+  assert.ok(motor.surum(can) > surum)
+
+  // Süren oyunu izleyen başka gruptaki kişi kendi grubunda lobi açabilir; oynayan kendi masasında kalır.
+  const deniz = { chat: 'g2', user: 'deniz', uyelikler: [{ chat: 'g2', user: 'deniz' }] }
+  assert.equal(motor.gorunum(deniz).masa.durum, 'gece')
+  assert.deepEqual(islemKim(deniz, { islem: 'kur' }), {})
+  assert.equal(motor.gorunum(deniz).masa.durum, 'lobi')
+  assert.equal(motor.gorunum(can).masa.durum, 'gece')
+
+  // Kaçakçı kaçınca liman kazanır: ödül herkesin oturduğu gruba, bülten iki gruba da düşer.
+  const kacakci = motor._masalar.get('g1').oyuncular.find((o) => o.rol === 'kacakci').jid
+  islemKim([ali, ayse, can, ece].find((k) => k.user === kacakci), { islem: 'cik' })
+  assert.equal(motor._masalar.get('g1').sonuc, 'liman')
+  for (const [user, , chat] of oduller) assert.equal(chat, ['ayse', 'can'].includes(user) ? 'g2' : 'g1')
+  assert.equal(oduller.length, 3)
+  assert.equal(bultenler.length, 2)
+})
+
+test('sürüm numarası kapanıp yeniden kurulan masada tekrar etmez', () => {
+  const { motor, islem } = kurulum()
+  islem('a', { islem: 'kur' })
+  const ilk = motor.surum({ chat: 'g', user: 'b' })
+  islem('a', { islem: 'iptal' })
+  assert.equal(motor.surum({ chat: 'g', user: 'b' }), 0)
+  islem('a', { islem: 'kur' })
+  assert.ok(motor.surum({ chat: 'g', user: 'b' }) > ilk)
 })
