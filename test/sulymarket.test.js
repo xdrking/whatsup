@@ -678,3 +678,11 @@ test('piksel seri: 126-145, mistik yok, her birinin kendi çizimi var', async ()
   assert.ok(seri.every((n) => n.piksel && n.sinif !== 'mistik'))
   for (const n of seri) assert.equal((await nftKarti(n)).subarray(1, 4).toString(), 'PNG')
 })
+
+test('Anadolu serisi: 146-175, mistik yok, her birinin kendi çizimi var', async () => {
+  const seri = NFTLER.slice(145, 175)
+  assert.equal(nftBul(145).ad, 'Gece Kahvesi', 'eski numaralar kaymadı')
+  assert.equal(new Set(seri.map((n) => n.piksel)).size, 30)
+  assert.ok(seri.every((n) => n.piksel && n.sinif !== 'mistik'))
+  for (const n of seri) assert.equal((await nftKarti(n)).subarray(1, 4).toString(), 'PNG')
+})

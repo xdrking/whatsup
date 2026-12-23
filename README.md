@@ -676,7 +676,7 @@ Kasadan coin, Suly, unvan, NFT ve (T1-T5'te) kart çıkar. WhatsApp kumarında k
 | `.hack` (özelden) | Hedeflerin kimliklerini listeler |
 | `.hack <kimlik> usta` (özelden) | Hedefin parasını bankana geçirir, usta 1 mülk, kara şapka coin, mülk ve NFT de alır; elit ve zero-day daha büyük pay alır, daha sık tutar |
 | `.çete bas <çete> [bomba]` | Lider baskın yapar, kazanan rakip kasanın %20'sini alır |
-| `.nft` | 145 NFT'lik koleksiyon (mistik Suly, şirket NFT'leri, taktik silahlar, kasa serisi, siber seri, piksel seri, mahluklar): `al`, `sat`, `iptal`, `ver`, `boz` |
+| `.nft` | 175 NFT'lik koleksiyon (mistik Suly, şirket NFT'leri, taktik silahlar, kasa serisi, siber seri, piksel seri, Anadolu serisi, mahluklar): `al`, `sat`, `iptal`, `ver`, `boz` |
 | `.sulymarket al 16` | Gizemli kutu: silah, hacker, NFT ya da polis |
 | `.sulymarket kullan kimlik` | 1 saatlik maske; özelden `.soygun <kimlik>` yazınca grupta "Maskeli" görünürsün |
 | `.hack fidye <kimlik>` (özelden) | Hedefin bankasını 6 saat kilitler, fidyeyi sen alırsın |
