@@ -1,10 +1,14 @@
 // 3D NFT serisinin görsellerini üretir: `node scripts/nft3d.js [ad]` → lib/nft3d/<ad>.png (saydam zemin).
 // Küçük bir ışın izleyicidir (mesafe fonksiyonları); bot ve panel yalnızca hazır PNG'yi okur, burada çizim yapmaz.
-import { mkdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Worker, isMainThread, workerData } from 'node:worker_threads'
 import sharp from 'sharp'
 
-const BOY = 620
+const BOY = workerData?.boy ?? Number(process.env.BOY ?? 620)
 const ORNEK = 2 // kenar yumuşatma: piksel başına ORNEK² ışın
 const { abs, cos, exp, hypot, max, min, PI, sin, sqrt } = Math
 
@@ -40,7 +44,131 @@ const dugum = Array.from({ length: 150 }, (_, i) => {
   return [(sin(a) + 2 * sin(2 * a)) * 0.34, (cos(a) - 2 * cos(2 * a)) * 0.34, -sin(3 * a) * 0.36]
 })
 
+// Yarım heykel: başın solu krom, sağı küplerden kurulu ve küpler kopup uçuyor. `ZAMAN` 0-1 arası döner, sonu başına bağlanır.
+let ZAMAN = 0
+const zar = (n) => { const k = sin(n * 127.1 + 311.7) * 43758.5453; return k - Math.floor(k) }
+const KUP = 0.15
+const oyuk = (g, s, k) => -kaynas(-g, s, k)
+
+function bas(x, y, z) {
+  const ax = abs(x)
+  let g = kaynas(elips(x, y - 0.4, z + 0.1, 0.62, 0.62, 0.7), elips(x, y - 0.02, z - 0.1, 0.47, 0.64, 0.52), 0.2)
+  g = kaynas(g, elips(x, y + 0.52, z - 0.32, 0.2, 0.14, 0.2), 0.2)
+  g = oyuk(g, elips(ax - 0.215, y - 0.13, z - 0.66, 0.17, 0.12, 0.17), 0.12)
+  g = kaynas(g, elips(ax - 0.33, y + 0.08, z - 0.4, 0.14, 0.1, 0.14), 0.16)
+  g = kaynas(g, kol(x, y, z, [0, 0.2, 0.56], [0, -0.1, 0.7], 0.045, 0.075), 0.09)
+  g = kaynas(g, elips(ax - 0.05, y + 0.13, z - 0.63, 0.055, 0.045, 0.06), 0.05)
+  g = kaynas(g, elips(x, y + 0.285, z - 0.555, 0.15, 0.035, 0.07), 0.04)
+  g = kaynas(g, elips(x, y + 0.355, z - 0.545, 0.12, 0.04, 0.07), 0.04)
+  return kaynas(g, kol(x, y, z, [0, -0.4, -0.12], [0, -1.3, -0.16], 0.27, 0.3), 0.14)
+}
+
+const kupRengi = (ton) => karRenk([1, 0.2, 0.06], ton > 0.5 ? [1, 0.52, 0.06] : [0.75, 0.06, 0.6], abs(ton - 0.5) * 1.7)
+
+// Hangi küp var: başın yüzeyine yakın hücreler; sağa ve yukarı gittikçe seyrelir.
+const KUPLER = new Array(12 * 32 * 32)
+const kupNo = (i, j, k) => ((i + 1) * 32 + j + 16) * 32 + k + 16
+for (let i = 0; i < 7; i++) for (let j = -9; j < 9; j++) for (let k = -7; k < 8; k++) {
+  const [x, y, z] = [(i + 0.5) * KUP, (j + 0.5) * KUP, (k + 0.5) * KUP]
+  const d = bas(x, y, z)
+  const sans = zar(i * 31 + j * 7 + k * 101)
+  if (d > 0.02 || d < -0.2 || y < -1.05 || sans < max(0, x - 0.2) * 0.55 + max(0, y - 0.35) * 0.35) continue
+  const goz = hypot(x - 0.215, y - 0.13, (z - 0.55) * 0.6) < 0.12
+  KUPLER[kupNo(i, j, k)] = { yari: KUP * (0.42 - 0.1 * zar(i + j * 13 + k * 57)), boya: goz ? isik([1, 0.55, 0.08]) : { renk: kupRengi(zar(i * 3 + j * 17 + k)), metal: 0.35 } }
+}
+// Kopan küpler: başın sağından çıkıp küçülerek uzaklaşır.
+const KOPAN = Array.from({ length: 17 }, (_, i) => {
+  const a = -0.9 + 2.3 * zar(i + 1)
+  const b = -1 + 2.2 * zar(i + 40)
+  return { yon: birim([0.75 + 0.3 * zar(i + 7), sin(a) * 0.9 + 0.12, b * 0.6]), faz: i / 17, boy: 0.05 + 0.04 * zar(i + 90), boya: zar(i + 5) > 0.6 ? isik([1, 0.42, 0.06]) : { renk: kupRengi(zar(i + 5)), metal: 0.35 } }
+})
+
+const kup3 = (a, b, c, r) => {
+  const enBuyuk = a > b ? (a > c ? a : c) : b > c ? b : c
+  if (enBuyuk <= 0) return enBuyuk - r
+  const [p, q, s] = [a > 0 ? a : 0, b > 0 ? b : 0, c > 0 ? c : 0]
+  return sqrt(p * p + q * q + s * s) - r
+}
+
+function kupler(x, y, z, d) {
+  if (d > 0.3 || x < -0.2) return [max(d - 0.17, -0.02 - x, 0.02), null]
+  let en = KUP * 0.95
+  let bulunan = null
+  const i = Math.floor(x / KUP)
+  const j = Math.floor(y / KUP)
+  const k = Math.floor(z / KUP)
+  for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (let c = k - 1; c <= k + 1; c++) {
+    const kup = a < 0 ? null : KUPLER[kupNo(a, b, c)]
+    if (!kup) continue
+    const ic = kup.yari - 0.012
+    const u = kup3(abs(x - (a + 0.5) * KUP) - ic, abs(y - (b + 0.5) * KUP) - ic, abs(z - (c + 0.5) * KUP) - ic, 0.012)
+    if (u < en) [en, bulunan] = [u, kup]
+  }
+  return [en, bulunan]
+}
+
+// Karede sabit duran konumlar bir kez hesaplanır.
+let kopanAni = -1
+let kopanlar = []
+function anlikKopan() {
+  if (kopanAni === ZAMAN) return kopanlar
+  kopanAni = ZAMAN
+  kopanlar = KOPAN.map((k) => {
+    const u = (k.faz + ZAMAN) % 1
+    const r = 0.45 + u * 0.95
+    return { x: k.yon[0] * r, y: 0.2 + k.yon[1] * r, z: k.yon[2] * r, b: k.boy * min(1, u * 6) * (1 - u) ** 0.7, c: cos(u * PI), s: sin(u * PI), boya: k.boya }
+  })
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + ZAMAN) / 6) * 2 * PI
+    kopanlar.push({ x: cos(a) * 1.12, y: -0.55 + sin(a) * 0.14, z: sin(a) * 1.12, b: 0.034, c: 1, s: 0, boya: i % 2 ? ISIK_YESIL : ISIK_IC })
+  }
+  return kopanlar
+}
+
+const KROM = { renk: [0.82, 0.87, 1], metal: 1, yanar: 0.4 }
+const ISIK_IC = isik([1, 0.4, 0.06])
+const ISIK_GOZ = isik([0.04, 0.75, 1])
+const ISIK_YESIL = isik([0.05, 0.9, 0.6])
+
 const SAHNELER = {
+  opus: {
+    genis: 2.9,
+    kare: 48,
+    don: () => [0.06, -0.08 + 0.42 * sin(2 * PI * ZAMAN)],
+    harita(x, y, z) {
+      // Başın kutusunun dışındaysa başa hiç bakılmaz: ışınların çoğu boşluktan geçer.
+      const uzak = kutu(x, y + 0.13, z + 0.02, 0.72, 1.2, 0.85, 0)
+      let en = 9
+      let boya = KROM
+      if (uzak > 0.12) en = uzak
+      else {
+        const d = bas(x, y, z)
+        en = max(d, x - 0.02 - 0.03 * sin(y * 9), -1.15 - y) * 0.85
+        const [ku, kup] = kupler(x, y, z, d)
+        if (ku < en) { en = ku; boya = kup?.boya ?? ISIK_IC }
+        // İçerideki ışık küplerin arasından sızar.
+        const ic = max(elips(x - 0.1, y - 0.3, z + 0.02, 0.33, 0.42, 0.4), 0.05 - x)
+        if (ic < en) { en = ic; boya = ISIK_IC }
+        const goz = max(elips(x + 0.215, y - 0.13, z - 0.5, 0.115, 0.1, 0.1), x)
+        if (goz < en) { en = goz; boya = ISIK_GOZ }
+        const kulak = hypot(max(abs(x + 0.6) - 0.05, 0), max(hypot(y - 0.2, z + 0.08) - 0.14, 0)) - 0.03
+        if (kulak < en) { en = kulak; boya = ALTIN }
+        // 5 halka ve çevrede 6 ışık: 5.6
+        if (y < -0.5) for (let i = 0; i < 5; i++) {
+          const u = simit(x, y + 0.72 + i * 0.105, z + 0.14, 0.31 + i * 0.012, 0.03)
+          if (u < en) { en = u; boya = ALTIN }
+        }
+      }
+      for (const k of anlikKopan()) {
+        const [px, py, pz] = [x - k.x, y - k.y, z - k.z]
+        const kaba = sqrt(px * px + py * py + pz * pz) - 0.17
+        if (kaba >= en) continue
+        const u = kaba > 0.08 ? kaba : kup3(abs(px * k.c - py * k.s) - k.b, abs(px * k.s + py * k.c) - k.b, abs(pz) - k.b, 0.008)
+        if (u < en) { en = u; boya = k.boya }
+      }
+      return [en, boya]
+    },
+  },
   kedi: {
     don: [0.12, -0.42],
     genis: 2.95,
@@ -202,7 +330,7 @@ function ciz(sahne) {
       + parlak + (m.hale ? m.hale[i] * kenar * 0.9 : 0))
   }
 
-  const [ex, ey] = sahne.don
+  const [ex, ey] = typeof sahne.don === 'function' ? sahne.don() : sahne.don
   const dondur = ([x, y, z]) => {
     const [y1, z1] = [y * cos(ex) + z * sin(ex), z * cos(ex) - y * sin(ex)]
     return [x * cos(ey) + z1 * sin(ey), y1, z1 * cos(ey) - x * sin(ey)]
@@ -232,9 +360,39 @@ function ciz(sahne) {
   return cikti
 }
 
+const png = (ad) => sharp(ciz(SAHNELER[ad]), { raw: { width: BOY, height: BOY, channels: 4 } }).png({ compressionLevel: 9 })
 const klasor = fileURLToPath(new URL('../lib/nft3d/', import.meta.url))
-mkdirSync(klasor, { recursive: true })
-for (const ad of process.argv[2] ? [process.argv[2]] : Object.keys(SAHNELER)) {
-  await sharp(ciz(SAHNELER[ad]), { raw: { width: BOY, height: BOY, channels: 4 } }).png({ compressionLevel: 9 }).toFile(`${klasor}${ad}.png`)
-  console.log(`${ad}.png`)
+
+/** Hareketli sürüm: kareler iş parçacıklarında çizilir; WhatsApp için .mp4, panel için .webp. ffmpeg gerekir. */
+async function hareketli(ad) {
+  const gecici = mkdtempSync(join(tmpdir(), 'nft3d-'))
+  try {
+    const n = availableParallelism()
+    await Promise.all(Array.from({ length: n }, (_, sira) => new Promise((bitti, hata) => {
+      new Worker(new URL(import.meta.url), { workerData: { ad, sira, n, gecici, boy: 440 } }).on('error', hata).on('exit', bitti)
+    })))
+    const girdi = ['-v', 'error', '-y', '-framerate', '16', '-i', join(gecici, '%03d.png')]
+    execFileSync('ffmpeg', [...girdi, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${klasor}${ad}.mp4`])
+    execFileSync('ffmpeg', [...girdi, '-vf', 'scale=320:320', '-c:v', 'libwebp_anim', '-quality', '72', '-loop', '0', `${klasor}${ad}.webp`])
+  } finally {
+    rmSync(gecici, { recursive: true, force: true })
+  }
+}
+
+if (!isMainThread) {
+  const { ad, sira, n, gecici } = workerData
+  const [a, b] = SAHNELER[ad].zemin ?? ['#2effc3', '#04122e'] // Hologram zemini (lib/nftResim.js:ZEMIN)
+  const zemin = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><defs><linearGradient id="z" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="480" height="480" fill="url(#z)"/></svg>`)
+  for (let i = sira; i < SAHNELER[ad].kare; i += n) {
+    ZAMAN = i / SAHNELER[ad].kare
+    await sharp(zemin).composite([{ input: await png(ad).toBuffer() }]).png().toFile(join(gecici, `${String(i).padStart(3, '0')}.png`))
+  }
+} else {
+  mkdirSync(klasor, { recursive: true })
+  const [istenen, kip] = process.argv.slice(2)
+  for (const ad of istenen ? [istenen] : Object.keys(SAHNELER)) {
+    if (kip === 'hareket') await hareketli(ad)
+    else await png(ad).toFile(`${klasor}${ad}.png`)
+    console.log(ad)
+  }
 }

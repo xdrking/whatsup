@@ -129,6 +129,7 @@ test('NFT görseli PNG olarak gelir, bilinmeyen numara 404', async () => {
   const y = await fetch(`${adres}/nft/1.png`)
   assert.equal(y.headers.get('content-type'), 'image/png')
   assert.ok((await y.arrayBuffer()).byteLength > 500)
+  assert.equal((await fetch(`${adres}/nft/181.png`)).headers.get('content-type'), 'image/webp', 'hareketli NFT')
   assert.equal((await fetch(`${adres}/nft/0.png`)).status, 404)
   assert.equal((await fetch(`${adres}/nft/999.png`)).status, 404)
 })

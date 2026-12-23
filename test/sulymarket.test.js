@@ -382,6 +382,8 @@ test('.sulymarket, .nft ve .çete bas komutları', async () => {
   assert.match(son().metin, /0,5 Suly/)
   await calistir(nftKomutu, '30')
   assert.match(son().metin, /Satılık/)
+  await calistir(nftKomutu, '181')
+  assert.ok(son().video && son().gifPlayback, 'hareketli NFT GIF gibi gider')
   await calistir(nftKomutu, 'boz 30')
   assert.match(son().metin, new RegExp(`\\+${sulyYaz((alis * BIRIM) / 2)} Suly`))
 
@@ -687,8 +689,8 @@ test('Anadolu serisi: 146-175, mistik yok, her birinin kendi çizimi var', async
   for (const n of seri) assert.equal((await nftKarti(n)).subarray(1, 4).toString(), 'PNG')
 })
 
-test('hologram serisi: 176-180, 3D görselleri var, Suly\'den ucuz ilahiden pahalı', async () => {
-  const seri = NFTLER.slice(175, 180)
+test('hologram serisi: 176-181, 3D görselleri var, Suly\'den ucuz ilahiden pahalı', async () => {
+  const seri = NFTLER.slice(175, 181)
   assert.equal(nftBul(175).ad, 'Sarı Civciv', 'eski numaralar kaymadı')
   assert.deepEqual(NFTLER.filter((n) => n.sinif === 'hologram'), seri)
   assert.ok(NADIRLIK.mistik.fiyat > seri[0].fiyat && seri[0].fiyat > NADIRLIK.ilahi.fiyat)

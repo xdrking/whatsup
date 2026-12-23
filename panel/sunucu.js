@@ -17,7 +17,7 @@ import { buyukVurgunlar, hazineyiTani, kumarMotoru, TEK_OYUNLAR as TEK } from '.
 import { hesapMotoru } from './hesap.js'
 import { btcFiyati, btcGecmisi, GRAFIK_ARALIKLARI } from '../lib/kripto.js'
 import { nftBul } from '../lib/nft.js'
-import { nftGorseli } from '../lib/nftResim.js'
+import { nftGorseli, nftHareketi } from '../lib/nftResim.js'
 import { coinCanli, coinSayfasi, sulyCanli, sulyMarketSayfasi, sulySayfasi } from './sulySayfalari.js'
 import { emlakSayfasi } from './emlakSayfalari.js'
 import { kacakSayfasi } from './kacakSayfasi.js'
@@ -131,9 +131,9 @@ export function sunucuKur({ sifreHash, veri, yedekKlasoru, kumar = kumarMotoru()
   async function nftGonder(res, no) {
     const nft = nftBul(no)
     if (!nft) return gonder(res, 404, hataSayfasi(t('Böyle bir NFT yok.', 'No such NFT.')))
-    // Görsel `no`'dan türer, değişmez; ilk istekte çizilir.
-    if (!nftGorselleri.has(nft.no)) nftGorselleri.set(nft.no, await nftGorseli(nft))
-    return gonder(res, 200, nftGorselleri.get(nft.no), { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' })
+    // Görsel `no`'dan türer, değişmez; ilk istekte çizilir. Hareketli NFT hazır WebP'dir.
+    if (!nftGorselleri.has(nft.no)) nftGorselleri.set(nft.no, await (nftHareketi(nft, 'webp') ?? nftGorseli(nft)))
+    return gonder(res, 200, nftGorselleri.get(nft.no), { 'Content-Type': nft.hareketli ? 'image/webp' : 'image/png', 'Cache-Control': 'public, max-age=604800' })
   }
 
   /** Suly sayfasının verisi; fiyat ve grafikler aynı anda sorulur. */

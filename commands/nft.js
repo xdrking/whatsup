@@ -2,7 +2,7 @@ import { ambargoMesaji } from '../lib/devlet.js'
 import { requireGroupMetadata, uyeKimligiBul } from '../lib/group.js'
 import { BIRIM, sulyCoz, sulyYaz } from '../lib/kripto.js'
 import { NADIRLIK, NFT_GERI_ALIM, NFT_KOMISYON, nftBul, NFTLER } from '../lib/nft.js'
-import { nftGalerisi, nftKarti } from '../lib/nftResim.js'
+import { nftGalerisi, nftHareketi, nftKarti } from '../lib/nftResim.js'
 import { binlik } from '../lib/sayi.js'
 import { botGonderisi } from '../lib/sosyal.js'
 import { botHesabiMi, nftAl, nftBoz, nftIlan, nftListesi, nftVer, sulyMarketKati } from '../lib/stats.js'
@@ -52,8 +52,8 @@ async function goster({ sock, msg, from, nft }) {
     ? t(`Sahipsiz, ${binlik(katliFiyat(nft.fiyat, sulyMarketKati({ chatJid: from })))} Suly: \`.nft al ${nft.no}\``, `Unowned, ${binlik(katliFiyat(nft.fiyat, sulyMarketKati({ chatJid: from })))} Suly: \`.nft buy ${nft.no}\``)
     : t(`Sahibi: ${displayName(satir.user_jid)}${satir.fiyat ? `\nSatılık: ${sulyYaz(satir.fiyat)} Suly, \`.nft al ${nft.no}\`` : ''}`, `Owner: ${displayName(satir.user_jid)}${satir.fiyat ? `\nFor sale: ${sulyYaz(satir.fiyat)} Suly, \`.nft buy ${nft.no}\`` : ''}`)
   await sock.sendMessage(from, {
-    image: await nftKarti(nft),
-    caption: `🖼️ *${nft.ad}* #${nft.no}  ${NADIRLIK[nft.sinif].ad}\n${durum}`,
+    ...(nft.hareketli ? { video: await nftHareketi(nft, 'mp4'), gifPlayback: true } : { image: await nftKarti(nft) }),
+    caption: `🖼️ *${nft.ad}* #${nft.no}  ${NADIRLIK[nft.sinif].ad}\n${nft.not ? `_${nft.not}_\n` : ''}${durum}`,
   }, { quoted: msg })
 }
 

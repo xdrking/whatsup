@@ -2085,6 +2085,8 @@ Bot sahibinin isteği: 5 adet 3D NFT, kendi nadirliğiyle. `lib/nft.js:HOLOGRAM_
 
 Görseller hazır PNG'dir (`lib/nft3d/<uc>.png`, saydam zemin, depoya girer) ve SVG karta gömülür. `node scripts/nft3d.js [ad]` üretir: bağımlılığı olmayan küçük bir ışın izleyicidir, görsel başına yarım dakikayı bulabilir; bot ve panel hiç çalıştırmaz. Yeni 3D NFT = `SAHNELER`'e bir sahne, seriye bir satır.
 
+**#181 Opus 5.6** (bot sahibinin isteği: yapay zekanın bugünkü seviyesi) hareketlidir: başın yarısı krom heykel, yarısı kopup uçan küplerdir; 5 halka ve 6 ışık adındaki sayıdır. `hareketli: true` taşıyan NFT'yi `.nft <no>` GIF gibi oynayan `.mp4`, panel hareketli `.webp` ile gösterir; galeri ve satın alma kartı durağan `.png`'dir. `node scripts/nft3d.js opus hareket` ikisini üretir (48 kare, ffmpeg ister, birkaç dakika sürer).
+
 ## Elle Doğrulama
 
 `npm test` soket davranışını kapsamaz. Değişiklik sonrası:
@@ -2305,7 +2307,7 @@ Görseller hazır PNG'dir (`lib/nft3d/<uc>.png`, saydam zemin, depoya girer) ve 
 202. 3 T1 kasa ve 5 T1 anahtarla `.kasa aç 1 hepsi` → tek mesajda "3 kasa açıldı", coin ve ödüller toplu; `.kasa` T1 kasası 0, anahtarı 2; `.kasa aç 1 2` → "açılacak T1 yok"; `.kasa aç hepsi` bütün tier'leri açar, `.kasa aç 1` tek açar
 203. Sahip grupta bir mesaj yazar; yönetici panelde sahibin üye kartını açınca 👑 "Bu kişi bot sahibi" şeridi çıkar, XP al, sustur, panel hesabını kapat → "Bu kişi bot sahibi"; herkese eksi XP toplu işlemi sahibi atlar; moderatör sahibin gönderisini silemez; sahip kendisi bunların hepsini yapabilir
 204. Yönetici sahibin üye kartında XP ver 1000 → `.profil` artar; coin ver 5 ve T1 kasa ver 2 → gelir; eksi tutar → "Bu kişi bot sahibi"; herkese +1000 XP toplu işlem sahibe de gider
-205. `.kasa` → 10 tier, T6 Elmas 10.000 coin; `.coinmarket` T10'u 30.000.000.000.000 coin yazar; `.coinmarket kasa 6` → coin düşer, `.kasa aç 6` → ödül, hiç kart çıkmaz; gecelik anahtar ve kumar düşmesi hiç T6+ vermez; `.nft` galerisi 180 kutu, `.nft 64` İlahi kartı; panelde Kasalar T6-T10'u kendi rengiyle gösterir
+205. `.kasa` → 10 tier, T6 Elmas 10.000 coin; `.coinmarket` T10'u 30.000.000.000.000 coin yazar; `.coinmarket kasa 6` → coin düşer, `.kasa aç 6` → ödül, hiç kart çıkmaz; gecelik anahtar ve kumar düşmesi hiç T6+ vermez; `.nft` galerisi 181 kutu, `.nft 64` İlahi kartı; panelde Kasalar T6-T10'u kendi rengiyle gösterir
 206. `.coinmarket` → `.hacizall` taban 4500 coin (katlı) yazar; 100 coini olan üyeye `.hacizall` → mesajda "+ 15 coin", üyenin coini 85, alıcının coini artar
 207. İki grupta olan üye bota özelden `.sulymarket kullan rüşvet` → grupların adı ve id'si listelenir; `.sulymarket kullan rüşvet <grup id>` → o gruptaki dosyalar silinir (ya da "açık dosya yok"); `.sulymarket <grup id>` o grubun vitrinini, `.sulymarket al 9 <grup id>` o grubun Suly'siyle alır
 208. İki grupta olan, yalnızca birinde hackerı olan üye özelden `.hack` → iki grup da id'siyle listelenir, hackersiz grupta "bu grupta hacker yok"; o gruptaki birinin numarasıyla `.hack <numara>` → "hedefin olduğu grupta hackerın yok"
@@ -2321,9 +2323,10 @@ Görseller hazır PNG'dir (`lib/nft3d/<uc>.png`, saydam zemin, depoya girer) ve 
 217. SulyMarket'te virüs, savunma ve istihbarat kartlarının SATIN AL butonlarını eski ürünlerle karşılaştır. Telefonda yatay taşma olmamalı. SATIN AL düğmesine tek tıklamayla onay penceresi açılmadan bir ürün gelmeli. Siber Savaş ve fidye ekranlarında Suly simgesi 🟠 olmalı.
 218. Siber Savaş envanterindeki KULLAN düğmelerini SulyMarket kartlarıyla, Tara ve fidye düğmelerini Hesabım ve Banka işlem düğmeleriyle karşılaştır. Telefonda uzun hedef isimleri kartı taşırmamalı. Antivirüs onayını iptal edince ürün kalmalı.
 219. Telefonda (320 ve 375 px) Coin borsası, Coin Market, Hesabım, Emlak, SulyMarket ve Siber Savaş → yatay taşma yok; kentilyonluk tutar binlik ayırıcıdan bölünür, `XP` sayının yanında, okunuş altında; Emlak düğmesi `≈ 3 Sek XP` gibi kısa yazar
-220. `.nft` → galeri 180 kutu; `.nft 106` → Truva Atı (Destansı), `.nft 111` → CrowdStrike Şahini, altında CRWD; panelde SulyMarket'te 106-125 kendi görseliyle görünür
+220. `.nft` → galeri 181 kutu; `.nft 106` → Truva Atı (Destansı), `.nft 111` → CrowdStrike Şahini, altında CRWD; panelde SulyMarket'te 106-125 kendi görseliyle görünür
 221. `.nft 129` → 8-Bit Kral (İlahi), `.nft 142` → Intel Çip Böceği, altında INTC; panelde SulyMarket'te 126-145 kendi piksel görseliyle görünür
 222. Panelde Sisli Liman'ı bir bilgisayar ve bir telefondan, 5+ hesapla aç: iskelede karakterler nefes alır, kendi karakterin önde ve yıldızlı. Gece hedef karaktere dokun: halkası kırmızı olur, ikinci dokunuş geri alır, takım arkadaşı aynı çizgiyi görür, başkası görmez. Gündüz yazılan mesaj karakterin üstünde balon olur, öteki cihazda 1-2 sn içinde görünür. Çoğunluk birine oy verince kürsüye çıkar, yalnızca o konuşur; Asılsın/Bırakılsın oylaması sonucu duyurur. Kaptan açıklayınca rolü herkese görünür. Telefonda yatay taşma yok, hareketi azalt açıkken animasyon durur
 223. İki ortak grubu olan üç kişi panelde farklı grup seçip Sisli Liman'ı açar, biri masa kurar → ötekilerde 1-2 sn içinde aynı lobi çıkar, kumarhane lobisindeki afiş "açık masa var" yazar; kuran öteki grubuna geçince yine aynı masada ve Başlat düğmesi onda; ortak grubu olmayan üye masayı görmez
 224. `.nft 146` → Van Kedisi (Efsane), `.nft 160` → Nazar Boncuğu (İlahi), `.nft 153` → altında COIN; panelde SulyMarket'te 146-175 kendi piksel görseliyle görünür
-225. `.nft 176` → Krom Kedi, 3D görsel, "Hologram" yazar; `.nft` ve paneldeki galeri 180 kutu, 176-180 yeşil kenarlı; panelde T9 ve T10 kasa içeriğinde Hologram NFT
+225. `.nft 176` → Krom Kedi, 3D görsel, "Hologram" yazar; `.nft` ve paneldeki galeri 181 kutu, 176-180 yeşil kenarlı; panelde T9 ve T10 kasa içeriğinde Hologram NFT
+226. `.nft 181` → Opus 5.6 GIF gibi döner, altında notu; panelde SulyMarket'te de hareketli; `.nft al 181` durağan kart gönderir
