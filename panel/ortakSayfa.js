@@ -173,7 +173,7 @@ const OYUNLAR = {
   },
   bom: {
     ikon: '💣', ad: t('Bom', 'Bomb'), oku: bomDurumu, katil: bomKatil, baslat: bomBaslat, parcalar: bomParcalari,
-    nasil: t('Bombayı tuttuğun her saniye havuzdan payını büyütür. Kimin elinde patlarsa o her şeyini kaybeder, havuz ötekilere tuttukları süreye göre bölünür; hiç tutmayan pay alamaz. Sana atana geri atamazsın. WhatsApp\'ta .bom yazanlar da bu masadadır.', 'Every second you hold the bomb grows your share of the pot. Whoever holds it when it explodes loses everything; the pot is split between the others by the time they held it, and never holding it pays nothing. You can\'t throw it straight back. People typing .bomb on WhatsApp play at this table too.'),
+    nasil: t('Bombayı tuttuğun her saniye havuzdan payını büyütür. Kimin elinde patlarsa o her şeyini kaybeder, havuz ötekilere tuttukları süreye göre bölünür; hiç tutmayan pay alamaz, sağ kalanlardan kimse tutmadıysa eşit bölünür. Sana atana geri atamazsın. WhatsApp\'ta .bom yazanlar da bu masadadır.', 'Every second you hold the bomb grows your share of the pot. Whoever holds it when it explodes loses everything; the pot is split between the others by the time they held it, and never holding it pays nothing, unless no survivor held it: then it is split equally. You can\'t throw it straight back. People typing .bomb on WhatsApp play at this table too.'),
   },
 }
 export const ortakOyunVar = (oyun) => Object.hasOwn(OYUNLAR, oyun)
