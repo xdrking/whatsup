@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 
 const { ESKI_FAIZ_YUZDESI, FAIZ_YUZDESI, faizIslet } = await import('../lib/banka.js')
 const { SAAT_MS } = await import('../lib/borsa.js')
@@ -55,7 +57,7 @@ test('kredi kasadan çıkar; limit, kasa ve ikinci kredi engellenir', () => {
 })
 
 test('tek kredi kasanın yarısını geçemez, limit durumda da görünür', () => {
-  assert.equal(azamiKredi(90_000), 45_000)
+  assert.equal(azamiKredi(90_000, 50_000), 45_000)
   assert.equal(azamiKredi(KREDI_LIMITI * 3), KREDI_LIMITI)
 
   const k = kur(90_000)
@@ -66,9 +68,9 @@ test('tek kredi kasanın yarısını geçemez, limit durumda da görünür', () 
   assert.equal(getStats(k.chatJid, BOT).xp, 45_000)
 })
 
-test('limit anlık kurla büyür, en az 50 bin', () => {
+test('limit anlık kurla büyür, en az 500', () => {
   assert.equal(krediLimiti(0), KREDI_LIMITI)
-  assert.equal(krediLimiti(1_000_000), KREDI_LIMITI)
+  assert.equal(krediLimiti(1_000_000), 50_000)
   assert.equal(krediLimiti(2_000_000_000), 100_000_000)
   const u = krediUrunu(5)
   assert.equal(urunLimiti(u, 2_000_000_000, 1e15), 100_000_000 * u.limitKat)

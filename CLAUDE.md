@@ -163,6 +163,7 @@ Komutlar durumsuzdur; durum yalnızca şu yerlerdedir:
 | `lib/db.js` + `lib/stats.js` | `.kredi` açık borçları | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | coin bakiyesi, toplu soygun hakkı, sigorta, mülkler, günlük kur | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/stats.js` | hapis, seçim, başkan ve bakanlar, hazine aktarımı, evlilik, meslek, çete | `data/stats.db` (kalıcı) |
+| `lib/db.js` + `lib/stats.js` | grubun ekonomi seviyesi (`ekonomi_seviye`) | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/roket.js` | açık Roket turu, biletler ve son 50 tur | `data/stats.db` (kalıcı) |
 | `lib/db.js` + `lib/ortakTur.js` | açık Tombala ve Bom masaları, biletleri ve son 50 tur | `data/stats.db` (kalıcı) |
 | `lib/ortakBot.js` | grup başına son panel masası duyurusu, son Bom haberi | bellek (süreçle ölür) |
@@ -457,7 +458,8 @@ Her komut kendi adımında eklenir; bir adım bitmeden sonrakine geçilmez.
 - **Faz 137 (tamam):** 3D Hologram NFT serisi ve yeni nadirlik. Ayrıntı aşağıda.
 - **Faz 138 (tamam):** `.roket`: grubun ortak canlı crash turu, WhatsApp ve panel. Ayrıntı aşağıda.
 - **Faz 139 (tamam):** `.tombala` ve `.bom` (WhatsApp ve panelin ortak masası), `.barbut`, `.penaltı`. Ayrıntı aşağıda.
-- **Faz 140+:** yeni komutlar, her biri ayrı adım
+- **Faz 140 (tamam):** yeni grupta küçük ekonomi (ekonomi seviyesi), `.başla`, panelde toplu kasa açma. Ayrıntı aşağıda.
+- **Faz 141+:** yeni komutlar, her biri ayrı adım
 
 ### Faz 7 — Eğlence komutları
 
@@ -1159,7 +1161,7 @@ mulk(chat_jid, user_jid, kod, adet, kira_saat, bekleyen)     PK(chat_jid,user_ji
 
 XP TL ise coin altındır (bot sahibinin benzetmesi). Kurallar ve ürünler `lib/coin.js`'tedir, yeni ürün `COIN_URUNLERI`'ne bir satırdır. Komut adı `.coinmarket`'tir: `.coin` yazı-tura komutudur.
 
-- **Kur:** `coinKuru()` piyasadaki paranın yüzde biridir, en az 1.000.000 XP. Para, üyelerin artı cüzdanı ve bankasıdır (`paraArzi`). Bot sayılmaz: kasa kendi faiziyle büyür. Gösterilen kur anlıktır (`anlikKur`, bot sahibinin kararı). Coin ve Suly alışı anlık kurla günün kurundan yüksek olanıdır (`alisKuru`, Faz 87): yoksa parayı gün içinde harcayıp piyasayı küçülten kişi günün kurunun altından ucuza coin alırdı. Bozdurma anlık kurla günün kurundan düşük olanıdır (`bozdurmaKuru`), bu kaldırılmamalı: yoksa kredi çekip kuru %10 farkın üstüne şişiren kişi coinini bozup XP basardı. Maaş, kira, mülk satışı ve vergi günün ilk mesajında sabitlenen kuru kullanır (`gununEkonomisi`).
+- **Kur:** `coinKuru()` piyasadaki paranın yüzde biridir, en az 1.000.000 XP (düşük ekonomi seviyesinde daha az, Faz 140). Para, üyelerin artı cüzdanı ve bankasıdır (`paraArzi`). Bot sayılmaz: kasa kendi faiziyle büyür. Gösterilen kur anlıktır (`anlikKur`, bot sahibinin kararı). Coin ve Suly alışı anlık kurla günün kurundan yüksek olanıdır (`alisKuru`, Faz 87): yoksa parayı gün içinde harcayıp piyasayı küçülten kişi günün kurunun altından ucuza coin alırdı. Bozdurma anlık kurla günün kurundan düşük olanıdır (`bozdurmaKuru`), bu kaldırılmamalı: yoksa kredi çekip kuru %10 farkın üstüne şişiren kişi coinini bozup XP basardı. Maaş, kira, mülk satışı ve vergi günün ilk mesajında sabitlenen kuru kullanır (`gununEkonomisi`).
 - **İşlenmemiş faiz arza yazılır,** veritabanına yazılmadan hesaplanır. Yazılmazsa faizi birikmiş kişi ucuza coin alır, `.banka` ile kuru sıçratır, bozdururdu.
 - **Alış satış:** ödenen XP yanar. `.coinmarket sat` kurun %90'ını öder, bu fark kaldırılmamalı. Coin soyulmaz, sahibin `.haciz`'i almaz; yalnızca `.hacizall` %15'ini alır (Faz 120).
 - **`.coindevret`:** bot sahibinin kararıyla eklendi (`coinDevret`). Borçlu (`borcluMu`: kredi ya da eksi cüzdan) gönderemez: coin tahsilata ve hacze girmediği için arkadaşa aktarılıp `.iflas` ile borçtan kaçılırdı. Bota yalnızca sahip gönderir. Sahip `.coindevret @a @b <adet>` ile a'nın coinini b'ye taşır (`.devret` gibi, `sahipDevri` borç ve ambargo engeline takılmaz), bot da a olabilir. Tefeci borcu `.devret`'teki gibi engel değildir.
@@ -1965,7 +1967,7 @@ Bot sahibinin isteği: kasaları tek tek açmak uzun sürüyordu. `.kasa aç 3 1
 
 - Her tier'de kasa ile anahtarın azı kadar açılır, tek seferde en çok `TOPLU_ACMA_AZAMI` (100); hepsi tek transaction'dır. Tek açmayla aynı yoldan geçer (`tekKasaAc`), ödül kuralları değişmez.
 - Sonuç tek mesajdır: nadirlik sayıları, toplam coin ve Suly, kartlar, unvan ve NFT, kırmızı ve altın çıkanlar, kalan coin; açılmadan kalan çift varsa "N kasa daha açılabilir" der. Tek tek mesaj atılmaz: 100 mesaj WhatsApp'ın hız sınırına takılırdı.
-- Panelde toplu açma yok, ileride eklenecek.
+- Panelde toplu açma Faz 140'ta geldi.
 
 ### Faz 117 — Yönetim panelinde sahip korunur
 
@@ -2128,6 +2130,22 @@ Bot sahibinin isteği: tombala ve hem WhatsApp'tan hem panelden oynanan birkaç 
 - **`.barbut`** tek adımlıdır (`kumarOyna`, coin ve mülk de olur): 6-6 3x, 5-5 ve 3-3 2x, 6-5 1,35x; 1-1, 2-2, 4-4, 1-2 yakar; öteki zarlar boştur. Beklenen dönüş %97. En çok 4 boş atış gösterilir, sonra karar veren zar doğrudan çekilir (olasılık değişmez).
 - **`.penaltı`** `.kule` gibi çok adımlıdır (`games/penalti.js`, panelde coinle de): kaleci üç köşeden birini kapatır, çarpan `0,96 × 1,5^gol`, 10 golde ~55x ve kendiliğinden çekilir. Sahip şansı işler.
 - Bakım kilitleri: `tombala`, `bom` (komut) ve `panel:tombala`, `panel:bom`. Reborn iki tabloyu siler.
+
+### Faz 140 — Yeni grupta küçük ekonomi, `.başla`, panelde toplu açma
+
+```
+ekonomi_seviye(chat_jid PK, seviye 0-4)
+```
+
+Bot sahibinin şikâyeti: bot sıfırdan bir gruba kurulunca ödüller yüz binlerce XP'den başlıyordu. Yeni grup botun eski sürümlerindeki gibi küçük rakamlarla başlar, her reborn bir seviye yükseltir (`rebornYap`, en çok `SON_SEVIYE`). Kurallar `lib/coin.js`'te saftır.
+
+- **Kur tabanı seviyeye bağlıdır:** `SEVIYE_TABANLARI` 200, 2.000, 20.000, 200.000, 1.000.000 XP. Market, key, maaş, kira, çark ekstrası ve pet kurla ölçeklendiği için kendiliğinden küçülür. Son seviye önceki ekonominin aynısıdır.
+- **Seviye 0'da oyun, görev ve günlük ödülü 30-50 XP'dir** (`odulOlcegi`, bot sahibinin isteği) ve kur büyüse de artmaz; zor oyun ve uzun seri bandın üstüne yakındır. Çark, sezon ve çete ödülleri taban sayının kendisidir (`oyunOlcegi`). Çark bonusu ve oyun festivali bandın üstüne çıkarabilir, bilerek. Sonraki seviyelerde ödül yine kurun kareköküyle büyür: 50 taban, kur tabandayken 304, 3.040, 30.400, 152.000 XP.
+- **Var olan gruplar değişmez:** taşıma (`ekonomi_seviye_tasindi`, bir kez) reborn görmüş ya da parası bir kez 100 milyon XP'yi geçmiş grubu son seviyeye yazar. Daha küçük, reborn'suz grup yeni sayılır; bakiyesine dokunulmaz, gerekiyorsa `scripts/sifir-at.js --bolen=5000 <grup id>` ile küçültülür.
+- `.env`'deki `YENI_GRUP_SEVIYE` (0-4, boşsa 0) yeni grubun başladığı seviyedir. Eski testler `4` ile çalışır; yeni seviye davranışı `test/yeniGrup.test.js`'tedir.
+- Reborn tabloyu silmez. Hazine tohumu yeni seviyenin kur tabanıdır (1 coin). En düşük kredi limiti 500 XP'dir (`KREDI_LIMITI`), son seviyede kurun %5'i zaten en az 50.000'dir. XP ödülü ya da fiyatı ekleyen kod `oyunOdulu`, `oyunTutari` ya da `kurOlcegi`'nden geçmeli; sabit büyük tutar yeni grubu bozar.
+- **`.başla`** (`lib/rehber.js`): yeni üye için beş adım (günlük, ilk oyun, meslek, banka, panel). İşaretler veritabanından okunur, hiçbir şey yazmaz. Bot yeni gelene kendiliğinden yazmaz.
+- **Panelde toplu açma:** Kasalar'da "HEPSİNİ AÇ" (tier) ve "BÜTÜN KASALARI AÇ", `.kasa aç hepsi` ile aynı `sandikTopluAc`'tır (en çok 100). Sonuç tek kartta toplanır (`topluOzet`), şerit animasyonu oynamaz.
 
 ## Elle Doğrulama
 
@@ -2378,3 +2396,6 @@ Bot sahibinin isteği: tombala ve hem WhatsApp'tan hem panelden oynanan birkaç 
 230. `.bom 1000`, iki kişi daha katılır → başlayınca bot bombayı tutanı etiketler; tutan `.bom at @kişi` → 💨 tepkisi, panelde bomba uçar; atana geri atınca reddedilir. Panelde yeşil halkalı kişiye dokunmak atar. Patlayınca tutan her şeyini kaybeder, sonuç tuttukları süreyi yazar, yeni masa formu çıkar
 231. `.barbut 100` → atışlar ve sonuç; `.barbut 5 coin` coinle; panelde zarlar yuvarlanır, sonuç zarlar durunca çıkar
 232. `.penaltı 100` → `sol`/`orta`/`sağ` yanıtı, golde çarpan artar, `çek` öder, kurtarışta bahis yanar; panelde top ve kaleci oynar, coinle de oynanır. Telefonda dört oyunda da yatay taşma yok
+233. Botu hiç kullanılmamış bir gruba ekle: `.günlük` 30-50 XP, `.quiz` 30-50 XP, `.coinmarket` 1 coin = 200 XP, `.market` fiyatları yüzlerce ya da birkaç bin XP; reborn sonrası "Ekonomi 2. seviyeye çıktı", 1 coin = 2.000 XP. Eski grupta ödüller güncellemeden önceki gibi
+234. `.başla` → beş adım, yapılanlar ✅, sıradaki 👉; `.günlük` alıp yine yaz → ilk adım ✅; özel sohbette → "yalnızca grup içinde"
+235. Panelde Kasalar → 2'den çok açılabilir kasası olan tier'de HEPSİNİ AÇ → tek kartta ödüller, sayılar düşer; BÜTÜN KASALARI AÇ bütün tier'leri açar

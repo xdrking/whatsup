@@ -1,5 +1,5 @@
 import { sureYaz } from './cark.js'
-import { BOZDURMA_YUZDESI, bozdurmaDegeri, COIN_TABAN, COIN_URUNLERI, katliCoin } from '../lib/coin.js'
+import { BOZDURMA_YUZDESI, bozdurmaDegeri, COIN_TABAN, COIN_URUNLERI, katliCoin, kurTabani, SON_SEVIYE } from '../lib/coin.js'
 import { requireGroup } from '../lib/group.js'
 import { binlik, xpButcesi } from '../lib/sayi.js'
 import { coinAl, coinDurumu, coinFiyatKatiOku, coinMarketAl, coinSat, ekonomiDurumu, getStats, sigortaBitisi } from '../lib/stats.js'
@@ -18,7 +18,7 @@ export default {
   usage: t('.coinmarket  —  .coinmarket coin <adet|XP xp|hepsi>  —  .coinmarket sat <adet>  —  .coinmarket al <numara>  —  .coinmarket kasa|anahtar <1-10> [adet]', '.coinmarket  —  .coinmarket coin <amount|XP xp|all>  —  .coinmarket sell <amount>  —  .coinmarket buy <number>  —  .coinmarket case|key <1-10> [amount]'),
   get details() {
     return t([
-    `Kur piyasadaki paraya göre anlık değişir, en az ${binlik(COIN_TABAN)} XP. \`.coinmarket coin 2\` cüzdandaki XP ile 2 coin alır.`,
+    `Kur piyasadaki paraya göre anlık değişir, en az ${binlik(kurTabani(0))} XP (her reborn'da yükselir, ${SON_SEVIYE}. reborn'dan sonra ${binlik(COIN_TABAN)}). \`.coinmarket coin 2\` cüzdandaki XP ile 2 coin alır.`,
     '`.coinmarket coin 1 milyar xp` 1 milyar XP\'nin aldığı kadar coin alır, `.coinmarket coin hepsi` bütün cüzdanla. Coin küsuratlı olmaz: artan XP cüzdanda kalır.',
     `\`.coinmarket sat 2\` coini kurun %${BOZDURMA_YUZDESI}'ine bozdurur. Kur gün içinde çıktıysa bozdurma günün ilk kuruyla yapılır. Ödenen XP yanar. Açık kredin varken coin alamazsın.`,
     '`.coinmarket al 1` ürünü coinle alır. Unvan `.market` unvanının yerine geçer.',
@@ -26,7 +26,7 @@ export default {
     'Toplu haciz `.hacizall` ile kullanılır, coin o an düşer.',
     `\`.coinmarket kasa 3\` T3 kasa, \`.coinmarket anahtar 3 2\` iki T3 anahtar alır. Kasa haftada en çok ${ayarDeger('kasaHaftalikAlim')}, anahtar sınırsız. Açmak için \`.kasa aç 3\`.`,
     ], [
-      `The rate changes live with the money supply, at least ${binlik(COIN_TABAN)} XP. \`.coinmarket coin 2\` buys 2 coins with wallet XP.`,
+      `The rate changes live with the money supply, at least ${binlik(kurTabani(0))} XP (it rises with every reborn, ${binlik(COIN_TABAN)} after reborn ${SON_SEVIYE}). \`.coinmarket coin 2\` buys 2 coins with wallet XP.`,
       '`.coinmarket coin 1 billion xp` buys as many coins as 1 billion XP gets, `.coinmarket coin all` uses your whole wallet. No fractional coins: leftover XP stays in your wallet.',
       `\`.coinmarket sell 2\` cashes coins in at ${BOZDURMA_YUZDESI}% of the rate. If the rate rose during the day, cash-in uses the day's first rate. XP paid is burned. You can't buy coins with an open loan.`,
       '`.coinmarket buy 1` buys an item with coins. A title replaces your `.shop` title.',

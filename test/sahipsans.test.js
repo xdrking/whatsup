@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 process.env.OWNER_NUMBER = '905550000001'
 process.env.OWNER_LID = '111222@lid'
 

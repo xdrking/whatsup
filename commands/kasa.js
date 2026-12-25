@@ -91,7 +91,7 @@ export default {
       const islem = trLower(args[0] || '')
 
       if (['aç', 'ac', 'open'].includes(islem)) {
-        // Toplu açma (bot sahibinin isteği, yalnızca WhatsApp): `.kasa aç 3 10`, `.kasa aç 3 hepsi`, `.kasa aç hepsi`.
+        // Toplu açma (bot sahibinin isteği): `.kasa aç 3 10`, `.kasa aç 3 hepsi`, `.kasa aç hepsi`.
         const herTier = hepsiMi(args[1])
         if (herTier || args[2] !== undefined) {
           const tierTek = herTier ? null : tierCoz(args[1])

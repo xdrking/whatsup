@@ -17,13 +17,13 @@ import {
   bankaCek, bankaDurumu, bankaYatir, calis, claimDaily, coinAl, coinDurumu, coinPiyasasi, coinSat, ekonomiDurumu, faizDurumu, getStats,
   fidyeDurumu, fidyeOde, firarEt, hapisDurumu, karaborsaAl, karaborsaDurumu, kiraTopla, kriptoAl, kriptoDurumu, kriptoSat,
   bakimDurumu, bakimOde, coinFiyatKatiOku, muzayedeDurumu, muzayedeTeklif, susAl, susDurumu, susTak,
-  kacakDurumu, kacakYolla, carkDurumu, carkOyna, coinMarketAl, sandikAc, sandikAl, sandikDevret, sandikDurumu,
+  kacakDurumu, kacakYolla, carkDurumu, carkOyna, coinMarketAl, sandikAc, sandikAl, sandikDevret, sandikDurumu, sandikTopluAc,
   krediCek, krediDurumu, krediOde, maskeBitisi, maskeTak, meslekDurumu, mulkAl, mulkDevret, mulkDurumu, mulkSat, mulkYukselt, nftAl, nftBoz, nftListesi, pasaportKullan, rusvetVer, servetDurumu, sulyPiyasasi,
 } from '../lib/stats.js'
 import { MULKLER, YUKSELTME_ADEDI } from '../lib/mulk.js'
 import { carkCevir, ODULLER as CARK_ODULLERI } from '../lib/cark.js'
 import { COIN_URUNLERI } from '../lib/coin.js'
-import { kasaBul, odulMetni, serit } from '../lib/sandik.js'
+import { kasaBul, odulMetni, serit, topluOzet } from '../lib/sandik.js'
 import { ayarDeger } from '../lib/ayarlar.js'
 import { botGonderisi, uyeler } from '../lib/sosyal.js'
 import { displayName } from '../lib/target.js'
@@ -353,6 +353,16 @@ const ISLEMLER = {
     if (s.anahtarYok) return hata(t(`${kasa.ad} için T${kasa.tier} anahtarın yok.`, `You have no T${kasa.tier} key for ${kasa.ad}.`))
     const metin = odulMetni(s.odul, s.sonuc).replace(/\*/g, '').replace(/^\S+\s/, '')
     return { tamam: metin, kasaAc: { tier: kasa.tier, ad: kasa.ad, serit: serit(kasa, s.odul), renk: s.odul.renk, metin, nft: s.sonuc.nft?.no ?? 0, coinEk: s.sonuc.coin ?? 0 } }
+  },
+
+  // Toplu açma: `urun` tier ya da `hepsi`. Kural `.kasa aç <tier> hepsi` ile aynıdır.
+  'kasa-toplu': ({ chat, user }, { urun }) => {
+    const kasa = urun === 'hepsi' ? null : kasaBul(urun)
+    if (urun !== 'hepsi' && !kasa) return hata(t('Böyle bir kasa yok.', 'No such case.'))
+    const s = sandikTopluAc({ chatJid: chat, userJid: user, tier: kasa?.tier ?? null })
+    if (!s) return hata(t('Kasa deposu şu an kapalı.', 'The case depot is closed right now.'))
+    if (s.hicYok) return hata(t('Açılacak kasa yok: aynı tier\'den hem kasa hem anahtar gerekir.', 'Nothing to open: you need both a case and a key of the same tier.'))
+    return { tamam: t(`${s.acilan.length} kasa açıldı.`, `${s.acilan.length} cases opened.`), kasaToplu: { ...topluOzet(s.acilan), kalan: s.kalan } }
   },
 
   'kasa-devret': ({ chat, user }, { urun, miktar, hedef }) => {

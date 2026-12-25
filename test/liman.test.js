@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 process.env.LOG_LEVEL = 'silent'
 
 const { gunduzKarari, yargiKarari, geceCoz, kazanan, rolListesi, rolDagit, MIN_OYUNCU, MAX_OYUNCU, ROLLER, kotuMu } = await import('../lib/liman.js')

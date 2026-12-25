@@ -7,6 +7,7 @@ import { KASALAR, RENKLER } from '../lib/sandik.js'
 import { RENKLER as ISIM_RENKLERI, ROZETLER } from '../lib/prestij.js'
 import { anahtarFiyati, ayarDeger, coinMarketTaban, kasaFiyati } from '../lib/ayarlar.js'
 import { binlik, kisaTutar } from '../lib/sayi.js'
+import { TOPLU_ACMA_AZAMI } from '../lib/stats.js'
 import { h, nftAdresi } from './sayfalar.js'
 import { satir, sayfa } from './hesapSayfalari.js'
 import { hesapLink } from './oyunSayfalari.js'
@@ -64,6 +65,26 @@ function acilisKarti(a) {
 </section>`
 }
 
+/** Toplu açmanın sonucu (`.kasa aç hepsi`'nin paneldeki hali): animasyon yok, ödüller tek kartta. */
+function topluKarti(o) {
+  return h`<section id="kasa-toplu" class="kart hesap-kart" aria-live="polite">
+  <h2>${t(`🎁 ${o.adet} kasa açıldı`, `🎁 ${o.adet} cases opened`)}</h2>
+  ${o.coin ? satir('🪙', t('Gelen coin', 'Coins won'), `+${binlik(o.coin)}`) : ''}
+  ${o.suly ? satir('🟠', t('Gelen Suly', 'Suly won'), `+${binlik(o.suly)}`) : ''}
+  <ul class="toplu-liste">${o.kutular.map((k) => h`<li class="r-${k.renk}"><span>${k.metin}</span><b>${k.adet > 1 ? `×${k.adet}` : ''}</b></li>`)}</ul>
+  ${o.kalan ? h`<p class="not">${t(`${o.kalan} kasa daha açılabilir.`, `${o.kalan} more can be opened.`)}</p>` : ''}
+</section>`
+}
+
+/** Aynı tier'den kasa ve anahtar eşleşen çift sayısı. */
+const acilabilir = (d, k) => Math.min(d.kasa[k.tier] ?? 0, d.anahtar[k.tier] ?? 0)
+
+const topluForm = (chat, urun, adet) => h`<form class="islem duz" method="post" action="/oyun/islem">${gizli(chat, 'kasa', 'kasa-toplu', urun)}
+    <button class="ikincil">${urun === 'hepsi'
+      ? t(`🎁 BÜTÜN KASALARI AÇ (${Math.min(adet, TOPLU_ACMA_AZAMI)})`, `🎁 OPEN ALL CASES (${Math.min(adet, TOPLU_ACMA_AZAMI)})`)
+      : t(`HEPSİNİ AÇ (${Math.min(adet, TOPLU_ACMA_AZAMI)})`, `OPEN ALL (${Math.min(adet, TOPLU_ACMA_AZAMI)})`)}</button>
+  </form>`
+
 function tierKarti(chat, k, d) {
   const kasa = d.kasa[k.tier] ?? 0
   const anahtar = d.anahtar[k.tier] ?? 0
@@ -78,6 +99,7 @@ function tierKarti(chat, k, d) {
   <form class="islem duz" method="post" action="/oyun/islem">${gizli(chat, 'kasa', 'kasa-ac', k.tier)}
     <button class="${acilir ? 'kasa-ac-dugme' : 'ikincil'}"${acilir ? '' : ' disabled'}>${acilir ? t('🎁 AÇ', '🎁 OPEN') : kasa ? t('🔑 Anahtar gerekli', '🔑 Key needed') : t('Kasa yok', 'No case')}</button>
   </form>
+  ${acilabilir(d, k) > 1 ? topluForm(chat, k.tier, acilabilir(d, k)) : ''}
   <div class="tier-al">
     <form class="islem" method="post" action="/oyun/islem">${gizli(chat, 'kasa', 'kasa-al', k.tier)}
       <label class="alan">${t(h`<small>Kasa · ${binlik(kasaFiyati(k.tier))} coin</small>`, h`<small>Case · ${binlik(kasaFiyati(k.tier))} coins</small>`)}<input name="tutar" value="1" inputmode="numeric" autocomplete="off" required></label>
@@ -98,13 +120,16 @@ export function kasaSayfasi(veri) {
   const { chat, durum, kasalar } = veri
   const d = kasalar.sandik
   const a = durum.bildirim?.kasaAc
+  const toplu = durum.bildirim?.kasaToplu
   if (!d) return sayfa(t('Kasalar', 'Cases'), t('🎁 Kasalar', '🎁 Cases'), 'kasa', veri, h`<p class="not">${t('Kasa deposu şu an kapalı.', 'The case depot is closed right now.')}</p>`)
+  const acilir = KASALAR.reduce((n, k) => n + acilabilir(d, k), 0)
   const sahip = KASALAR.flatMap((k) => [
     ...((d.kasa[k.tier] ?? 0) > 0 ? [{ deger: `kasa:${k.tier}`, ad: `${k.ad} (${d.kasa[k.tier]})` }] : []),
     ...((d.anahtar[k.tier] ?? 0) > 0 ? [{ deger: `anahtar:${k.tier}`, ad: t(`T${k.tier} anahtar (${d.anahtar[k.tier]})`, `T${k.tier} key (${d.anahtar[k.tier]})`) }] : []),
   ])
-  return sayfa(t('Kasalar', 'Cases'), t('🎁 Kasalar', '🎁 Cases'), 'kasa', a ? bildirimsiz(veri) : veri, h`
+  return sayfa(t('Kasalar', 'Cases'), t('🎁 Kasalar', '🎁 Cases'), 'kasa', a || toplu ? bildirimsiz(veri) : veri, h`
 ${a ? acilisKarti(a) : ''}
+${toplu ? topluKarti(toplu) : ''}
 ${d.yeniAnahtar.length ? h`<p class="bildirim oldu">${t('🔑 Gece anahtarın geldi: ', '🔑 Your nightly key arrived: ')}${d.yeniAnahtar.map((n) => `T${n}`).join(', ')}</p>` : ''}
 <section class="kart hesap-kart">
   <h2>${t('Deponda', 'Your stash')}</h2>
@@ -115,6 +140,7 @@ ${d.yeniAnahtar.length ? h`<p class="bildirim oldu">${t('🔑 Gece anahtarın ge
   ${satir('🎰', t('Bu hafta kumardan düşen', 'Dropped from gambling this week'), `${d.hafta.kumar}/${ayarDeger('kasaHaftalikKumar')}`)}
   ${satir('🥷', t('Bu hafta soygundan düşen', 'Dropped from robbery this week'), `${d.hafta.soygun}/${ayarDeger('kasaHaftalikSoygun')}`)}
   ${satir('🛒', t('Bu hafta coinle alınan kasa', 'Cases bought with coins this week'), `${d.hafta.alim}/${ayarDeger('kasaHaftalikAlim')}`)}
+  ${acilir > 1 ? topluForm(chat, 'hepsi', acilir) : ''}
   <div class="tier-liste">${KASALAR.map((k) => tierKarti(chat, k, d))}</div>
   <p class="not">${t('Kasa aynı tier\'den bir anahtarla açılır. Her gece herkese 1 rastgele anahtar gelir, buraya girince verilir. Kasa WhatsApp\'taki kumarda kazanınca ve başarılı soygunda düşük olasılıkla düşer; panel kumarında düşmez.', 'A case opens with a key of the same tier. Everyone gets 1 random key every night, handed out when you visit this page. Cases drop with a small chance when you win at gambling on WhatsApp or pull off a robbery; panel gambling does not drop them.')}</p>
 </section>

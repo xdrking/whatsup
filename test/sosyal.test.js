@@ -9,6 +9,8 @@ import sharp from 'sharp'
 const klasor = mkdtempSync(path.join(tmpdir(), 'sosyal-'))
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = path.join(klasor, 'test.db')
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 process.env.MEDYA_DIR = path.join(klasor, 'medya')
 
 const { getDb } = await import('../lib/db.js')

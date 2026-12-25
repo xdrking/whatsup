@@ -5,6 +5,8 @@ import sharp from 'sharp'
 
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 
 const { getDb } = await import('../lib/db.js')
 const { botHesabiniTani } = await import('../lib/stats.js')

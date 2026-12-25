@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 
 const { getDb } = await import('../lib/db.js')
-const { HAZINE_TOHUMU, REBORN_CRASH_SANSI, REBORN_SANS_MS, rebornKabul, rebornOyu, SILINEN_TABLOLAR } = await import('../lib/reborn.js')
+const { REBORN_CRASH_SANSI, REBORN_SANS_MS, rebornKabul, rebornOyu, SILINEN_TABLOLAR } = await import('../lib/reborn.js')
 const { CRASH_UZAY, crashUc, sansliCevir } = await import('../lib/kumar.js')
 const {
   bankaBakiyesi, bankaYatir, botHesabiniTani, coinAyarla, coinDurumu, ekonomiDurumu, getStats, recordMessage,
@@ -59,7 +61,7 @@ test('reborn parayı sıfırlar, sayaçları ve öteki grubu korur, zenginlere y
   assert.equal(coinDurumu(chatJid, 'b@s').bakiye, 0)
   assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM meslek WHERE chat_jid = ?').get(chatJid).n, 0)
   assert.equal(getStats(chatJid, BOT).xp, 0)
-  assert.equal(bankaBakiyesi(chatJid, BOT), HAZINE_TOHUMU)
+  assert.equal(bankaBakiyesi(chatJid, BOT), 1_000_000)
   assert.equal(getStats(diger, 'a@s').xp, 777)
 
   assert.equal(rebornYildizi(chatJid, 'a@s'), 1)

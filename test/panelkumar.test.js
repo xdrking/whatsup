@@ -8,6 +8,8 @@ import path from 'node:path'
 const klasor = mkdtempSync(path.join(tmpdir(), 'panelkumar-'))
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = path.join(klasor, 'test.db')
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 
 const { getDb } = await import('../lib/db.js')
 const { sifreHashle } = await import('../panel/guvenlik.js')

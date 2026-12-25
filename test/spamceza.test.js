@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 
 const { spamCezasi } = await import('../lib/devlet.js')
 const { CEZA_ARALIGI, DM_ARALIGI_MS, UYARI_ESIGI, dmIzni, ihlalAsamasi, susturmaIhlali } = await import('../lib/spamCeza.js')

@@ -8,7 +8,7 @@ import { istanbulDay } from '../lib/dataset.js'
 import { SETLER } from '../lib/kart.js'
 import { FAIZ_YUZDESI } from '../lib/banka.js'
 import { borcIslet, krediBankasi, krediFaizi, krediUrunu, KREDI_FAIZ_FARKI } from '../lib/kredi.js'
-import { bozdurmaDegeri, COIN_TABAN } from '../lib/coin.js'
+import { bozdurmaDegeri, kurTabani } from '../lib/coin.js'
 import { MAKAMLAR } from '../lib/devlet.js'
 import { nftGeriAlim } from '../lib/nft.js'
 import { BIRIM, SULY, sulyFiyati, sulySatisDegeri } from '../lib/kripto.js'
@@ -88,7 +88,8 @@ export function veriAc(dbYolu = process.env.STATS_DB || path.join(DATA_DIR, 'sta
   const botJid = () => tek('ayar', "SELECT deger FROM ayar WHERE anahtar = 'bot_jid'")?.deger ?? ''
 
   /** Son kaydedilen günün kuru: panel anlık kuru hesaplamaz, servet bugünün açılış kuruyla sayılır. */
-  const gunKuru = (chatJid) => tek('ekonomi', 'SELECT kur FROM ekonomi WHERE chat_jid = ? ORDER BY day DESC LIMIT 1', chatJid)?.kur ?? COIN_TABAN
+  const gunKuru = (chatJid) => tek('ekonomi', 'SELECT kur FROM ekonomi WHERE chat_jid = ? ORDER BY day DESC LIMIT 1', chatJid)?.kur
+    ?? kurTabani(tek('ekonomi_seviye', 'SELECT seviye FROM ekonomi_seviye WHERE chat_jid = ?', chatJid)?.seviye ?? 0)
   const btcUsd = () => tek('kripto_fiyat', 'SELECT usd FROM kripto_fiyat WHERE sembol = ?', SULY.sembol)?.usd ?? 0
 
   /** Kişi başı coin, Suly, mülk ve yatırım; `.servet` gibi bugün nakde çevrilse ne edeceği. */

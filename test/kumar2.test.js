@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 
 const { KAZI_ODULLERI, kaziCevir } = await import('../lib/kumar.js')
 const { elDegeri, odemeCarpani, desteKur } = await import('../games/blackjack.js')

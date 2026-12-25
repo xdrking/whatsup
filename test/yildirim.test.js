@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 
 process.env.LOG_LEVEL = 'silent'
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 
 const {
   AZAMI_KAT, BONUS_FIYATI, DAGINIK, donus, EN_AZ, kureMi, odemeKati, patlayanlar, SATIR, SEMBOLLER, SUTUN, yildirimCevir,

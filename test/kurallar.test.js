@@ -3,6 +3,8 @@ import { test, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 
 process.env.STATS_DB = ':memory:'
+// Eski testler son ekonomi seviyesinin rakamlarını bekler (Faz 140).
+process.env.YENI_GRUP_SEVIYE = '4'
 process.env.LOG_LEVEL = 'silent'
 const { ayarDeger, ayarListesi, ayarOnbellekSil, ayarYaz, AYARLAR, grupAyari, grupBaglaminda, grupBaglaminiAyarla } = await import('../lib/ayarlar.js')
 const { getDb } = await import('../lib/db.js')

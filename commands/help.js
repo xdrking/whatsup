@@ -104,6 +104,7 @@ export default {
       `🤖 *${botName}* — ${visible.length} ${t('komut', 'commands')}`,
       ...bolumler.flatMap((b) => ['', `${b.baslik} (${b.komutlar.length})`, b.komutlar.map((c) => `${prefix}${komutAdi(c)}`).join('  ')]),
       '',
+      t(`👋 Yeni misin? \`${prefix}başla\``, `👋 New here? \`${prefix}start\``),
       t(`📖 Bir bölüm: \`${prefix}help oyun\``, `📖 A section: \`${prefix}help games\``),
       t(`🔎 Bir komut: \`${prefix}help sticker\``, `🔎 A command: \`${prefix}help sticker\``),
       t(`📜 Açıklamalı liste: \`${prefix}help tümü\``, `📜 Full list: \`${prefix}help all\``),

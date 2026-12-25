@@ -10,11 +10,11 @@ export default {
   usage: t('.günlük', '.daily'),
   details: t([
     'Günde bir kez XP verir; gün Türkiye saatiyle 00:00\'da yenilenir.',
-    'Üst üste her gün alırsan ödül 7. güne kadar büyür; tutar oyun ödülleri gibi coin kuruyla artar.',
+    'Üst üste her gün alırsan ödül 7. güne kadar büyür; yeni grupta 30-50 XP, grup reborn gördükçe büyür.',
     'Bir gün kaçırırsan seri 1\'den başlar. Seri her grupta ayrı tutulur.',
   ], [
     'Gives XP once a day; the day resets at 00:00 Turkey time.',
-    'Claim it every day and the reward grows until day 7; the amount grows with the coin rate like game rewards.',
+    'Claim it every day and the reward grows until day 7; 30-50 XP in a new group, bigger after each reborn.',
     'Miss a day and the streak starts again from 1. Streaks are separate per group.',
   ]),
   category: 'ekonomi',

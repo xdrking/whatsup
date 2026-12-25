@@ -222,6 +222,7 @@ Grup komutları özel sohbette çalışmaz, kısa bir uyarıyla döner.
 | `.stats` | Mesaj/sticker/ses sayıları ve en aktif saat |
 | `.profil` | Ad, level, XP |
 | `.top` | Sohbetteki XP sıralaması. `.top 5` |
+| `.başla` | Yeni üye rehberi: 5 adım ve hangilerini yaptığın |
 | `.günlük` | Günde bir kez XP ödülü; üst üste gelirsen seri büyür |
 | `.rozet` | Kazanılan rozetler ve sıradakilerin ilerlemesi |
 | `.devret @kişi 100` | Kendi XP'nden başkasına devreder (mesajı yanıtlayarak `.devret 100` da olur) |
@@ -237,13 +238,25 @@ Grup komutları özel sohbette çalışmaz, kısa bir uyarıyla döner.
 
 Sayaçlar sohbet başına ayrı tutulur ve `data/stats.db` içinde kalıcıdır.
 XP: mesaj +1, sticker +2, ses +2 (spam'e karşı cooldown'lu), `.günlük` taban 100-250 (seri 7. günde
-tavana ulaşır, oyun ödülleri gibi kurla büyür: kur 2.300.000 iken 460.000-1.150.000 XP). Oyun ve görev ödülleri kendi başlıklarındadır. Level = `floor(sqrt(xp / 50))`.
+tavana ulaşır; yeni grupta 41-50 XP eder, reborn geldikçe büyür). Oyun ve görev ödülleri kendi başlıklarındadır. Level = `floor(sqrt(xp / 50))`.
 
 **Mesaj içeriği hiçbir yerde saklanmaz** — yalnızca sayaçlar.
 
 ### Oyunlar
 
-Oyun ödülleri coin kuruyla büyür ama yavaş: tablodaki sayı tabandır, kur 2.300.000 iken 50 taban 230.000 XP eder, kur 4 katına çıkınca ödül 2 katına çıkar (kur 9.200.000 iken 460.000 XP). Oyun başlarken güncel ödül yazılır.
+**Yeni grup küçük rakamlarla başlar:** hiç reborn görmemiş grupta oyun, görev ve günlük ödülleri 30-50 XP, 1 coin 200 XP'dir. Her reborn ekonomiyi bir seviye büyütür, 4. reborn'dan sonra bu belgedeki büyük tutarlar geçerli olur:
+
+| Reborn | En düşük coin kuru | `.quiz` ödülü (kur en düşükken) |
+|---|---|---|
+| 0 | 200 XP | 35 XP |
+| 1 | 2.000 XP | 304 XP |
+| 2 | 20.000 XP | 3.040 XP |
+| 3 | 200.000 XP | 30.400 XP |
+| 4 ve üstü | 1.000.000 XP | 152.000 XP |
+
+Bu özellikten önce büyümüş ya da reborn görmüş gruplar son seviyede kalır. Başlangıç seviyesi `.env`'deki `YENI_GRUP_SEVIYE` ile değişir.
+
+İlk reborn'dan sonra oyun ödülleri coin kuruyla büyür ama yavaş: tablodaki sayı tabandır, son seviyede kur 2.300.000 iken 50 taban 230.000 XP eder, kur 4 katına çıkınca ödül 2 katına çıkar (kur 9.200.000 iken 460.000 XP). Oyun başlarken güncel ödül yazılır.
 
 | Komut | Yapar | XP | Süre |
 |---|---|---|---|
@@ -540,7 +553,7 @@ Owner, `.devret @a @b 50` ile borçlunun XP'sini taşıyabilir, `.haciz` ile par
 
 ### Coin ve coin market
 
-XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyelerin cüzdan ve bankalarındaki toplam XP'nin yüzde biri, en az **1.000.000 XP**. Bot sayılmaz. Coin anlık kurdan alınır. Bozdurmada anlık kurla günün ilk kurundan düşük olanı geçerlidir, kredi çekip kuru şişirerek XP basılmasın. Maaş, kira, mülk satışı ve vergi günün ilk kurunu kullanır.
+XP TL ise coin altındır. Kur piyasadaki paraya göre anlık değişir: üyelerin cüzdan ve bankalarındaki toplam XP'nin yüzde biri, en az **1.000.000 XP** (yeni grupta 200, [reborn geldikçe büyür](#oyunlar)). Bot sayılmaz. Coin anlık kurdan alınır. Bozdurmada anlık kurla günün ilk kurundan düşük olanı geçerlidir, kredi çekip kuru şişirerek XP basılmasın. Maaş, kira, mülk satışı ve vergi günün ilk kurunu kullanır.
 
 | Piyasadaki para | 1 coin |
 |---|---|
@@ -929,11 +942,11 @@ Kumarhanede yan menü vardır (telefonda ☰ ile açılır): oyunlar kategoriler
 | Hesabım | Servet dökümü, günlük ödül, çalış, kira topla | `.servet`, `.günlük`, `.çalış`, `.mülk topla` |
 | Emlak | Mülk al, sat, devret, bakımını öde, animasyonla yükselt | `.mülk` |
 | Kaçak mal | Kamyon yolla, haritada izle | `.kaçak` |
-| Kasalar, Çark, Coin Market | Animasyonlu kasa açma, çark, coinle ürün, süs ve müzayede | `.kasa`, `.çark`, `.coinmarket` |
+| Kasalar, Çark, Coin Market | Animasyonlu ya da toplu kasa açma, çark, coinle ürün, süs ve müzayede | `.kasa`, `.çark`, `.coinmarket` |
 | Banka ve kredi | Yatır, çek, kredi çek, kredi öde | `.banka`, `.kredi` |
 | Coin borsası | Canlı kur, 30 günlük kur ve piyasa grafiği; adetle ya da XP ile coin al, bozdur, mülk listesi | `.coinmarket coin`, `.coinmarket sat`, `.mülk` |
 
-Meslek seçimi, `.market`, `.borsa`, toplu kasa açma ve WhatsApp'ın grup oyunları WhatsApp'ta kalır.
+Meslek seçimi, `.market`, `.borsa` ve WhatsApp'ın grup oyunları WhatsApp'ta kalır.
 
 **Coin ve mülkle kumar:** tek elde biten oyunlar XP yerine coin ya da mülkle de oynanır (`.slot 5 coin`, `.rulet ev kırmızı`; panelde "Ne ile" seçimi). Mayın, kule, hi-lo ve blackjack coinle yalnızca panelde oynanır.
 

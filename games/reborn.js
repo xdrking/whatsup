@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { jidNormalizedUser } from '@whiskeysockets/baileys'
 import { getDb } from '../lib/db.js'
 import { REBORN_SANS_MS, REBORN_SURE_MS, rebornKabul, rebornOyu, YILDIZ_ADEDI } from '../lib/reborn.js'
+import { SON_SEVIYE } from '../lib/coin.js'
 import { binlik } from '../lib/sayi.js'
 import { botGonderisi } from '../lib/sosyal.js'
 import { botHesabiMi, piyasaParasi, rebornYap } from '../lib/stats.js'
@@ -113,6 +114,7 @@ async function bitir(sock, chatJid) {
     t('🧹 Cüzdanlar, bankalar, borçlar, coin, mülk, Suly, hisse, yatırım, meslekler ve hazine sıfırlandı.', '🧹 Wallets, banks, debts, coins, property, Suly, shares, investments, jobs and the treasury were reset.'),
     t('🛡️ Mesaj sayıları, rozetler, kartlar, evcil hayvanlar, evlilikler, makamlar, unvanlar, kumar karneleri ve şampiyonluklar yerinde.', '🛡️ Message counts, badges, cards, pets, marriages, offices, titles, gambling reports and championships remain.'),
   ]
+  if (s.yukseldi) lines.push(t(`📈 Ekonomi ${s.seviye + 1}. seviyeye çıktı (en çok ${SON_SEVIYE + 1}): oyun ödülleri, maaşlar ve fiyatlar büyüdü.`, `📈 The economy reached level ${s.seviye + 1} (of ${SON_SEVIYE + 1}): game rewards, wages and prices grew.`))
   if (s.zenginler.length) {
     lines.push('', t('⭐ *Biten devrin zenginleri* (profillerinde kalıcı yıldız)', '⭐ *The era\'s richest* (a permanent star on their profile)'))
     s.zenginler.forEach((z, i) => lines.push(`${i + 1}. ${displayName(z.user_jid)} — ${binlik(z.servet)} XP`))
